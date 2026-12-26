@@ -887,6 +887,7 @@ class Run:
     def turn(self, h, x, seq, k):
         """(states after a turn, states after the loop)."""
         backs, exits, leave = [], [], []
+        now = h.env[k].num if seq is not None else None
         if seq is None:
             into = []
             for q, ok in self.cond(h, x.c):
@@ -897,8 +898,8 @@ class Run:
         out = self.block(self.few(into), x.body)
         backs = self.few(out.go + out.cont)
         if seq is not None:
-            for b in backs:
-                b.env[k] = V("int", num=h.env[k].num + 1, name="a counter")
+            for b in backs:                                    # `now` was read before the turn: h may be one of these states itself
+                b.env[k] = V("int", num=now + 1, name="a counter")
         o = self.block(self.few(leave), x.orelse)
         return backs, o.go + out.brk
 
