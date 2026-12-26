@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="592" viewBox="0 0 800 592" role="img" aria-label="The same comment above the same function in Python, Java and C">
+<rect x="3" y="3" width="794" height="586" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="5"/>
+<rect x="30" y="30" width="740" height="94" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">type Money = 0 &lt;= self &lt;= 1000000</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">type Seats = 1 &lt;= self &lt;= 500</text>
+<text x="750" y="101" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">rattle.types</text>
+<rect x="30" y="142" width="740" height="128" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="179" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#04603f" text-anchor="start" xml:space="preserve"># rattle: (total: Money, seats: Seats) -&gt; int</text>
+<text x="50" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">def each(total, seats):</text>
+<text x="50" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    return total // seats</text>
+<text x="750" y="247" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Python</text>
+<rect x="30" y="288" width="740" height="128" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="325" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#04603f" text-anchor="start" xml:space="preserve">// rattle: (total: Money, seats: Seats) -&gt; int</text>
+<text x="50" y="359" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">int each(int total, int seats) {</text>
+<text x="50" y="393" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    return total / seats; }</text>
+<text x="750" y="393" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Java</text>
+<rect x="30" y="434" width="740" height="128" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="471" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#04603f" text-anchor="start" xml:space="preserve">// rattle: (total: Money, seats: Seats) -&gt; int</text>
+<text x="50" y="505" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">int each(int total, int seats) {</text>
+<text x="50" y="539" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    return total / seats; }</text>
+<text x="750" y="539" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">C</text>
+</svg>

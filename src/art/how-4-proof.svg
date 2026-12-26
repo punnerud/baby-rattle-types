@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="300" viewBox="0 0 800 300" role="img" aria-label="Proved: seats is never 0 and the result fits. If seats may be 0, all three are stopped">
+<rect x="3" y="3" width="794" height="294" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="5"/>
+<rect x="30" y="30" width="740" height="94" rx="12" fill="#ffffff" stroke="#04603f" stroke-width="2"/>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#04603f" text-anchor="start" xml:space="preserve">✓ seats is never 0</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#04603f" text-anchor="start" xml:space="preserve">✓ the result fits</text>
+<text x="750" y="101" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Seats from 1</text>
+<rect x="30" y="142" width="740" height="128" rx="12" fill="#ffffff" stroke="#8a2c02" stroke-width="2"/>
+<text x="50" y="179" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#8a2c02" text-anchor="start" xml:space="preserve">each.py:3:12:   the divisor may be 0</text>
+<text x="50" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#8a2c02" text-anchor="start" xml:space="preserve">Each.java:4:12: the divisor may be 0</text>
+<text x="50" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#8a2c02" text-anchor="start" xml:space="preserve">each.c:3:12:    the divisor may be 0</text>
+<text x="750" y="247" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Seats from 0</text>
+</svg>

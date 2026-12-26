@@ -29,13 +29,48 @@ The command is `baby`. The project was called rattle-types before, and that comm
 
 ## How it works
 
+### 1. Your source, with one comment
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/art/pipeline.svg">
-  <img src="src/art/pipeline-light.svg" alt="From source to AST to the tree they share to proof, in Python, Java and C, beside the bytecode of each">
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-1-source-dark.svg">
+  <img src="src/art/how-1-source.svg" alt="The same comment above the same function in Python, Java and C">
 </picture>
 
-Each language has its own parser. From there on all languages share one small tree, with the language's own rules written into it, and one prover.
-Baby makes no bytecode: your program is built as before, and nothing is added at run time.
+### 2. Each language has its own parser
+
+It gives the syntax tree (AST) of that language. The parsers are tree-sitter's.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-2-ast-dark.svg">
+  <img src="src/art/how-2-ast.svg" alt="The syntax tree of the division in each language">
+</picture>
+
+### 3. All languages share one small tree
+
+The language's own rules are written into it, such as how it divides and how large a number may be. It plays the part that MIR plays in a compiler.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-3-tree-dark.svg">
+  <img src="src/art/how-3-tree.svg" alt="Python, Java and C become the same small tree, with what total and seats may be">
+</picture>
+
+### 4. One prover for all of them
+
+It answers in seconds. With `--full`, Rattle's own proof checker has to agree.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-4-proof-dark.svg">
+  <img src="src/art/how-4-proof.svg" alt="Proved: seats is never 0 and the result fits. If seats may be 0, all three are stopped">
+</picture>
+
+### 5. Your program is built as before
+
+Baby makes no bytecode, and nothing is added at run time. This is what the language's own tools make of the same source.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-5-runs-dark.svg">
+  <img src="src/art/how-5-runs.svg" alt="The bytecode or machine code that each language's own tools make">
+</picture>
 
 ## Languages
 
