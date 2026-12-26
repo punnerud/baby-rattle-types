@@ -15,6 +15,7 @@ SHOWN = {"own types with conditions": 6, "division and rest as the language does
 MORE = {"text": 5, "decimals": 5, "records or structs": 5, "maps": 5, "methods of objects": 5, "caught errors": 5, "functions as values": 5, "in the language's own build": 5}
 HAS = {"ada": ('text', 'records or structs'),
        "c": ('records or structs', 'text'),
+       "cobol": ('decimals',),
        "cpp": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps'),
        "csharp": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps', 'decimals'),
        "dart": ('records or structs', 'text', 'caught errors', 'maps'),
@@ -37,7 +38,7 @@ HAS = {"ada": ('text', 'records or structs'),
        "rust": ('records or structs', 'text', 'methods of objects', 'maps'),
        "scala": ('records or structs', 'text', 'maps', 'decimals'),
        "shell": ('text',),
-       "sql": ('text',),
+       "sql": ('text', 'decimals'),
        "swift": ('records or structs', 'text', 'methods of objects', 'maps'),
        "typescript": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps'),
        "zig": ('records or structs', 'text')}

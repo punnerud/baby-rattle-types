@@ -382,6 +382,10 @@ def check_found_by_agents():
     for file, code in declarations.KEPT:
         if got := problems({file: code.encode()}):
             out.append(f"declaration, {file}: {got}")
+    for file, says, code in [*declarations.DECIMALS, *declarations.TURNS]:
+        got = problems({file: code.encode()})
+        if (says is None) != (not got) or says and not any(says in x[3] for x in got):
+            out.append(f"{file}: {got}")
     # exact decimals: what rounds by itself, and what is no exact decimal, is refused
     line = "rattle: (a: 0.00 <= self <= 100.00, b: 0.00 <= self <= 100.00) -> 0.00 <= self <= 200.00"
     java = "class A {\n  // " + line + "\n  static BigDecimal f(%s a, BigDecimal b) { %s }\n}\n"

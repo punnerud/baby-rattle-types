@@ -115,6 +115,14 @@ CASH = {
              "def cash2(a, b)\n  (a * b).truncate(1)\nend"],
     "powershell": ["function cash1([decimal]$a, [decimal]$b) {\n    if ($a -lt $b) { return [math]::Round(($a - $b) * [decimal]0.5, 2) }\n    return [math]::Floor($a * $b)\n}"],
 }
+CASH["sql"] = ["create function cash1_(a numeric, b numeric) returns numeric language sql immutable\nreturn case when a < b then round((a - b) * 0.5, 2) else trunc((a + 0.05) * 0.125, 2) end;",
+               "create function cash2_(a numeric, b numeric) returns numeric language sql immutable\nreturn floor(a * b) + round(b, 1);"]
+_COB = lambda name, body: ("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. " + name + ".\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 T PIC S9(7)V9(4) COMP-3.\n"
+                           "       LINKAGE SECTION.\n       01 A PIC S9(7)V99.\n       01 B PIC S9(7)V99.\n       01 R PIC S9(7)V99.\n       PROCEDURE DIVISION USING A B R.\n"
+                           + "".join(f"           {x}\n" for x in body) + f"       END PROGRAM {name}.")
+CASH["cobol"] = [_COB("CASH1", ["IF A < B", "    COMPUTE R ROUNDED = (A - B) * 0.5", "ELSE", "    COMPUTE R = (A + 0.05) * 0.125", "END-IF."]),
+                 _COB("CASH2", ["COMPUTE T = A * B.", "SUBTRACT 0.0051 FROM T.", "MOVE T TO R."]), _COB("CASH3", ["DIVIDE A BY 7 GIVING R ROUNDED."]),
+                 _COB("CASH4", ["COMPUTE R = A / 7."]), _COB("CASH5", ["COMPUTE R = FUNCTION INTEGER(A) + FUNCTION INTEGER-PART(B)."])]
 SPLIT = "static java.math.BigDecimal share(java.math.BigDecimal a, java.math.BigDecimal b) {\n  return a.divide(b, 2, java.math.RoundingMode.HALF_UP);\n}"
 IMPORTS = {"python": "from decimal import Decimal\n\n\n", "ruby": "require \"bigdecimal\"\n\n"}
 
@@ -122,7 +130,7 @@ IMPORTS = {"python": "from decimal import Decimal\n\n\n", "ruby": "require \"big
 def coin(p, v):
     """A decimal as an argument."""
     s = str(v)
-    return {"csharp": f"{s}m", "java": f'new java.math.BigDecimal("{s}")', "python": f'Decimal("{s}")', "powershell": f"{s}d" if v >= 0 else f"(-{s[1:]}d)"}.get(p.name, f'{"java.math." if p.name == "kotlin" else ""}BigDecimal("{s}")')
+    return {"csharp": f"{s}m", "java": f'new java.math.BigDecimal("{s}")', "python": f'Decimal("{s}")', "sql": s, "cobol": s, "powershell": f"{s}d" if v >= 0 else f"(-{s[1:]}d)"}.get(p.name, f'{"java.math." if p.name == "kotlin" else ""}BigDecimal("{s}")')
 
 
 def table(p, m):
@@ -383,16 +391,17 @@ def program(p, stem, text, calls, d):
         return sh(f"cd {d}", f"export PATH={Path(tool('gnatmake')).parent}:$PATH", "(gnatmake -q main.adb > log 2>&1 || (cat log; false))", "./main")
     if n == "cobol":
         out, pic = [], "PIC S9(9) COMP-5."
+        money = lambda f: f.startswith("cash")                 # these take and give S9(7)V99
         for f, a in args:
             names = []
             for i, x in enumerate(a):
                 if isinstance(x, list):
                     out += [f"MOVE {v} TO PRICE({j})" for j, v in enumerate(x, 1)]
-                names.append("XS" if isinstance(x, list) else f"A{i}")
-                out += [] if isinstance(x, list) else [f"MOVE {str(x).strip('()')} TO A{i}"]
+                names.append("XS" if isinstance(x, list) else f"{'M' if money(f) else 'A'}{i}")
+                out += [] if isinstance(x, list) else [f"MOVE {str(x).strip('()')} TO {'M' if money(f) else 'A'}{i}"]
             name = next(m for m in re.findall(r"PROGRAM-ID\. ([\w-]+)\.", text) if m.lower().replace("-", "_") == f)
-            out += [f'CALL "{name}"', *(f"    USING {x}" if not i else f"      {x}" for i, x in enumerate([*names, "R"])), "MOVE R TO SHOWN", "DISPLAY SHOWN"]
-        main = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. MAIN.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", *(f"01 A{i} {pic}" for i in range(5)), f"01 R {pic}", "01 SHOWN PIC -(10)9.",
+            out += [f'CALL "{name}"', *(f"    USING {x}" if not i else f"      {x}" for i, x in enumerate([*names, "Q" if money(f) else "R"])), *(["MOVE Q TO POINTED", "DISPLAY POINTED"] if money(f) else ["MOVE R TO SHOWN", "DISPLAY SHOWN"])]
+        main = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. MAIN.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", *(f"01 A{i} {pic}" for i in range(5)), f"01 R {pic}", "01 SHOWN PIC -(10)9.", "01 M0 PIC S9(7)V99.", "01 M1 PIC S9(7)V99.", "01 Q PIC S9(7)V99.", "01 POINTED PIC -(8)9.99.",
                 "01 XS.", f"   05 PRICE PIC S9(9) COMP-5 OCCURS 100 TIMES.", "PROCEDURE DIVISION.", *("    " + x for x in out), "    STOP RUN.", "END PROGRAM MAIN."]
         src = put("t.cbl", "".join(f"       {x}\n" for x in main) + text)
         cobc = Path(tool("cobc"))

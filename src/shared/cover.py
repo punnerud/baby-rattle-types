@@ -98,6 +98,8 @@ def shows(known, conds):
 def broken(site, name, conds):
     """What to say of a value that is not shown to meet the condition of its type."""
     need, r = f"{name} needs {refine.shown(conds)}", site["local"]
+    if conds and hasattr(conds[0][1], "scale"):                # what the checker asks for is in hundredths, which nobody wrote
+        site = {**site, "moved_to_caller": False}
     if re.search(r"\bself\b", name):                          # the range stands in the line itself: it is not said twice
         need = refine.shown(conds)
         if site["status"] == "unknown" and "by its constants" in (r.get("reason") or ""):

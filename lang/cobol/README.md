@@ -42,6 +42,7 @@ line can say: [the front page](../../README.md).
 - A result has to fit in its `PICTURE`. COBOL drops the first digits, or the sign, without a word.
 - `CALL` hands over an address. An argument with another `PICTURE` than the called program has is a problem, and so is a change of an argument.
 - `VALUE` does not count as setting an item, because `WORKING-STORAGE` keeps what the last call left there.
+- `PIC S9(7)V99` holds [exact decimals](../DECIMALS.md). `ROUNDED` is read; without it the rest is cut off, as COBOL does.
 - `/` keeps its decimals until the result is stored, so it is read last in a `COMPUTE`, in `DIVIDE`, and in `FUNCTION INTEGER` or `INTEGER-PART`.
 - Read: `COMPUTE`, `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `IF`, `PERFORM UNTIL` and `VARYING`, `CALL`, and tables with `OCCURS`. The name of a paragraph may stand there, but nothing can `PERFORM` it. `EVALUATE` is read with `WHEN`, `THRU` and `OTHER`. Not yet: files, `COPY`, decimals and text.
 - `baby translate PAYROLL.cbl --to python` writes a proved program as a function; the last name in `USING` becomes its result.

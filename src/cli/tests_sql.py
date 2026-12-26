@@ -13,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from decimal import Decimal
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1]
@@ -182,6 +183,51 @@ def run_postgres(client, functions, ok_ones, rnd):
     return len(got)
 
 
+def decimal(rnd, names, d):
+    """A random expression of numeric values."""
+    if d <= 0 or rnd.random() < 0.2:
+        return rnd.choice([*names, "0.5", "1.25", "0.005", "2", "0.10", "-0.75"])
+    x = lambda: decimal(rnd, names, d - 1)
+    kind = rnd.choice(["op"] * 5 + ["round", "trunc", "floor", "abs", "least", "case", "paren"])
+    return {"op": lambda: f"{x()} {rnd.choice('+-*')} {x()}", "round": lambda: f"round({x()}, {rnd.randint(0, 3)})", "trunc": lambda: f"trunc({x()}, {rnd.randint(0, 2)})", "floor": lambda: f"floor({x()})",
+            "abs": lambda: f"abs({x()})", "least": lambda: f"{rnd.choice(['least', 'greatest'])}({x()}, {x()})", "paren": lambda: f"({x()})",
+            "case": lambda: f"(case when {x()} {rnd.choice(['<', '<=', '=', '<>', '>'])} {x()} then {x()} else {x()} end)"}[kind]()    # an IF ends its condition at the first THEN
+
+
+def run_decimals(client, rnd, many):
+    """Numeric in PL/pgSQL: what the lowered tree says, against the database."""
+    from anyport import check, decimals, meaning
+    from anyport.profiles import BY
+    texts = []
+    for i in range(many):
+        e = lambda: decimal(rnd, ["a", "b", "x"], 2)
+        texts.append(f"-- rattle: (a: -100.00 <= self <= 100.00, b: 0.000 <= self <= 9.999) -> decimal(12)\ncreate function d{i}(a numeric, b numeric) returns numeric language plpgsql as $$\ndeclare x numeric := {rnd.choice(['0', '1.5', 'a', 'b'])};\n"
+                     f"begin\n  x := {e()};\n  if {e()} > {e()} then x := {e()}; end if;\n  for i in 1..2 loop x := round(x * 0.5 + {rnd.choice(['a', 'b', '0.3'])}, 2); end loop;\n  return {e()};\nend; $$;\n")
+    c = check.Checked(BY["plpgsql"], [("d.sql", "\n".join(texts).encode())], check.Project(), lambda u, tree: {"too_large": False, "sites": []})
+    c.run()
+    trees, asked, want = {u.name: u.tree for u in c.units if u.tree is not None}, [], []
+    script = ["\\set ON_ERROR_STOP on", "begin;", "create schema rattle_d;", "set search_path = rattle_d;"]
+    for f in c.files:
+        for g in f.functions:
+            if c.unit(f, g) not in trees:
+                continue
+            script.append(texts[int(g.name[1:])])
+            for _ in range(12):
+                xs = rnd.choice([-10000, 10000, 0, 5, rnd.randint(-10000, 10000)]), rnd.choice([0, 9999, 5, 500, rnd.randint(0, 9999)])
+                want.append(decimals.shown(meaning.Run(trees).call(c.unit(f, g), list(xs)), 12))
+                asked.append((g.name, xs))
+                script.append(f"select {g.name}({decimals.shown(xs[0], 2)}, {decimals.shown(xs[1], 3)});")
+    p = subprocess.run([*shlex.split(client), "-q", "-A", "-t", "-X"], input="\n".join([*script, "rollback;"]), capture_output=True, text=True, timeout=900)
+    got = p.stdout.split("\n")[:-1]
+    if p.returncode or len(got) != len(asked):
+        failed.append(f"numeric: {len(got)} answers of {len(asked)}: {p.stderr[-400:]}")
+    wrong = [(a, g, w) for a, g, w in zip(asked, got, want) if Decimal(g) != Decimal(w)]
+    failed.extend(f"numeric: {texts[int(a[0][1:])]} with {a[1]} gives {g}, and the tree says {w}" for a, g, w in wrong)
+    if len(trees) < many // 5:
+        failed.append(f"numeric: only {len(trees)} were read")
+    print("FAIL" if any(f.startswith("numeric") for f in failed) else "ok  ", f"numeric: {len(trees)} of {many} random functions read, {len(got)} calls, the same numbers")
+
+
 def main():
     seed, many = int(os.environ.get("SEED", "1")), int(os.environ.get("MANY", "1500"))
     for mysql in (True, False):
@@ -208,6 +254,8 @@ def main():
         print("FAIL" if any(f.startswith("postgresql") for f in failed) else "ok  ", f"postgresql: {len(ok_ones)} of {many // 2} random PL/pgSQL functions accepted, {ran} calls")
     else:
         print("SKIPPED: postgresql: set LANG_PSQL")
+    if client:
+        run_decimals(client, random.Random(seed), max(40, many // 8))
     for f in failed[:8]:
         print("FAIL", f[:600])
     print(f"{len(failed)} failure(s)")

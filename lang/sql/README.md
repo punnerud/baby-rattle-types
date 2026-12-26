@@ -41,7 +41,7 @@ The tool sees from the text of a file which SQL it is. To say it yourself: `-- r
 All of these are problems to the tool. In MySQL write `DIV`: `/` gives a rounded decimal and is refused. In SQLite the types of the
 parameters are trusted: binding a text or a fraction to one is not seen. Tables and their columns are not read.
 
-PL/pgSQL is read for whole numbers and booleans. `raise exception`, `select ... into`, arrays and `exception` blocks are not, and are named
+PL/pgSQL is read for whole numbers, booleans and `numeric` ([exact decimals](../DECIMALS.md)). `raise exception`, `select ... into`, arrays and `exception` blocks are not, and are named
 if you use them. Random functions are run in a real PostgreSQL, and in Python after translation, and have to give the same numbers
 ([`tests_sql.py`](../../src/cli/tests_sql.py)).
 

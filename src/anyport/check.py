@@ -456,7 +456,7 @@ class File:
             head = n.text[:max(0, body - n.start_byte)].decode("utf-8", "replace")
             if p.name == "powershell":                         # what it writes out has the type of the value
                 return
-            return self.exact(n, head[head.rfind(")"):] if p.name in ("kotlin", "scala") else head.split("(")[0])
+            return self.exact(n, head[head.rfind(")"):] if p.name in ("kotlin", "scala") else head[head.lower().rfind("returns"):] if p.name == "sql" else head.split("(")[0])
         if not p.native or not lower.whole(inner) or p.name == "shell":
             return
         body = f.body.start_byte if f.body is not None else n.end_byte

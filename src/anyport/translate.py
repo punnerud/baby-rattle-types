@@ -64,8 +64,8 @@ class Out:
         if tag == "index":
             return (self.items.get(e[1][1]) if e[1][0] == "var" else None), None
         if tag == "store":
-            lo, hi = self.ends(e[5])
-            return max(e[2], lo) if lo is not None else e[2], min(e[3], hi) if hi is not None else e[3]
+            (lo, hi), it = self.ends(e[3]), e[1]
+            return max(it.low, lo) if lo is not None else it.low, min(it.high, hi) if hi is not None else it.high
         if tag == "if":
             (a, b), (c, d) = self.ends(e[2]), self.ends(e[3])
             return least_of(a, c), None if None in (b, d) else max(b, d)
@@ -215,7 +215,9 @@ class Out:
         if tag == "call":
             return self.call(e[1], e[2], e[-1])
         if tag == "store":                                     # into a PICTURE of COBOL: proved that no digit is lost
-            e = e[5]
+            if e[1].scale or e[2] != "down":
+                raise Cannot(e[-1], "a decimal")
+            e = e[3]
             if e[0] == "bin" and e[1] == "/" and self.p.division.get("/") == "float":
                 return self.divide("trunc", False, e[2], e[3], e[-1])
             return self.ex(e)

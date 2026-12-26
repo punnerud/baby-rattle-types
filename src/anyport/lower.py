@@ -348,11 +348,18 @@ class Lower:
                 raise Refused(n, f"{x} would be another name for the same map")
             if t[0] == "list" and e[0] in ("var", "if"):
                 raise Refused(n, f"{x} would be another name for the same list")
-            if t[0] == "dec" or x in self.scales or whole(t) and declared.is_exact(self.p, self.kinds.get(x)):
+            if kind == ("exact",) and t[0] != "dec" and not whole(t):
+                raise Refused(n, f"{x} is a decimal and gets {say(t)}")
+            if t[0] == "dec" or x in self.scales or whole(t) and (kind == ("exact",) or declared.is_exact(self.p, self.kinds.get(x))):
                 if not (t[0] == "dec" or whole(t)):
                     raise Refused(n, f"{x} is a decimal and gets {say(t)}")
                 declared.exact(self.p, x, self.kinds.get(x), n)
-                tree, env[x] = decimals.store(self, x, tree, t, n)
+                if kind and kind[0] == "int":
+                    raise Refused(n, f"{x} is a whole number and gets a decimal: round it")
+                if self.p.name == "cobol":                     # a PICTURE says how many decimals, and what fits
+                    env[x] = t
+                else:
+                    tree, env[x] = decimals.store(self, x, tree, t, n)
                 return [T.Assign((T.Name(x, "local", at=self.at(target[-1])),), tree, at=self.at(n))], env
             kind = declared.fits(x, self.kinds[x], t, n, LIT, whole) if x in self.kinds else kind
             if kind and t[0] in ("lit", "int", "must"):
@@ -679,8 +686,11 @@ class Lower:
 
     def e_store(self, e, env):
         """COBOL: a number on its way into a PICTURE. Decimals are cut off, and nothing else may be lost."""
-        _, shown, low, high, bits, x, n = e
+        _, it, how, x, n = e
+        shown, low, high, bits = it.shown, it.low, it.high, it.bits
         tree, t = self.ex(x, env)
+        if it.scale or how == "up" or t[0] == "dec" or isinstance(tree, tuple) and tree[0] == "ratio":
+            return decimals.stored(self, it, how, tree, t, n)
         if t == FLOAT and tree[0] == "quotient":
             tree, t = self.divide("trunc", *tree[1:])
         if not whole(t):

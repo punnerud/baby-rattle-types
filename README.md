@@ -97,13 +97,13 @@ The number is how much of the plan is done; each page says what is read and what
 17. [Dart](lang/dart/README.md) 80%
 18. [Objective-C](lang/objc/README.md) 70%
 19. [Rust](lang/rust/README.md) 80%
-20. [SQL](lang/sql/README.md) 65%
+20. [SQL](lang/sql/README.md) 70%
 21. [MATLAB](lang/matlab/README.md) 65%
 22. [Perl](lang/perl/README.md) 65%
 23. [Fortran](lang/fortran/README.md) 65%
 24. [Object Pascal](lang/pascal/README.md) 70%
 25. [Lua](lang/lua/README.md) 70%
-26. [COBOL](lang/cobol/README.md) 60%
+26. [COBOL](lang/cobol/README.md) 65%
 27. [Julia](lang/julia/README.md) 75%
 28. [Zig](lang/zig/README.md) 70%
 29. [Ada](lang/ada/README.md) 70%
@@ -170,7 +170,7 @@ Run `baby` after each change; 0 means proved, 1 means problems, 2 means it could
 - Before you start on a function: `baby claim FILE::FUNCTION --as NAME`. Before a merge: `baby merge-check A B`.
 ```
 
-`switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md). Exact decimals in 7, written `0.00 <= self <= 1000.00`: [how](lang/DECIMALS.md).
+`switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md). Exact decimals in 9, written `0.00 <= self <= 1000.00`: [how](lang/DECIMALS.md).
 
 ## Many people or agents at once
 

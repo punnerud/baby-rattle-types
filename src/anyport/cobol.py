@@ -9,12 +9,13 @@ What the language does without a word of warning is a problem here:
 """
 import re
 
+from . import decimals
 from .syntax import Refused, text
 from .words import Span, Words
 
 USAGE = {"COMP": "BINARY", "COMP-4": "BINARY", "BINARY": "BINARY", "COMP-5": "COMP-5", "COMP-3": "PACKED-DECIMAL", "PACKED-DECIMAL": "PACKED-DECIMAL", "DISPLAY": "DISPLAY",
          "COMPUTATIONAL": "BINARY", "COMPUTATIONAL-3": "PACKED-DECIMAL", "COMPUTATIONAL-4": "BINARY", "COMPUTATIONAL-5": "COMP-5"}
-NEVER = ("REDEFINES", "RENAMES", "EXTERNAL", "GLOBAL", "COPY", "REPLACE", "EXEC", "SPECIAL-NAMES", "DECLARATIVES", "ENTRY", "ALTER", "INITIAL", "RECURSIVE")
+NEVER = ("REDEFINES", "RENAMES", "EXTERNAL", "GLOBAL", "COPY", "REPLACE", "EXEC", "SPECIAL-NAMES", "DECLARATIVES", "OPTIONS", "ENTRY", "ALTER", "INITIAL", "RECURSIVE")
 STATEMENTS = "COMPUTE MOVE ADD SUBTRACT MULTIPLY DIVIDE IF ELSE END-IF EVALUATE WHEN END-EVALUATE PERFORM END-PERFORM CALL END-CALL GOBACK EXIT CONTINUE STOP END-COMPUTE END-ADD END-SUBTRACT END-MULTIPLY END-DIVIDE .".split()
 KNOWN = {"mod": "floormod", "rem": "truncmod", "min": "min", "max": "max", "abs": "abs", "integer": "floor", "integer-part": "trunc"}
 
@@ -52,14 +53,21 @@ def words(n):
 
 
 class Item:
-    """One number of the DATA DIVISION: how many digits, with a sign or not, and how it is stored."""
+    """One number of the DATA DIVISION: how many digits, how many of them behind the point, with a sign or not, and how it is stored."""
 
-    def __init__(self, digits, signed, usage):
-        self.digits, self.signed, self.usage = digits, signed, usage
+    def __init__(self, digits, signed, usage, scale=0):
+        self.digits, self.signed, self.usage, self.scale = digits, signed, usage, scale
         self.high = 10 ** digits - 1
         self.low = -self.high if signed else 0
         self.bits = self.high.bit_length() + 1
-        self.shown = f"PIC {'S' if signed else ''}9({digits}) {usage}"
+        point = "" if not scale else f"V9({scale})"
+        self.shown = f"PIC {'S' if signed else ''}{f'9({digits - scale})' if digits > scale else ''}{point} {usage}"
+
+    def type(self):
+        """What it holds, as a type of lower.py: nothing is stored there that is not shown to fit."""
+        if not self.scale:
+            return "int", self.bits, True
+        return "dec", self.shown, (("ge", decimals.Scaled(self.low, self.scale)), ("le", decimals.Scaled(self.high, self.scale))), self.scale
 
 
 def item(entry):
@@ -70,6 +78,12 @@ def item(entry):
     if m := re.search(r" OCCURS (?:\d+ TO )?(\d+)(?: TIMES)?(?: DEPENDING(?: ON)? ([A-Z0-9-]+))?", s):
         occurs, s = f"OCCURS {m[1]}", s[:m.start()] + s[m.end():]
     s = re.sub(r" VALUE(?: IS)? (?:[-+] )?\S+", "", s)
+    if m := re.fullmatch(r"\d+ [A-Z0-9-]+ PIC(?:TURE)?(?: IS)? (S?)(9+(?: \( \d+ \))?)? ?V(9+(?: \( \d+ \))?)(?: (?:USAGE )?(?:IS )?([A-Z0-9-]+))?", s):
+        many = lambda x: 0 if not x else int(re.search(r"\d+(?= \))", x)[0]) if "(" in x else len(x)
+        if "(" in (m[2] or "") and not (m[2] or "").startswith("9 (") or "(" in m[3] and not m[3].startswith("9 (") or m[4] and m[4] not in USAGE:
+            return None, occurs
+        digits, scale = many(m[2]) + many(m[3]), many(m[3])
+        return (Item(digits, bool(m[1]), USAGE[m[4] or "DISPLAY"], scale) if 1 <= digits <= 18 and scale <= decimals.MOST else None), occurs
     m = re.fullmatch(r"\d+ [A-Z0-9-]+ PIC(?:TURE)?(?: IS)? ((?:S )?(?:S?9+|S?9|S) ?(?:\( \d+ \))?|S?9+)(?: (?:USAGE )?(?:IS )?([A-Z0-9-]+))?", s)
     if not m or m[2] and m[2] not in USAGE:
         return None, occurs
@@ -147,8 +161,11 @@ def header(f):
     sig.sizes = {fold(k): fold(v) if type(v) is str else v for k, v in sig.sizes.items()}
     for q, t in [*sig.params, *([(p.using[-1], sig.result)] if sig.result != ("none",) else [])]:
         inner = t[1] if t[0] == "list" else t
-        if q not in p.linkage or t[0] == "opt" or inner[0] not in ("int", "must"):
-            raise Refused(f.node, f"{q} has to be a whole number, or a table of them, in the LINKAGE SECTION")
+        if q not in p.linkage or t[0] == "opt" or inner[0] not in ("int", "must", "dec"):
+            raise Refused(f.node, f"{q} has to be a number, or a table of them, in the LINKAGE SECTION")
+        it = p.items.get(q) or next((i for top, i, _ in p.lists.values() if top == q), None)
+        if it is not None and it.scale != (inner[3] if inner[0] == "dec" else 0):
+            raise Refused(f.node, f"{q.upper()} is {it.shown}, with {it.scale} decimals, and its line says {inner[3] if inner[0] == 'dec' else 'none'}: write it as {decimals.shown(0, it.scale)}, with as many")
         if t[0] == "list":
             own = [(x, i, o) for x, (top, i, o) in p.lists.items() if top == q]
             if len(own) != 1 or not p.told.get(q):
@@ -158,9 +175,12 @@ def header(f):
             most = int(own[0][2].split()[1])
             if type(sig.sizes[q]) is int and sig.sizes[q] > most:
                 raise Refused(f.node, f"{q} has room for {most} items")
-            sig.native(q, ("int", own[0][1].bits, True))
+            if inner[0] != "dec":
+                sig.native(q, ("int", own[0][1].bits, True))
         elif q not in p.items or not p.told.get(q):
-            raise Refused(f.node, f"{q} needs a PICTURE such as S9(9): whole numbers of at most 18 digits are read")
+            raise Refused(f.node, f"{q} needs a PICTURE such as S9(9) or S9(7)V99: numbers of at most 18 digits are read")
+        elif t[0] == "dec":
+            continue
         elif q in names or q in dict(sig.params):
             sig.native(q, ("int", p.items[q].bits, True))
         else:
@@ -202,6 +222,11 @@ class Reader(Words):
             e = self.one()
             return self.negative(e, start) if t == "-" else e
         if t[:1].isdigit() and re.fullmatch(r"[\d.]+", t):
+            if "." in t:
+                v, scale = decimals.scaled(t)
+                if scale > decimals.MOST:
+                    raise Refused(self.here(), f"{t}: more than {decimals.MOST} decimals")
+                return "dec", v, scale, self.next()
             return self.number()
         if self.take("("):
             e = self.either()
@@ -239,7 +264,7 @@ class Reader(Words):
         return "var", x, n
 
     # ---- statements
-    def store(self, target, e, n):
+    def store(self, target, e, n, how="down"):
         """Into its PICTURE: no digit and no sign may be lost."""
         if target[0] == "var":
             it = self.p.items[target[1]]
@@ -247,16 +272,24 @@ class Reader(Words):
                 raise Refused(n, f"{target[1].upper()} is changed, and the program that called would see it")
         else:
             it = next(i for top, i, _ in self.p.lists.values() if top == target[1][1])
-        return "set", target, ("store", it.shown, it.low, it.high, it.bits, e, n), None, n
+        return "set", target, ("store", it, how, e, n), None, n
 
     def out(self):
         return self.p.using[-1] if self.sig.result != ("none",) else None
 
     def targets(self, start, e):
-        t = self.data()
-        if self.peek() in ("rounded", "on", "size") or self.peek() not in map(str.lower, STATEMENTS) and self.i < len(self.w):
-            raise Refused(self.here(), f"`{text(self.here())[:30]}`: one result, without ROUNDED and ON SIZE ERROR")
-        return self.store(t, e, self.span(start))
+        t, how = self.data(), self.rounded()
+        if self.peek() in ("on", "size") or self.peek() not in map(str.lower, STATEMENTS) and self.i < len(self.w):
+            raise Refused(self.here(), f"`{text(self.here())[:30]}`: one result, without ON SIZE ERROR")
+        return self.store(t, e, self.span(start), how)
+
+    def rounded(self):
+        """ROUNDED goes to the nearest one, and halfway away from 0. Without it the rest is cut off."""
+        if not self.take("rounded"):
+            return "down"
+        if self.peek() == "mode":
+            raise Refused(self.here(), "ROUNDED MODE is not read")
+        return "up"
 
     def block(self, *ends):
         """Statements until one of these words or the end of the sentence."""
@@ -283,16 +316,18 @@ class Reader(Words):
         self.next()
         at = lambda: self.span(start)
         if w == "compute":
-            t = self.data()
+            t, how = self.data(), self.rounded()
             self.need("=")
             e = self.sum()
             self.after("compute")
-            return [self.store(t, e, at())]
+            return [self.store(t, e, at(), how)]
         if w == "move":
             e = self.one()
-            if e[0] not in ("int", "var", "index", "call"):
+            if e[0] not in ("int", "dec", "var", "index", "call"):
                 raise Refused(n, "MOVE of a calculation")
             self.need("to")
+            if any(text(x).lower() == "rounded" for x in self.w[self.i:self.i + 6] if x.start_point[0] == n.start_point[0]):
+                raise Refused(n, "MOVE does not round")
             return [self.targets(start, e)]
         if w in ("add", "subtract", "multiply", "divide"):
             a = self.one()

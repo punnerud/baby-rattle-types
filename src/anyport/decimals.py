@@ -13,15 +13,16 @@ from shared import tree as T
 
 from .syntax import Refused, short, text
 
-TYPE = {"python": "Decimal", "csharp": "decimal", "java": "BigDecimal", "kotlin": "BigDecimal", "scala": "BigDecimal", "ruby": "BigDecimal", "powershell": "decimal"}
+TYPE = {"python": "Decimal", "csharp": "decimal", "java": "BigDecimal", "kotlin": "BigDecimal", "scala": "BigDecimal", "ruby": "BigDecimal", "powershell": "decimal", "sql": "numeric", "plpgsql": "numeric", "cobol": "a PICTURE with V"}
 DIGITS = {"python": 94, "csharp": 96, "powershell": 96, "scala": 113}       # a signed number of so many bits is always exact: 28, 28, 28 and 34 digits
 NUM = r"([+-]?\d+(?:\.\d+)?)"
 MADE = {"python": rf"(?:decimal\.)?Decimal\(\s*(?:\"{NUM}\"|'{NUM}'|([+-]?\d+))\s*\)", "csharp": r"(\d+(?:\.\d+)?)[mM]", "java": rf"new\s+(?:java\.math\.)?BigDecimal\(\s*\"{NUM}\"\s*\)",
-        "kotlin": rf"(?:java\.math\.)?BigDecimal\(\s*\"{NUM}\"\s*\)", "scala": rf"BigDecimal\(\s*(?:\"{NUM}\"|([+-]?\d+))\s*\)", "ruby": rf"BigDecimal\(\s*(?:\"{NUM}\"|'{NUM}')\s*\)", "powershell": r"(\d+(?:\.\d+)?)[dD]"}
+        "kotlin": rf"(?:java\.math\.)?BigDecimal\(\s*\"{NUM}\"\s*\)", "scala": rf"BigDecimal\(\s*(?:\"{NUM}\"|([+-]?\d+))\s*\)", "ruby": rf"BigDecimal\(\s*(?:\"{NUM}\"|'{NUM}')\s*\)", "powershell": r"(\d+(?:\.\d+)?)[dD]", "sql": r"(\d+\.\d+)"}
 NAMED = {f"BigDecimal.{w}": v for w, v in (("ZERO", "0"), ("ONE", "1"), ("TEN", "10"))}
 METHODS = {"java": {"add": "+", "subtract": "-", "multiply": "*"}, "kotlin": {"add": "+", "subtract": "-", "multiply": "*", "plus": "+", "minus": "-", "times": "*"}}
 ROUNDS = {"python": {"round": "even"}, "csharp": {"Math.Round": "even", "decimal.Round": "even", "Math.Floor": "floor", "Math.Truncate": "down", "decimal.Truncate": "down", "decimal.Floor": "floor"},
-          "powershell": {"math.round": "even", "math.floor": "floor", "math.truncate": "down"}}
+          "powershell": {"math.round": "even", "math.floor": "floor", "math.truncate": "down"},
+          **dict.fromkeys(("sql", "plpgsql"), {"round": "up", "trunc": "down", "floor": "floor"}), "cobol": {"integer": "floor", "integer-part": "down"}}
 OWN = {"ruby": {"round": "up", "floor": "floor", "truncate": "down"}}        # x.round(2)
 MODES = {"HALF_UP": "up", "HALF_EVEN": "even", "DOWN": "down", "FLOOR": "floor", "AwayFromZero": "up", "ToEven": "even", "ToZero": "down", "ToNegativeInfinity": "floor"}
 MOST = 12                                                      # decimals
@@ -210,6 +211,8 @@ def arithmetic(low, op, l, r, env, n):
     (a, s), (b, t) = value(low, l, env), value(low, r, env)
     if op == "*":
         return exact(low, T.Op("mul", a, b, at=at), s + t, n)
+    if op == "/" and low.p.name == "cobol":                    # it is rounded where it is stored (stored, below)
+        return ("ratio", a, s, b, t, calls(low, ("bin", op, l, r, n))), ("float",)
     if op in ("+", "-", *BACK):
         w = max(s, t)
         a, b = raised(low, a, s, w, n), raised(low, b, t, w, n)
@@ -313,6 +316,37 @@ def method(low, e, env):
     raise Refused(n, f"{short(n)}: the checker does not know .{name} of a decimal")
 
 
+def stored(low, it, how, tree, t, n):
+    """COBOL: a number on its way into the PICTURE `it`. What has no room behind the point is cut off, or rounded; before it, nothing may be lost."""
+    c = lambda v: T.Const(v, at=low.at(n))
+    if isinstance(tree, tuple):
+        if tree[0] == "quotient":
+            _, a, b, _, _, twice = tree
+            s = t_ = 0
+        else:
+            _, a, s, b, t_, twice = tree
+        more = it.scale + t_ - s                               # a / 10**s / (b / 10**t_), in units of the PICTURE
+        a, b = raised(low, a, 0, max(0, more), n), raised(low, b, 0, max(0, -more), n)
+        known = lambda x: low.between(x)[0] is not None and low.between(x)[0] >= 0
+        if isinstance(b, T.Const) and b.v > 0 or known(a) and known(b):
+            tree = ratio(low, a, b, how, twice, n)
+        elif how == "down":
+            tree, _ = low.divide("trunc", a, b, ("int", None, True), n, twice)
+        else:
+            raise Refused(n, f"{short(n)}: ROUNDED is read where neither side of the division can be below 0")
+    elif t[0] == "dec" or t[0] in ("int", "must", "lit"):
+        s = t[3] if t[0] == "dec" else 0
+        tree = raised(low, tree, s, it.scale, n) if s <= it.scale else ratio(low, tree, c(10 ** (s - it.scale)), how, False, n)
+    else:
+        raise Refused(n, f"{short(n)}: a number is needed")
+    lo, hi = low.between(tree)
+    kind = it.type()
+    if None in (lo, hi) or lo < it.low or hi > it.high:
+        same = kind[2] if it.scale else (("ge", it.low), ("le", it.high))
+        tree = refine.Meets(tree, it.shown, same, at=low.at(n))
+    return tree, kind
+
+
 def least(low, how, x, y, env, n):
     (a, s), (b, t) = value(low, x, env), value(low, y, env)
     w = max(s, t)
@@ -326,7 +360,7 @@ def call(low, name, args, env, n):
     if (how := ROUNDS.get(p, {}).get(name)) and 1 <= len(args) <= 3:
         if len(args) == 1 and p == "python":
             raise Refused(n, f"{short(n)} gives an int: write round(x, 0)")
-        if how != "even" and len(args) > 1:
+        if how != "even" and len(args) > 1 and not (p in ("sql", "plpgsql") and name != "floor" and len(args) == 2):
             raise Refused(n, short(n))
         if len(args) == 3:
             how = mode(args[2], n)

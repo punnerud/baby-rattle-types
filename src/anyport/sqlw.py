@@ -8,6 +8,7 @@ What is not known is Refused. `find` gives the functions of a file, `header` hol
 """
 import re
 
+from . import decimals
 from .syntax import Refused
 from .words import Words
 
@@ -242,6 +243,15 @@ def width(dialect, ws, n):
     return "int", known[ts[0]], True
 
 
+def numeric(ws, n):
+    """`numeric`, which PostgreSQL counts exactly in. numeric(10, 2) rounds what a variable gets without a word, so it is refused there."""
+    if not ws or low(ws[0]) not in ("numeric", "decimal"):
+        return False
+    if len(ws) > 1:
+        raise Refused(n, f"{' '.join(map(text, ws))} rounds what it gets, or forgets its size in a parameter: write {low(ws[0])}")
+    return True
+
+
 def yes_or_no(ws):
     return len(ws) == 1 and low(ws[0]) in ("boolean", "bool")
 
@@ -270,9 +280,18 @@ def header(dialect, f, sig, whole):
             raise Refused(u.node, f"the parameter {low(ws[0]) if ws else '?'} is called {q} in its line")
         if whole(t):
             sig.native(q, width(dialect, ws[1:], u.node))
+        elif t[0] == "dec":
+            if dialect != "plpgsql":
+                raise Refused(u.node, "decimals are read in PostgreSQL only: count in the smallest unit, such as cents")
+            if not numeric(ws[1:], u.node):
+                raise Refused(u.node, f"{q} has decimals in its line, so its type has to be numeric")
         elif dialect == "plpgsql" and not (t == ("bool",) and yes_or_no(ws[1:])):
             raise Refused(u.node, f"the parameter {q}: whole numbers and booleans are read here, and its line has to say the same as the function")
     if dialect == "plpgsql" and sig.result == ("bool",) and yes_or_no(u.result):
+        return
+    if dialect == "plpgsql" and sig.result[0] == "dec":
+        if not numeric(u.result, u.node):
+            raise Refused(u.node, "the result has decimals in its line, so its type has to be numeric")
         return
     if whole(sig.result):
         w = width(dialect, u.result[:1] + [x for x in u.result if low(x) == "unsigned"], u.node)
@@ -315,6 +334,8 @@ class Sql(Words):
             r = self.one()
             if op in ("div", "mod") or op == "%":
                 e = "call", "div" if op == "div" else "mod", (e, r), self.span(start)
+            elif op == "/" and self.dialect == "plpgsql":
+                e = "bin", "/", e, r, self.span(start)
             elif op == "/":                                    # PostgreSQL does the same
                 e = "call", "div", (e, r), self.span(start)      # of two whole numbers, SQLite cuts towards 0
             else:
@@ -354,6 +375,10 @@ class Sql(Words):
         if self.w[self.i].kind == "number":
             self.next()
             s = text(n)
+            if self.dialect == "plpgsql" and re.fullmatch(r"\d+\.\d+", s):
+                v, scale = decimals.scaled(s)
+                if scale <= decimals.MOST:
+                    return "dec", v, scale, n
             if not re.fullmatch(r"\d+", s):
                 raise Refused(n, f"the number {s[:30]}: only whole numbers are read")
             return "int", int(s), n
@@ -402,6 +427,8 @@ class Sql(Words):
             return "call", "abs", tuple(args), at
         if t == "mod" and len(args) == 2 and self.dialect in ("mysql", "plpgsql"):
             return "call", "mod", tuple(args), at
+        if self.dialect == "plpgsql" and t in ("round", "trunc", "floor") and len(args) in (1, 2):
+            return "call", t, tuple(args), at
         if self.dialect == "sqlite" or t in ("min", "max", "floor", "truncate", "round", "coalesce", "ifnull"):
             raise Refused(n, f"{t}() is not read")
         return "call", t, tuple(args), at
@@ -417,7 +444,9 @@ class Sql(Words):
                     raise Refused(x, f"`{text(x)[:30]}` is not read as a declaration")
                 self.take("constant")
                 ty = [self.next()]
-                kinds[low(x)] = ("bool",) if yes_or_no(ty) else width(self.dialect, ty, x)
+                while self.peek() in ("(", ",", ")") or len(ty) > 1 and self.peek().isdigit():
+                    ty.append(self.next())
+                kinds[low(x)] = ("bool",) if yes_or_no(ty) else ("exact",) if numeric(ty, x) else width(self.dialect, ty, x)
                 if self.take("not"):
                     self.need("null")
                 if self.take(":=") or self.take("=") or self.take("default"):
@@ -603,7 +632,7 @@ def body(dialect, f):
     def typed(stmts):
         for s in stmts:
             if s[0] == "set" and s[1][1] in dict(f.sig.params):
-                s = (*s[:3], next((("int", t[-2], t[-1]) for q, t in f.sig.params if q == s[1][1] and len(t) > 2), None), s[4])
+                s = (*s[:3], next((("int", t[-2], t[-1]) for q, t in f.sig.params if q == s[1][1] and t[0] in ("int", "must")), None), s[4])
             elif s[0] == "set":
                 if s[1][1] not in kinds:
                     raise Refused(s[-1], f"{s[1][1]} has no DECLARE")
