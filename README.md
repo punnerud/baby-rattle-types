@@ -1,4 +1,4 @@
-# baby-rattle-types
+# Baby Rattle types
 
 <p align="center">
 <img src="src/art/logo.svg" alt="A baby in a green romper sits and shakes a rattle" width="300">
