@@ -98,9 +98,9 @@ def claim(common, who, targets, note, hours=HOURS):
                 if q == path and (not name or not other or name == other):
                     bad.append(f"{c['target']} is taken by {c['who']}" + (f" ({c['note']})" if c["note"] else ""))
                 elif other and other in uses:
-                    warn.append(f"{path}::{name or '*'} uses {c['target']}, which {c['who']} is working on: keep to its rattle line, or wait")
+                    warn.append(f"{path}::{name or '*'} uses {c['target']}, which {c['who']} is working on: keep to its baby line, or wait")
                 elif name and name in neighbours(q, other):
-                    warn.append(f"{c['target']}, which {c['who']} is working on, uses {path}::{name}: do not change its rattle line")
+                    warn.append(f"{c['target']}, which {c['who']} is working on, uses {path}::{name}: do not change its baby line")
         if bad:
             raise Refuse("; ".join(bad))
         made = [{"who": who, "target": p + (f"::{n}" if n else ""), "note": note, "print": print_of(p, n), "since": int(time.time()), "until": int(time.time() + hours * 3600)} for p, n in want]

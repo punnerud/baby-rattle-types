@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```bash
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 each() {
   local total=$1 seats=$2
   echo $(( total / seats ))

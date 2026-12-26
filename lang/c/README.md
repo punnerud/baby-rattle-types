@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```c
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 int each(int total, int seats) {
   return total / seats;
 }
@@ -32,4 +32,4 @@ line can say: [the front page](../../README.md).
 
 - Overflow of a signed number is undefined behaviour, so it is a problem. An unsigned one goes round.
 - A pointer has no length, so the line says it: `xs: [Money; n]` means that `xs` has at least `n` items.
-- The older adapter in [`src/cport/`](../../src/cport/README.md) reads structs and pointers as well, without rattle lines.
+- The older adapter in [`src/cport/`](../../src/cport/README.md) reads structs and pointers as well, without baby lines.

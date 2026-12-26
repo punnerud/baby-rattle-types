@@ -12,7 +12,7 @@ function Mean(total: Integer; const xs: array of Integer): Integer;
 
 implementation
 
-// rattle: (xs: [Money], i: int) -> int
+// baby: (xs: [Money], i: int) -> int
 function At(const xs: array of Integer; i: Integer): Integer;
 begin
   Result := -1;
@@ -20,7 +20,7 @@ begin
     Result := xs[i];
 end;
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 function Best(const xs: array of Integer): Integer;
 var
   i: Integer;
@@ -31,7 +31,7 @@ begin
       Result := xs[i];
 end;
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 function Capped(const xs: array of Integer): Integer;
 var
   i: Integer;
@@ -46,13 +46,13 @@ begin
   end;
 end;
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 function Last(const xs: array of Integer): Integer;
 begin
   Result := xs[Length(xs) - 1]; // want
 end;
 
-// rattle: (total: Money, xs: [Money]) -> int
+// baby: (total: Money, xs: [Money]) -> int
 function Mean(total: Integer; const xs: array of Integer): Integer;
 begin
   Result := total div Length(xs); // want

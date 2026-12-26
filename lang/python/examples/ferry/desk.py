@@ -5,7 +5,7 @@ import sqlite3
 from ferry.fares import cheapest, each, fare, fill, speed, to_percent, to_seats
 
 
-# rattle:weak
+# baby:weak
 def open_shop():
     db = sqlite3.connect(":memory:")
     db.execute("create table crossing (id integer primary key, name text, seats integer, sold integer, metres integer, minutes integer)")
@@ -13,7 +13,7 @@ def open_shop():
     return db
 
 
-# rattle:weak
+# baby:weak
 def quote(db, body: str, people: int):
     asked = json.loads(body)
     row = db.execute("select seats, sold from crossing where id = ?", (asked["crossing"],)).fetchone()
@@ -24,7 +24,7 @@ def quote(db, body: str, people: int):
     return {"status": 200, "total": total, "each": total // people, "left": row[0] - row[1]}  # want
 
 
-# rattle:weak
+# baby:weak
 def quote_right(db, body: str, people: int):
     asked = json.loads(body)
     off = to_percent(int(asked.get("off", 0)))
@@ -35,13 +35,13 @@ def quote_right(db, body: str, people: int):
     return {"status": 200, "total": total, "each": each(total, seats)}
 
 
-# rattle:weak
+# baby:weak
 def board(db, crossing: int):
     seats, sold = db.execute("select seats, sold from crossing where id = ?", (crossing,)).fetchone()
     return f"{fill(sold, seats)} % full"  # want
 
 
-# rattle:weak
+# baby:weak
 def timetable(db):
     out = []
     for name, metres, minutes in db.execute("select name, metres, minutes from crossing order by id"):
@@ -55,16 +55,16 @@ class Desk:
     def __init__(self, db):
         self.db, self.queue = db, []
 
-    # rattle:weak
+    # baby:weak
     def share_tip(self, tip: int, staff: int):
         self.queue.append(tip)
         return tip // staff  # want
 
-    # rattle:weak
+    # baby:weak
     def next(self):
         return self.queue.pop(0)
 
-    # rattle:weak
+    # baby:weak
     def best_offer(self, fares: list[int]):
         self.queue.clear()
         best = cheapest(fares)

@@ -1,11 +1,11 @@
 <?php
-// rattle: (xs: [Money], i: int) -> int
+// baby: (xs: [Money], i: int) -> int
 function at(array $xs, int $i): int {
     if ($i < 0 || $i >= count($xs)) { return -1; }
     return $xs[$i];
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 function best(array $xs): int {
     $most = 0;
     foreach ($xs as $x) {
@@ -14,7 +14,7 @@ function best(array $xs): int {
     return $most;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 function capped(array $xs): int {
     $sum = 0;
     for ($i = 0; $i < count($xs); $i++) {
@@ -23,12 +23,12 @@ function capped(array $xs): int {
     return $sum;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 function last(array $xs): int {
     return $xs[count($xs) - 1]; // want
 }
 
-// rattle: (sum: Money, xs: [Money]) -> int
+// baby: (sum: Money, xs: [Money]) -> int
 function mean(int $sum, array $xs): int {
     return intdiv($sum, count($xs)); // want
 }

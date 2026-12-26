@@ -855,6 +855,23 @@ class Run:
                 if f[0] == "le" and f[1].atoms() & tops and all(a in tops or a in self.entry or a in {c for g in h.hyps for c in g[0][1].atoms()} or self.old(a, h) for a in f[1].atoms()):
                     out += [f, ("le", f[1] - 1)]
         out = [f for f in dict.fromkeys(out) if f[1].parts][:60]
+        more = []
+        for _, n in [key for _, key in m if key[0] == "name" and not key[1].startswith("#")][:6]:      # the least and the most of the values that a
+            y, at = h.env[n].num, next((t for (a, t), (b, key) in ((x, z) for x in known for z in m if x[0] == z[0]) if key == ("name", n)), None)      # turn sets
+            if at is None:
+                continue
+            ends, steps = set(), set()                     # what the name gets in a turn, or, if it is counted on from itself, what is added
+            for q in backs:
+                u = q.env[n].num if n in q.env else None
+                if u is None or u == y:
+                    continue
+                grows = dict(u.parts).get(y.parts[0][0]) == 1
+                lo, hi = self.ends(q, u - y if grows else u)
+                (steps if grows else ends).update({(False, lo), (True, hi)} - {(False, None), (True, None)})
+            more += [("le", y - c if up else -y + c) for up, c in sorted(ends)[:6]]
+            for z, t in [(atom(*a), t) for a, t in known if atom(*a) != y][:3]:
+                more += [("le", y - at - (z - t) * c if up else at - y + (z - t) * c) for up, c in sorted(steps)[:6] if c]
+        out = [f for f in dict.fromkeys([*out, *more[:50]]) if f[1].parts]
         origin = dict.fromkeys(out, "auto")
         if self.extra.get("templates") and "templates" not in OFF:      # tried in this order, after the simple shapes
             counters = [atom(*a) for a, (what, n) in m if what == "name" and n.startswith("#")]
@@ -877,6 +894,17 @@ class Run:
                 return [(f, origin[f]) for f in out]
             out = keep
         return []
+
+    def ends(self, q, u):
+        """The least and the most of a number, by what single hypotheses say of its parts. Only for guesses."""
+        lo = hi = u.const
+        for a, k in u.parts:
+            says = [(f[1].parts[0][1], f[1].const) for f, _, _ in q.hyps if f[0] == "le" and len(f[1].parts) == 1 and f[1].parts[0][0] == a and abs(f[1].parts[0][1]) == 1]
+            least, most = max((c for j, c in says if j < 0), default=None), min((-c for j, c in says if j > 0), default=None)
+            if k < 0:
+                least, most = most, least
+            lo, hi = None if None in (lo, least) else lo + k * least, None if None in (hi, most) else hi + k * most
+        return lo, hi
 
     def old(self, a, h):
         return a in self.info and any(a in t.atoms() for t in h.lens.values()) or any(v.num is not None and a in v.num.atoms() for v in h.env.values())
@@ -1287,7 +1315,9 @@ class Run:
                     for v in vs:
                         a.escape(v)
                     boundary.calling(self, a, e, vs)      # what the callee asks of its callers, in the state of the call
-                    a.forget()                     # what the call does is not known: only what it gives back
+                    if not (getattr(self.claims, "plain", False) and all(v.kind in SCALAR for v in vs)):
+                        a.forget()                 # what the call does is not known: only what it gives back. In anyport/ a function reaches
+                                                   # nothing but its arguments (globals are refused), and these ones cannot change
                     claim = e.claim                # a declared result is used unless the interface knows without a guess
                     if claim is not None and not (face is not None and face.known() and not {c for c, _ in face.assumes} & GUESSED):
                         tags = boundary.claim_tags(self, claim[1], ("result", fn, claim[0])) | {Tag(c, t) for c, t in assumes}

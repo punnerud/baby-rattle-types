@@ -4,8 +4,8 @@ Git merges lines, so two people who each add a function at the same place collid
 Here it is the other way round:
 
   the same function changed on both sides                          stop
-  a function's rattle line or its head changed on one side, and
-  a function that uses it changed or added on the other            stop, unless the user of it has a rattle line and the merge is clean
+  a function's baby line or its head changed on one side, and
+  a function that uses it changed or added on the other            stop, unless the user of it has a baby line and the merge is clean
   anything else                                                    goes through, also when git's own merge gives up
 
 Which declarations are "as on one side" is decided by the rule of cli/app/gomerge.py, whose Rattle form in mergekernel/ is proved.
@@ -103,7 +103,7 @@ class Units:
                 continue
             t = text(c)
             if c.type in COMMENTS or "comment" in c.type or "comment" in (c.parent.type if c.parent else ""):
-                if "rattle" not in t:
+                if "baby" not in t.lower() and "rattle" not in t.lower():
                     continue
                 t = " ".join(t.split())
                 names |= set(re.findall(r"[A-Za-z_]\w*", t))
@@ -340,7 +340,7 @@ def three(o, a, b, problems):
     for path, line, name, what, covered in again:
         if covered:
             if not new:
-                through.append(f"{path}:{line}: {name} uses {what}, which the other side changed. Its rattle line was checked again in the merge, and it holds")
+                through.append(f"{path}:{line}: {name} uses {what}, which the other side changed. Its baby line was checked again in the merge, and it holds")
         else:
-            stop.append(f"{path}:{line}: {name} uses {what}, which the other side changed, and {name} has no rattle line, so nothing shows that they still fit")
+            stop.append(f"{path}:{line}: {name} uses {what}, which the other side changed, and {name} has no baby line, so nothing shows that they still fit")
     return {"stop": stop, "through": [*through, *broken[1]], "files": files, "broken": broken[0]}

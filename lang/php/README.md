@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```php
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 function each_(int $total, int $seats): int {
     return intdiv($total, $seats);
 }

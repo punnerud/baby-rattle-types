@@ -4,7 +4,7 @@ A branch that is chosen by a value is read in every language here that has it, b
 branch knows of the value counts in it:
 
 ```c
-// rattle: (kind: int, seats: 1 <= self <= 500) -> 0 <= self <= 1000
+// baby: (kind: int, seats: 1 <= self <= 500) -> 0 <= self <= 1000
 int price(int kind, int seats) {
     switch (kind) {
         case 1:

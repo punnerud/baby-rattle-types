@@ -1,5 +1,5 @@
-// rattle: (seats: int) -> 1 <= self <= 500
-// rattle:trust it throws for a number that is no count of seats
+// baby: (seats: int) -> 1 <= self <= 500
+// baby:trust it throws for a number that is no count of seats
 fun seatsOf(seats: Int): Int {
     if (seats < 1 || seats > 500) {
         throw IllegalArgumentException("seats")
@@ -7,7 +7,7 @@ fun seatsOf(seats: Int): Int {
     return seats
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 fun each(total: Int, seats: Int): Int {
     try {
         var n = seatsOf(seats)
@@ -17,7 +17,7 @@ fun each(total: Int, seats: Int): Int {
     }
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 fun late(total: Int, seats: Int): Int {
     var n = 0
     try {
@@ -28,7 +28,7 @@ fun late(total: Int, seats: Int): Int {
     return total / n
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 fun unsure(total: Int, seats: Int): Int { // want
     var n = 1
     try {
@@ -40,7 +40,7 @@ fun unsure(total: Int, seats: Int): Int { // want
     return total / n
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 fun hidden(total: Int, seats: Int): Int {
     try {
         return total / seats // want

@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```objectivec
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 int each(int total, int seats) {
   return total / seats;
 }
@@ -30,6 +30,6 @@ line can say: [the front page](../../README.md).
 
 ## In Objective-C
 
-- The C part of the language is read; messages in `[ ]` are not yet, except in functions marked `rattle:trust`.
+- The C part of the language is read; messages in `[ ]` are not yet, except in functions marked `baby:trust`.
 - A pointer has no length, so the line says it: `xs: [Money; n]` means that `xs` has at least `n` items.
 - `.m` is MATLAB's ending too. A file with `#import`, `@interface` or `//` counts as Objective-C.

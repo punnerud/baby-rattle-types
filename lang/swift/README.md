@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```swift
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 func perSeat(_ total: Int, _ seats: Int) -> Int {
     total / seats
 }

@@ -1,12 +1,12 @@
 #include <vector>
 
-// rattle: (xs: [Money], i: int) -> int
+// baby: (xs: [Money], i: int) -> int
 int at(const std::vector<int>& xs, int i) {
   if (i < 0 || i >= (int)xs.size()) { return -1; }
   return xs[i];
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 int best(const std::vector<int>& xs) {
   int most = 0;
   for (int i = 0; i < (int)xs.size(); i++) {
@@ -15,7 +15,7 @@ int best(const std::vector<int>& xs) {
   return most;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 int capped(const std::vector<int>& xs) {
   int sum = 0;
   int i = 0;
@@ -26,12 +26,12 @@ int capped(const std::vector<int>& xs) {
   return sum;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 int last(const std::vector<int>& xs) {
   return xs[(int)xs.size() - 1]; // want
 }
 
-// rattle: (sum: Money, xs: [Money]) -> int
+// baby: (sum: Money, xs: [Money]) -> int
 int mean(int sum, const std::vector<int>& xs) {
   return sum / (int)xs.size(); // want
 }

@@ -16,12 +16,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 bad = 0
-SHOP = '''# rattle: (total: Money, seats: Seats) -> int
+SHOP = '''# baby: (total: Money, seats: Seats) -> int
 def each(total, seats):
     return total // seats
 
 
-# rattle: (total: Money) -> Money
+# baby: (total: Money) -> Money
 def half(total):
     return total // 2
 '''
@@ -65,7 +65,7 @@ class Repo:
 
 
 def new(name):
-    return f"\n\n# rattle: (total: Money) -> Money\ndef {name}(total):\n    return total // 3\n"
+    return f"\n\n# baby: (total: Money) -> Money\ndef {name}(total):\n    return total // 3\n"
 
 
 class Server(http.server.ThreadingHTTPServer):
@@ -117,7 +117,7 @@ def main():
         say = (sys.executable, "-c", "import sys; print('built', sys.argv[1]); sys.exit(7)", "--json")
         code, out = r.tool("run", "--", *say)
         ok("run: when the check says nothing, the command runs, with its own options and status", code == 7 and "built --json" in out, out)
-        r.write("broken.py", "# rattle: (a: int, b: int) -> int\ndef q(a, b):\n    return a // b\n")
+        r.write("broken.py", "# baby: (a: int, b: int) -> int\ndef q(a, b):\n    return a // b\n")
         code, out = r.tool("run", "--", *say)
         ok("run: with a problem, the command does not run", code == 1 and "built --json" not in out and "not run" in out, out)
         Path(r.at, "broken.py").unlink()
@@ -154,21 +154,21 @@ def main():
                     "a.go": "package a\n\nfunc f(total, seats int) int {\n\treturn total / seats\n}\n"}[name]
             top, rest = ("package a\n\n", body.split("\n\n", 1)[1]) if name == "a.go" else ("", body)
             ints = "0 <= self <= 1000" if name == "a.js" else "int"
-            said = {"in the line": f"{c} rattle: (total: {ints}, seats: 1 <= self <= 500) -> int\n", "in the file": f"{c} rattle:type Seats = 1 <= self <= 500\n\n{c} rattle: (total: {ints}, seats: Seats) -> int\n"}
+            said = {"in the line": f"{c} baby: (total: {ints}, seats: 1 <= self <= 500) -> int\n", "in the file": f"{c} baby:type Seats = 1 <= self <= 500\n\n{c} baby: (total: {ints}, seats: Seats) -> int\n"}
             for how, line in said.items():
                 lone.write(name, top + line + rest)
                 code, out = lone.tool()
                 ok(f"{name}: a type written {how}", code == 0, out)
-            lone.write(name, top + f"{c} rattle: (total: {ints}, seats: 0 <= self <= 500) -> int\n" + rest)
+            lone.write(name, top + f"{c} baby: (total: {ints}, seats: 0 <= self <= 500) -> int\n" + rest)
             code, out = lone.tool()
             ok(f"{name}: and one that lets 0 through is stopped", code == 1 and "divisor" in out, out)
             os.remove(Path(lone.at, name))
 
         # `else if` chains: one of these crashed the check
-        chains = {"a.py": "# rattle: (a: int) -> int\ndef f(a):\n    if a > 1:\n        return 1\n    elif a < 0:\n        return 2\n    else:\n        return 3\n",
-                  "a.js": "// rattle: (a: int) -> int\nfunction f(a) {\n    if (a > 1) {\n        return 1;\n    } else if (a < 0) {\n        return 2;\n    }\n    return 3;\n}\n",
-                  "a.rb": "# rattle: (a: int) -> int\ndef f(a)\n  if a > 1\n    1\n  elsif a < 0\n    2\n  else\n    3\n  end\nend\n",
-                  "a.sh": "# rattle: (a: int) -> int\nf() {\n  if (( $1 > 1 )); then\n    echo 1\n  elif (( $1 < 0 )); then\n    echo 2\n  else\n    echo 3\n  fi\n}\n"}
+        chains = {"a.py": "# baby: (a: int) -> int\ndef f(a):\n    if a > 1:\n        return 1\n    elif a < 0:\n        return 2\n    else:\n        return 3\n",
+                  "a.js": "// baby: (a: int) -> int\nfunction f(a) {\n    if (a > 1) {\n        return 1;\n    } else if (a < 0) {\n        return 2;\n    }\n    return 3;\n}\n",
+                  "a.rb": "# baby: (a: int) -> int\ndef f(a)\n  if a > 1\n    1\n  elsif a < 0\n    2\n  else\n    3\n  end\nend\n",
+                  "a.sh": "# baby: (a: int) -> int\nf() {\n  if (( $1 > 1 )); then\n    echo 1\n  elif (( $1 < 0 )); then\n    echo 2\n  else\n    echo 3\n  fi\n}\n"}
         for name, code_ in chains.items():
             lone.write(name, code_)
             code, out = lone.tool()
@@ -179,20 +179,20 @@ def main():
         (d / "soft").mkdir()
         soft = Repo(d / "soft", {"RATTLE_TYPES_CACHE": str(d / "cache")})
         hard = "def f(total: int, seats: int):\n    print(f'{total}')\n    return total // seats\n"
-        line = "# rattle: (total: int, seats: 1 <= self <= 500) -> int\n"
+        line = "# baby: (total: int, seats: 1 <= self <= 500) -> int\n"
         soft.write("a.py", line + hard)
         code, out = soft.tool()
         ok("weak: without the mark it stops", code == 1, out)
-        soft.write("a.py", "# rattle:weak\n" + line + hard)
+        soft.write("a.py", "# baby:weak\n" + line + hard)
         code, out = soft.tool()
         ok("weak: with it there is a warning that says so", code == 0 and "NOT checked" in out and "0 of 1" in out, out)
-        soft.write("a.py", "# rattle:weak\n# rattle: (total: int, seats: int) -> int\ndef f(total, seats):\n    return total // seats\n")
+        soft.write("a.py", "# baby:weak\n# baby: (total: int, seats: int) -> int\ndef f(total, seats):\n    return total // seats\n")
         code, out = soft.tool()
         ok("weak: what can be read is still checked", code == 1 and "divisor" in out, out)
-        soft.write("a.py", "# rattle:weak\n" + line + hard + "\n# rattle: (seats: 1 <= self <= 500) -> int\ndef g(seats):\n    return f(1, seats)\n")
+        soft.write("a.py", "# baby:weak\n" + line + hard + "\n# baby: (seats: 1 <= self <= 500) -> int\ndef g(seats):\n    return f(1, seats)\n")
         code, out = soft.tool()
         ok("weak: a fully covered function may not call a weak one", code == 1 and "only another weak" in out, out)
-        soft.write("a.py", "# rattle:weak\n" + line + hard)
+        soft.write("a.py", "# baby:weak\n" + line + hard)
         soft.write("rattle.types", "strict a.py\n")
         code, out = soft.tool()
         ok("weak: not in a strict file", code == 1, out)
@@ -202,20 +202,20 @@ def main():
         every = Repo(d / "every", {"RATTLE_TYPES_CACHE": str(d / "cache")})
         n = "0 <= self <= 9"
         for name, code in (
-                ("a.py", '# rattle: (n: int, d: D) -> text\ndef f(n, d):\n    return f"x {n // d}"\n'),
-                ("a.js", "// rattle: (n: N, d: D) -> text\nfunction f(n, d) {\n  return `x ${Math.trunc(n / d)}`;\n}\n"),
-                ("b.js", "// rattle: (n: N, d: D) -> int\nconst f = (n, d) => Math.trunc(n / d);\n"),
-                ("a.ts", '// rattle: (n: N, d: D) -> text\nfunction f(n: number, d: number): string {\n  return "x " + Math.trunc(n / d);\n}\n'),
-                ("A.cs", 'class A {\n    // rattle: (n: N, d: D) -> text\n    static string F(int n, int d) {\n        return $"x {n / d}";\n    }\n}\n'),
-                ("B.cs", "class A {\n    // rattle: (n: N, d: D) -> int\n    static int F(int n, int d) => n / d;\n}\n"),
-                ("A.java", 'class A {\n    // rattle: (n: N, d: D) -> text\n    static String f(int n, int d) {\n        return "x " + n / d;\n    }\n}\n'),
-                ("a.kt", '// rattle: (n: N, d: D) -> text\nfun f(n: Int, d: Int): String {\n    return "x ${n / d} $n"\n}\n'),
-                ("a.scala", 'object A {\n  // rattle: (n: N, d: D) -> text\n  def f(n: Int, d: Int): String = s"x ${n / d}"\n}\n'),
-                ("a.swift", '// rattle: (n: N, d: D) -> text\nfunc f(n: Int, d: Int) -> String {\n    return "x \\(n / d)"\n}\n'),
-                ("a.dart", '// rattle: (n: N, d: D) -> text\nString f(int n, int d) {\n  return "x ${n ~/ d}";\n}\n'),
-                ("a.rb", '# rattle: (n: int, d: D) -> text\ndef f(n, d)\n  "x #{n / d}"\nend\n'),
-                ("a.jl", '# rattle: (n: N, d: D) -> text\nfunction f(n::Int, d::Int)\n    return "x $(n ÷ d)"\nend\n'),
-                ("m.py", "class A:\n    # rattle: (self, n: int, d: D) -> int\n    def f(self, n, d):\n        return n // d\n")):
+                ("a.py", '# baby: (n: int, d: D) -> text\ndef f(n, d):\n    return f"x {n // d}"\n'),
+                ("a.js", "// baby: (n: N, d: D) -> text\nfunction f(n, d) {\n  return `x ${Math.trunc(n / d)}`;\n}\n"),
+                ("b.js", "// baby: (n: N, d: D) -> int\nconst f = (n, d) => Math.trunc(n / d);\n"),
+                ("a.ts", '// baby: (n: N, d: D) -> text\nfunction f(n: number, d: number): string {\n  return "x " + Math.trunc(n / d);\n}\n'),
+                ("A.cs", 'class A {\n    // baby: (n: N, d: D) -> text\n    static string F(int n, int d) {\n        return $"x {n / d}";\n    }\n}\n'),
+                ("B.cs", "class A {\n    // baby: (n: N, d: D) -> int\n    static int F(int n, int d) => n / d;\n}\n"),
+                ("A.java", 'class A {\n    // baby: (n: N, d: D) -> text\n    static String f(int n, int d) {\n        return "x " + n / d;\n    }\n}\n'),
+                ("a.kt", '// baby: (n: N, d: D) -> text\nfun f(n: Int, d: Int): String {\n    return "x ${n / d} $n"\n}\n'),
+                ("a.scala", 'object A {\n  // baby: (n: N, d: D) -> text\n  def f(n: Int, d: Int): String = s"x ${n / d}"\n}\n'),
+                ("a.swift", '// baby: (n: N, d: D) -> text\nfunc f(n: Int, d: Int) -> String {\n    return "x \\(n / d)"\n}\n'),
+                ("a.dart", '// baby: (n: N, d: D) -> text\nString f(int n, int d) {\n  return "x ${n ~/ d}";\n}\n'),
+                ("a.rb", '# baby: (n: int, d: D) -> text\ndef f(n, d)\n  "x #{n / d}"\nend\n'),
+                ("a.jl", '# baby: (n: N, d: D) -> text\nfunction f(n::Int, d::Int)\n    return "x $(n ÷ d)"\nend\n'),
+                ("m.py", "class A:\n    # baby: (self, n: int, d: D) -> int\n    def f(self, n, d):\n        return n // d\n")):
             seen = []
             for low in ("1", "0"):
                 every.write(name, code.replace("D)", f"{low} <= self <= 9)").replace("n: N", f"n: {n}"))
@@ -224,8 +224,8 @@ def main():
             os.remove(Path(every.at, name))
 
         # MySQL and SQLite files merge by function, like any other
-        for kind, one in (("mysql", "-- rattle: (a: int, b: 1 <= self <= 9) -> int\ncreate function {n}(a int, b int) returns int deterministic return a div b + {k};\n"),
-                          ("sqlite", "-- rattle: (a: 0 <= self <= 9, b: 1 <= self <= 9) -> int\n-- name: {n}\nselect :a / :b + {k};\n")):
+        for kind, one in (("mysql", "-- baby: (a: int, b: 1 <= self <= 9) -> int\ncreate function {n}(a int, b int) returns int deterministic return a div b + {k};\n"),
+                          ("sqlite", "-- baby: (a: 0 <= self <= 9, b: 1 <= self <= 9) -> int\n-- name: {n}\nselect :a / :b + {k};\n")):
             (d / kind).mkdir()
             q = Repo(d / kind, {"RATTLE_TYPES_CACHE": str(d / "cache")})
             base = [one.format(n="f", k=1), one.format(n="g", k=2)]
@@ -248,7 +248,7 @@ def main():
         r.branch("same1", SHOP.replace("total // 2", "total // 4"))
         r.branch("same2", SHOP.replace("total // 2", "total // 5"))
         r.branch("narrow", SHOP.replace("(total: Money) -> Money\ndef half", "(total: Percent) -> Money\ndef half"))
-        r.branch("user", SHOP + "\n\n# rattle: (total: Money) -> Money\ndef quarter(total):\n    return half(half(total))\n")
+        r.branch("user", SHOP + "\n\n# baby: (total: Money) -> Money\ndef quarter(total):\n    return half(half(total))\n")
         for a, b, want in (("one", "two", 0), ("same1", "one", 0), ("same1", "same2", 1), ("narrow", "user", 1), ("narrow", "one", 0)):
             code, out = r.tool("merge-check", a, b)
             ok(f"merge-check {a} {b}: {'stops' if want else 'goes through'}", code == want, out)

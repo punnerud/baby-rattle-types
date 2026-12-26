@@ -228,7 +228,7 @@ def weak_part(seed):
     r = random.Random(seed)
     text, names = HEAD + "def note(x):\n    pass\n\n", ["p", "n", "m", "s", "x", "y"]
     for i in range(90):
-        text += "\n".join(["# rattle:weak", f"def f{i}({SIG}) -> int:", *(["    note(x)"] if i % 3 else []), *block(r, 2, names, "    "), f"    return {expr(r, 1, names)}"]) + "\n\n"
+        text += "\n".join(["# baby:weak", f"def f{i}({SIG}) -> int:", *(["    note(x)"] if i % 3 else []), *block(r, 2, names, "    "), f"    return {expr(r, 1, names)}"]) + "\n\n"
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / "gen.py"
         p.write_text(text)

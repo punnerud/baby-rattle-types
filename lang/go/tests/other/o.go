@@ -9,8 +9,8 @@ func Bare(x int) int { return 10 / x }
 // Typed has a Rattle type, so its own build covers all of it.
 func Typed(n num.NonZero) int { return 10 / int(n) }
 
-//rattle:safe
+//baby:safe
 func Safe(x int) int { return x + 1 }
 
-//rattle:trust x comes from a table without zeros
+//baby:trust x comes from a table without zeros
 func Trusted(x int) int { return 10 / x }

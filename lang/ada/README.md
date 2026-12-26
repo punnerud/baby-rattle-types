@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```ada
--- rattle: (total: Money, seats: Seats) -> int
+-- baby: (total: Money, seats: Seats) -> int
 function Each (Total, Seats : Integer) return Integer is
 begin
    return Total / Seats;
@@ -35,4 +35,4 @@ line can say: [the front page](../../README.md).
 - `/` and `rem` cut towards 0, `mod` rounds down.
 - A list is an array type of the same file, `array (Positive range <>) of Integer`. **It is taken to start at 1**; slices, which may start elsewhere, are refused.
 - Conditions are written with `and then` and `or else`: the plain `and` and `or` ask both sides.
-- Ada's own subtypes such as `Positive` are not read yet. Say it in the rattle line.
+- Ada's own subtypes such as `Positive` are not read yet. Say it in the baby line.

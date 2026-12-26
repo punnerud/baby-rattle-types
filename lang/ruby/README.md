@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```ruby
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 def each(total, seats)
   total / seats
 end

@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```rust
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 pub fn each(total: i64, seats: i64) -> i64 {
     total / seats
 }

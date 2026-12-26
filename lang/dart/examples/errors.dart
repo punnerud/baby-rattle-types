@@ -1,5 +1,5 @@
-// rattle: (seats: int) -> 1 <= self <= 500
-// rattle:trust it throws for a number that is no count of seats
+// baby: (seats: int) -> 1 <= self <= 500
+// baby:trust it throws for a number that is no count of seats
 int seatsOf(int seats) {
     if (seats < 1 || seats > 500) {
         throw ArgumentError("seats");
@@ -7,7 +7,7 @@ int seatsOf(int seats) {
     return seats;
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 int each(int total, int seats) {
     try {
         int n = seatsOf(seats);
@@ -17,7 +17,7 @@ int each(int total, int seats) {
     }
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 int late(int total, int seats) {
     int n = 0;
     try {
@@ -28,7 +28,7 @@ int late(int total, int seats) {
     return total ~/ n;
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 int unsure(int total, int seats) { // want
     int n = 1;
     try {
@@ -40,7 +40,7 @@ int unsure(int total, int seats) { // want
     return total ~/ n;
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 int hidden(int total, int seats) {
     try {
         return total ~/ seats; // want

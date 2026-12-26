@@ -37,7 +37,7 @@ var (
 )
 
 type dumper struct {
-	must  map[types.Object]string      // the conditions that //rattle:type gives
+	must  map[types.Object]string      // the conditions that //baby:type gives
 	far   map[string]map[string]string // the same of other packages' files: file -> type name -> condition
 	said  map[string]string            // what comments of other packages promise of a function: file:line -> covered | trusted
 	blind map[string]bool              // files of other packages that could not be read
@@ -121,7 +121,7 @@ func (d *dumper) typ(t types.Type) int {
 	return id
 }
 
-// condition reads the text after //rattle:type: comparisons of `self` with constant expressions, joined by &&. Returns
+// condition reads the text after //baby:type: comparisons of `self` with constant expressions, joined by &&. Returns
 // them as [operator, number], or the reason why the text is something else.
 func (d *dumper) condition(text string, pkg *types.Package) ([]any, string) {
 	e, err := parser.ParseExpr(text)
@@ -171,9 +171,17 @@ func (d *dumper) condition(text string, pkg *types.Package) ([]any, string) {
 	return out, ""
 }
 
-const directive = "//rattle:"
+const directive = "//baby:"
 
-// directives finds `//rattle:type CONDITION` above the type declarations of a file, and every other //rattle: comment,
+// words is the text of a comment; `//rattle:`, as it was written before, says the same as `//baby:`.
+func words(c *ast.Comment) string {
+	if rest, ok := strings.CutPrefix(c.Text, "//rattle:"); ok {
+		return directive + rest
+	}
+	return c.Text
+}
+
+// directives finds `//baby:type CONDITION` above the type declarations of a file, and every other //baby: comment,
 // which nobody reads and which must therefore be reported.
 func directives(fset *token.FileSet, f *ast.File, found func(name *ast.Ident, text string)) []string {
 	used := map[*ast.Comment]bool{}
@@ -182,7 +190,7 @@ func directives(fset *token.FileSet, f *ast.File, found func(name *ast.Ident, te
 			return
 		}
 		for _, c := range g.List {
-			if text, ok := strings.CutPrefix(c.Text, directive+"type "); ok {
+			if text, ok := strings.CutPrefix(words(c), directive+"type "); ok {
 				used[c] = true
 				found(name, strings.TrimSpace(text))
 			}
@@ -200,12 +208,12 @@ func directives(fset *token.FileSet, f *ast.File, found func(name *ast.Ident, te
 		}
 		if fd, ok := n.(*ast.FuncDecl); ok && trusted(fd) != "" {
 			for _, c := range fd.Doc.List {
-				used[c] = used[c] || strings.HasPrefix(c.Text, directive+"trust ")
+				used[c] = used[c] || strings.HasPrefix(words(c), directive+"trust ")
 			}
 		}
 		if fd, ok := n.(*ast.FuncDecl); ok && safe(fd.Doc) {
 			for _, c := range fd.Doc.List {
-				used[c] = used[c] || strings.TrimSpace(c.Text) == directive+"safe"
+				used[c] = used[c] || strings.TrimSpace(words(c)) == directive+"safe"
 			}
 		}
 		return true
@@ -213,7 +221,7 @@ func directives(fset *token.FileSet, f *ast.File, found func(name *ast.Ident, te
 	var stray []string
 	for _, g := range f.Comments {
 		for _, c := range g.List {
-			if strings.HasPrefix(c.Text, directive) && !strings.HasPrefix(c.Text, directive+" (") && !used[c] {
+			if strings.HasPrefix(words(c), directive) && !strings.HasPrefix(words(c), directive+" (") && !used[c] {
 				p := fset.Position(c.Pos())
 				stray = append(stray, fmt.Sprintf("%s:%d:%d: %s", p.Filename, p.Line, p.Column, c.Text))
 			}

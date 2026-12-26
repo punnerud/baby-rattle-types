@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rattle: (i: int, xs: [Money]) -> int
+# baby: (i: int, xs: [Money]) -> int
 at() {
   local i=$1 xs=("${@:2}")
   if (( i < 0 || i >= ${#xs[@]} )); then
@@ -9,7 +9,7 @@ at() {
   echo "${xs[i]}"
 }
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 best() {
   local xs=("${@:1}")
   local most=0
@@ -21,7 +21,7 @@ best() {
   echo "$most"
 }
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 capped() {
   local xs=("${@:1}")
   local sum=0
@@ -33,13 +33,13 @@ capped() {
   echo "$sum"
 }
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 last() {
   local xs=("${@:1}")
   echo $(( xs[${#xs[@]} - 1] )) # want
 }
 
-# rattle: (sum: Money, xs: [Money]) -> int
+# baby: (sum: Money, xs: [Money]) -> int
 mean() {
   local sum=$1 xs=("${@:2}")
   echo $(( sum / ${#xs[@]} )) # want

@@ -56,7 +56,7 @@ def make(rnd, i, mysql):
         code = f"create function f{i}({', '.join(f'{n} {kind}' for n in names)}) returns bigint deterministic return {e};"
     else:
         code = f"-- name: f{i}\nselect {e};"
-    return f"-- rattle: ({line}) -> int\n{code}\n", names, ranges, e
+    return f"-- baby: ({line}) -> int\n{code}\n", names, ranges, e
 
 
 def accepted(text, functions):
@@ -152,7 +152,7 @@ def pg_make(rnd, i):
     local = "".join(f"  {n} {rnd.choice(['integer', 'int', 'bigint'])} {rnd.choice([':=', 'default'])} {rnd.choice(['0', '1', rnd.choice(names)])};\n" for n in own)
     local += "".join(f"  k{n + 1} int := 0;\n" for n in range(len(loops)) if f"k{n + 1} :=" in inside)
     code = f"CREATE FUNCTION f{i}({', '.join(f'{n} integer' for n in names)}) RETURNS bigint AS $$\nDECLARE\n{local}BEGIN\n{inside}  RETURN {expression(rnd, [*names, *own], 2, None)};\nEND;\n$$ LANGUAGE plpgsql;"
-    return f"-- rattle: ({line}) -> int\n{code}\n", names, ranges, code
+    return f"-- baby: ({line}) -> int\n{code}\n", names, ranges, code
 
 
 def run_postgres(client, functions, ok_ones, rnd):
@@ -201,7 +201,7 @@ def run_decimals(client, rnd, many):
     texts = []
     for i in range(many):
         e = lambda: decimal(rnd, ["a", "b", "x"], 2)
-        texts.append(f"-- rattle: (a: -100.00 <= self <= 100.00, b: 0.000 <= self <= 9.999) -> decimal(12)\ncreate function d{i}(a numeric, b numeric) returns numeric language plpgsql as $$\ndeclare x numeric := {rnd.choice(['0', '1.5', 'a', 'b'])};\n"
+        texts.append(f"-- baby: (a: -100.00 <= self <= 100.00, b: 0.000 <= self <= 9.999) -> decimal(12)\ncreate function d{i}(a numeric, b numeric) returns numeric language plpgsql as $$\ndeclare x numeric := {rnd.choice(['0', '1.5', 'a', 'b'])};\n"
                      f"begin\n  x := {e()};\n  if {e()} > {e()} then x := {e()}; end if;\n  for i in 1..2 loop x := round(x * 0.5 + {rnd.choice(['a', 'b', '0.3'])}, 2); end loop;\n  return {e()};\nend; $$;\n")
     c = check.Checked(BY["plpgsql"], [("d.sql", "\n".join(texts).encode())], check.Project(), lambda u, tree: {"too_large": False, "sites": []})
     c.run()

@@ -7,7 +7,7 @@ import (
 	"github.com/punnerud/rattle-types/lang/go/num"
 )
 
-//rattle:type self > 0
+//baby:type self > 0
 type Count int
 
 type Row struct {
@@ -74,7 +74,7 @@ func pick(p num.Percent) string {
 
 // decode reads a value that the database keeps in range.
 //
-//rattle:trust the column has a CHECK (n <> 0)
+//baby:trust the column has a CHECK (n <> 0)
 func decode(x int) num.NonZero { return num.NonZero(x) }
 
 func use(x int) int {

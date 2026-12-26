@@ -321,19 +321,19 @@ public class Fine {
         return days(m) + p.v() + half(pc).v();
     }
 
-    //rattle:trust the number is positive by the database's CHECK (n > 0)
+    //baby:trust the number is positive by the database's CHECK (n > 0)
     static Positive fromRow(int n) {
         return new Positive(n);
     }
 
-    //rattle:safe
+    //baby:safe
     static int plain(int a, int b) {
         return b == 0 ? 0 : a / b;
     }
 
     // ---- loops that a program has
 
-    //rattle:safe
+    //baby:safe
     static int bs(int[] a, int key) {
         if (a == null) return -1;
         int lo = 0, hi = a.length - 1;
@@ -346,7 +346,7 @@ public class Fine {
         }
         return -1;
     }
-    //rattle:safe
+    //baby:safe
     static int matrix(int[][] g) {
         int s = 0;
         if (g == null) return 0;
@@ -356,12 +356,12 @@ public class Fine {
         }
         return s;
     }
-    //rattle:safe
+    //baby:safe
     static void rev(int[] a) {
         if (a == null) return;
         for (int i = 0, j = a.length - 1; i < j; i++, j--) { int t = a[i]; a[i] = a[j]; a[j] = t; }
     }
-    //rattle:safe
+    //baby:safe
     static void sort(int[] a) {
         if (a == null) return;
         for (int i = 1; i < a.length; i++) {
@@ -370,14 +370,14 @@ public class Fine {
             a[j + 1] = k;
         }
     }
-    //rattle:safe
+    //baby:safe
     static int count(String s, char c) {
         if (s == null) return 0;
         int n = 0;
         for (int i = 0; i < s.length(); ++i) if (s.charAt(i) == c) ++n;
         return n;
     }
-    //rattle:safe
+    //baby:safe
     static int parse(String s) {
         if (s == null || s.isEmpty()) return -1;
         int v = 0, i = s.charAt(0) == '-' ? 1 : 0;
@@ -389,7 +389,7 @@ public class Fine {
         return v;
     }
 
-    //rattle:safe
+    //baby:safe
     static long shifts(long x, int y) {
         int z = y << 3;
         z >>>= y;

@@ -1,5 +1,5 @@
-# rattle: (seats: int) -> 1 <= self <= 500
-# rattle:trust it raises for a number that is no count of seats
+# baby: (seats: int) -> 1 <= self <= 500
+# baby:trust it raises for a number that is no count of seats
 def seats_of(seats)
   if seats < 1 || seats > 500
     raise ArgumentError
@@ -7,7 +7,7 @@ def seats_of(seats)
   return seats
 end
 
-# rattle: (total: 0 <= self <= 1000, seats: int) -> int
+# baby: (total: 0 <= self <= 1000, seats: int) -> int
 def each(total, seats)
   begin
     n = seats_of(seats)
@@ -17,7 +17,7 @@ def each(total, seats)
   end
 end
 
-# rattle: (total: 0 <= self <= 1000, seats: int) -> int
+# baby: (total: 0 <= self <= 1000, seats: int) -> int
 def late(total, seats)
   n = 0
   begin
@@ -28,7 +28,7 @@ def late(total, seats)
   return total / n
 end
 
-# rattle: (total: 0 <= self <= 1000, seats: int) -> int
+# baby: (total: 0 <= self <= 1000, seats: int) -> int
 def unsure(total, seats) # want
   n = 1
   begin
@@ -40,7 +40,7 @@ def unsure(total, seats) # want
   return total / n
 end
 
-# rattle: (total: 0 <= self <= 1000, seats: int) -> int
+# baby: (total: 0 <= self <= 1000, seats: int) -> int
 def hidden(total, seats)
   begin
     return total / seats # want

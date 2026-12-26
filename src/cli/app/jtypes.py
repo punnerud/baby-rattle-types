@@ -1,6 +1,6 @@
 """Rattle types in Java: see shared/cover.py for the rule and typed.py for the command.
 
-    //rattle:type self != 0
+    //baby:type self != 0
     record NonZero(int v) {}
 
 javac attributes all the given files together (javaport/jvm/AttrDump.java), so every name, call and type is javac's own
@@ -24,7 +24,7 @@ from .source import UsageError
 
 CLASSPATH = "RTCHECK_CLASSPATH"
 EXPORTS = [x for p in ("api", "code", "tree", "util") for x in ("--add-exports", f"jdk.compiler/com.sun.tools.javac.{p}=ALL-UNNAMED")]
-SOURCE_FORM = "//rattle:type CONDITION stands above a record, //rattle:trust REASON and //rattle:safe above a method or constructor"
+SOURCE_FORM = "//baby:type CONDITION stands above a record, //baby:trust REASON and //baby:safe above a method or constructor"
 
 
 # ---------------------------------------------------------------- javac
@@ -106,19 +106,19 @@ def marks(text):
     found, bad = [], []
     for line, col, s, first, under in comments(text):
         bodies = [s[2:]] if s.startswith("//") else s[2:-2].split("\n")
-        if not any(re.match(r"[\s/*]*rattle\s*:(?!\s*\()", b, re.I) for b in bodies):
+        if not any(re.match(r"[\s/*]*(?:baby|rattle)\s*:(?!\s*\()", b, re.I) for b in bodies):
             continue
-        m = re.fullmatch(r"//rattle:(type|trust|safe)(?:[ \t]+(.*))?", s.rstrip())
+        m = re.fullmatch(r"//(?:baby|rattle):(type|trust|safe)(?:[ \t]+(.*))?", s.rstrip())
         if not m:
             bad.append((line, col, f"`{s.splitlines()[0][:80]}` is not understood: {SOURCE_FORM}"))
         elif m[1] == "trust" and not (m[2] or "").strip():
-            bad.append((line, col, "//rattle:trust needs a reason"))
+            bad.append((line, col, "//baby:trust needs a reason"))
         elif m[1] == "safe" and m[2]:
-            bad.append((line, col, "//rattle:safe stands alone on its line"))
+            bad.append((line, col, "//baby:safe stands alone on its line"))
         elif m[1] == "type" and not (m[2] or "").strip():
-            bad.append((line, col, "//rattle:type needs a condition"))
+            bad.append((line, col, "//baby:type needs a condition"))
         elif not first or under is None:
-            bad.append((line, col, f"`//rattle:{m[1]}` must be on a line of its own, directly above what it is for"))
+            bad.append((line, col, f"`//baby:{m[1]}` must be on a line of its own, directly above what it is for"))
         else:
             found.append((m[1], (m[2] or "").strip(), line, col, under))
     return found, bad
@@ -236,7 +236,7 @@ def world(records):
             got = decls.get(under)
             want = "record" if kind == "type" else "method"
             if got is None or got[0] != want:
-                out.append((file, line, col, f"`//rattle:{kind}` stands above nothing that it is for: {SOURCE_FORM}"))
+                out.append((file, line, col, f"`//baby:{kind}` stands above nothing that it is for: {SOURCE_FORM}"))
             elif kind != "type":
                 above.setdefault((file, under), []).append((kind, text))
             elif got[1]["sym"]["name"] in w.must:
@@ -338,7 +338,7 @@ def units_of(w, above):
             return cover.Unit(unit, short, c.file, line, None, trust=True)
         asks = "has a Rattle type in its signature" if mentions(w, signature) else \
             "has a Rattle type in its body" if mentions(w, nodes) else \
-            "is marked //rattle:safe" if any(kind == "safe" for kind, _ in marked) else ""
+            "is marked //baby:safe" if any(kind == "safe" for kind, _ in marked) else ""
         low = J.Lowering(w, c, unit)
         tree, why = None, ()
         try:
@@ -432,7 +432,7 @@ def language():
     return dataclasses.replace(rules.language("java", "21"), errors=errors)
 
 
-WORDS = cover.Words(trust="//rattle:trust REASON", safe="//rattle:safe", stop="throw", column=1, risk={
+WORDS = cover.Words(trust="//baby:trust REASON", safe="//baby:safe", stop="throw", column=1, risk={
     "division": "the divisor may be 0 (ArithmeticException)", "nil": "the reference may be null (NullPointerException)",
     "overflow": "the array size may be negative (NegativeArraySizeException)", "panic": "an exception may be thrown here"})
 

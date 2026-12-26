@@ -19,7 +19,7 @@ There are two ways, and they can stand in the same project.
 **The comment that is the same in all languages** (`baby`, see [the front page](../../README.md)):
 
 ```kotlin
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 fun each(total: Int, seats: Int): Int = total / seats
 ```
 
@@ -29,7 +29,7 @@ fun each(total: Int, seats: Int): Int = total / seats
 Write the condition above a value class with one integer:
 
 ```kotlin
-//rattle:type self != 0
+//baby:type self != 0
 @JvmInline
 value class NonZero(val v: Int)
 
@@ -118,12 +118,12 @@ any code. A function without Rattle types may use all of them.
 ## The way out
 
 ```kotlin
-//rattle:trust the column has CHECK (n <> 0)
+//baby:trust the column has CHECK (n <> 0)
 fun fromRow(x: Int): NonZero = NonZero(x)
 ```
 
-Nothing in this function is checked. The reason is required, the command lists them all, and `grep -rn rattle:trust` finds them.
-`//rattle:safe` above a function asks for it to be covered although it has no Rattle type.
+Nothing in this function is checked. The reason is required, the command lists them all, and `grep -rn baby:trust` finds them.
+`//baby:safe` above a function asks for it to be covered although it has no Rattle type.
 
 ## Ready types
 
@@ -138,13 +138,13 @@ The ready types use nothing that you cannot use yourself. A condition compares `
 ```kotlin
 const val SEATS = 40
 
-//rattle:type 1 <= self && self <= SEATS
+//baby:type 1 <= self && self <= SEATS
 @JvmInline
 value class Seat(val v: Int)
 ```
 
 It works on `Int`, `Long`, `Short` and `Byte`. A constant must be a `const val` of the same file. A condition that is not
-understood is an error, and so is a `//rattle:` comment anywhere but directly above its declaration.
+understood is an error, and so is a `//baby:` comment anywhere but directly above its declaration.
 
 ## How it is tested
 

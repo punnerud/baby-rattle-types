@@ -5,7 +5,7 @@
 //   {"file": path, "ok": bool, "error": str|null, "errors": [..], "tree": NODE}
 // NODE: composite {"t": element type, "c": [..]}; leaf {"t": token type, "x": text, "nl": bool}.
 // A composite node has its place too, "@": [line, column, last line], from 1. It is no part of the tree.
-// Beside the tree, "comments" lists every comment that holds "rattle:" (the Rattle types of cli/app/ktypes.py):
+// Beside the tree, "comments" lists every comment that holds "baby:" (the Rattle types of cli/app/ktypes.py):
 //   {"line", "col", "text", "alone": nothing else is before it on its line, "apart": an empty line follows it,
 //    "decl": [type, line, column] of the outermost declaration that begins with the next token, or null}
 // Whitespace and comments (KDoc included) are left out; "nl" says that a newline came before the leaf.
@@ -152,7 +152,7 @@ public class KtDump {
             Object p = c.getPsi();
             if (p instanceof PsiWhiteSpace || p instanceof PsiComment) {
                 if (c.getText().indexOf('\n') >= 0) pendingNl = true;
-                if (p instanceof PsiComment && c.getText().contains("rattle:")) comments.add(c);
+                if (p instanceof PsiComment && (c.getText().contains("baby:") || c.getText().contains("rattle:"))) comments.add(c);
                 continue;
             }
             if (!first) b.append(", ");

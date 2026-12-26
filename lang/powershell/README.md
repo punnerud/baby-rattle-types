@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```powershell
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 function Get-Each([int]$total, [int]$seats) {
     return [math]::Truncate($total / $seats)
 }

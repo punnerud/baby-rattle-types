@@ -16,7 +16,7 @@ import torch                                                                   #
 import tests_translate                                                         # noqa: E402
 from anyport import cli, translate                                             # noqa: E402
 
-FIXED = """# rattle: (a: -20 <= self <= 20, b: -20 <= self <= 20) -> -100 <= self <= 100
+FIXED = """# baby: (a: -20 <= self <= 20, b: -20 <= self <= 20) -> -100 <= self <= 100
 def pick(a, b):
     if a < b and a != 0:
         return abs(a) + 2 * b
@@ -24,11 +24,11 @@ def pick(a, b):
         return max(a, -b)
     return min(a, b) - 1
 
-# rattle: (a: -200 <= self <= 200, b: -20 <= self <= 20) -> int
+# baby: (a: -200 <= self <= 200, b: -20 <= self <= 20) -> int
 def quotients(a, b):
     return a // 7 + a % 5 * 3 + b % 24
 
-# rattle: (a: -30 <= self <= 30, b: 1 <= self <= 6) -> int
+# baby: (a: -30 <= self <= 30, b: 1 <= self <= 6) -> int
 def loop(a, b):
     s = 0
     for i in range(5):
@@ -38,11 +38,11 @@ def loop(a, b):
             s -= 1
     return s + pick(min(max(a, -20), 20), b)
 
-# rattle: (a: 0 <= self <= 50, b: 0 <= self <= 50) -> int
+# baby: (a: 0 <= self <= 50, b: 0 <= self <= 50) -> int
 def product(a, b):
     return a * b
 
-# rattle: (a: int) -> int
+# baby: (a: int) -> int
 def endless(a):
     return 0
 """

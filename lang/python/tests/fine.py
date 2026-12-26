@@ -96,7 +96,7 @@ def floats(n: NonZero, x: float) -> float:
     return x / 2.0 + n / n
 
 
-# rattle:trust printing does not raise here
+# baby:trust printing does not raise here
 def show(n: NonZero) -> None:
     print(n)
 

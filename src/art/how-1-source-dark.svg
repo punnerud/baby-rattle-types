@@ -1,22 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="592" viewBox="0 0 800 592" role="img" aria-label="The same comment above the same function in Python, Java and C">
-<rect x="3" y="3" width="794" height="586" rx="18" fill="#0f172a" stroke="#64748b" stroke-width="5"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="694" viewBox="0 0 800 694" role="img" aria-label="Three functions in Python with arithmetic, an if and a reduce over a list, and one comment above each">
+<rect x="3" y="3" width="794" height="688" rx="18" fill="#0f172a" stroke="#64748b" stroke-width="5"/>
 <rect x="30" y="30" width="740" height="94" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">type Money = 0 &lt;= self &lt;= 1000000</text>
-<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">type Seats = 1 &lt;= self &lt;= 500</text>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">type Price = 0 &lt;= self &lt;= 10000</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">type Percent = 0 &lt;= self &lt;= 100</text>
 <text x="750" y="101" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#60a5fa" text-anchor="end" xml:space="preserve">rattle.types</text>
 <rect x="30" y="142" width="740" height="128" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-<text x="50" y="179" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#34d399" text-anchor="start" xml:space="preserve"># rattle: (total: Money, seats: Seats) -&gt; int</text>
-<text x="50" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">def each(total, seats):</text>
-<text x="50" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    return total // seats</text>
-<text x="750" y="247" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#60a5fa" text-anchor="end" xml:space="preserve">Python</text>
-<rect x="30" y="288" width="740" height="128" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-<text x="50" y="325" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#34d399" text-anchor="start" xml:space="preserve">// rattle: (total: Money, seats: Seats) -&gt; int</text>
-<text x="50" y="359" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">int each(int total, int seats) {</text>
-<text x="50" y="393" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    return total / seats; }</text>
-<text x="750" y="393" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#60a5fa" text-anchor="end" xml:space="preserve">Java</text>
-<rect x="30" y="434" width="740" height="128" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-<text x="50" y="471" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#34d399" text-anchor="start" xml:space="preserve">// rattle: (total: Money, seats: Seats) -&gt; int</text>
-<text x="50" y="505" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">int each(int total, int seats) {</text>
-<text x="50" y="539" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    return total / seats; }</text>
-<text x="750" y="539" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#60a5fa" text-anchor="end" xml:space="preserve">C</text>
+<text x="50" y="179" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#34d399" text-anchor="start" xml:space="preserve"># baby: (price: Price, off: Percent) -&gt; Price</text>
+<text x="50" y="213" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">def reduced(price, off):</text>
+<text x="50" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    return price * (100 - off) // 100</text>
+<rect x="30" y="288" width="740" height="196" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+<text x="50" y="325" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#34d399" text-anchor="start" xml:space="preserve"># baby: (price: Price, age: int) -&gt; Price</text>
+<text x="50" y="359" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">def fare(price, age):</text>
+<text x="50" y="393" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    if age &lt; 12:</text>
+<text x="50" y="427" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">        return reduced(price, 50)</text>
+<text x="50" y="461" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    return price</text>
+<rect x="30" y="502" width="740" height="162" rx="12" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+<text x="50" y="539" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#34d399" text-anchor="start" xml:space="preserve"># baby: (prices: [Price], age: int) -&gt; Price</text>
+<text x="50" y="573" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">def dearest(prices, age):</text>
+<text x="50" y="607" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">    return reduce(lambda most, p:</text>
+<text x="50" y="641" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">        max(most, fare(p, age)), prices, 0)</text>
+<text x="750" y="641" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#60a5fa" text-anchor="end" xml:space="preserve">Python</text>
 </svg>

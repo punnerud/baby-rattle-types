@@ -1,6 +1,6 @@
 -- PL/pgSQL, the language inside PostgreSQL. The types are those of rattle.types, as in every language.
 
--- rattle: (total: Money, percent: Percent) -> Money
+-- baby: (total: Money, percent: Percent) -> Money
 CREATE FUNCTION discount(total integer, percent integer) RETURNS integer AS $$
 DECLARE
   off integer := 0;
@@ -14,7 +14,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- rattle: (total: Money, people: 0 <= self <= 500) -> int
+-- baby: (total: Money, people: 0 <= self <= 500) -> int
 CREATE FUNCTION share_of(total integer, people integer) RETURNS integer AS $$
 BEGIN
   IF people = 0 THEN
@@ -24,14 +24,14 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- rattle: (total: Money, people: int) -> int
+-- baby: (total: Money, people: int) -> int
 CREATE FUNCTION split_bill(total integer, people integer) RETURNS integer AS $$
 BEGIN
   RETURN total / people;                                         -- want
 END;
 $$ LANGUAGE plpgsql;
 
--- rattle: (total: int) -> int
+-- baby: (total: int) -> int
 CREATE FUNCTION doubled(total integer) RETURNS integer AS $$
 DECLARE
   twice integer;

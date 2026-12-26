@@ -1,4 +1,4 @@
-# rattle: (xs: [Money], i: int) -> int
+# baby: (xs: [Money], i: int) -> int
 def at(xs, i)
   if i < 0 || i >= xs.length
     return -1
@@ -6,7 +6,7 @@ def at(xs, i)
   xs[i]
 end
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 def best(xs)
   most = 0
   xs.each do |x|
@@ -15,7 +15,7 @@ def best(xs)
   most
 end
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 def capped(xs)
   sum = 0
   (0...xs.length).each do |i|
@@ -24,12 +24,12 @@ def capped(xs)
   sum
 end
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 def last(xs)
   xs[xs.length - 1] # want
 end
 
-# rattle: (sum: Money, xs: [Money]) -> int
+# baby: (sum: Money, xs: [Money]) -> int
 def mean(sum, xs)
   sum / xs.length # want
 end

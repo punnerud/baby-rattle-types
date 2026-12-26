@@ -5,7 +5,7 @@
 Works in 21 languages: each has a `records` file in its `<name>/examples/`. A parameter that holds several values is described field by field in the line, and each field read is a value of its own in the proof:
 
 ```
-// rattle: (seat: {price: Money, count: 1 <= self <= 10}) -> int
+// baby: (seat: {price: Money, count: 1 <= self <= 10}) -> int
 ```
 
 A function may only read the fields. Setting one, setting the parameter anew or calling a method of it is refused, and a record is
@@ -20,7 +20,7 @@ A method describes the fields of its object the same way, under `this` (`self` i
 Go). It works in Python, Rust, Go, Swift, Java, TypeScript, JavaScript, C#, Kotlin, PHP and C++:
 
 ```
-# rattle: (self: {seats: Seats}, total: Money) -> int
+# baby: (self: {seats: Seats}, total: Money) -> int
 ```
 
 The method may only read them. It may not call code that is not checked, and in Java, C#, C++, Kotlin and Swift, where a field can be set
@@ -31,10 +31,10 @@ without naming its object, no other function of yours. Checked code may not yet 
 `try` and `catch` are read in Python, JavaScript, TypeScript, Java, C#, C++, PHP, Kotlin, Dart and Ruby:
 
 ```python
-# rattle: (total: Money, seats: int) -> int
+# baby: (total: Money, seats: int) -> int
 def each(total, seats):
     try:
-        n = read_seats(seats)      # rattle:trust it reads a file, and may raise
+        n = read_seats(seats)      # baby:trust it reads a file, and may raise
         return total // n
     except ValueError:
         return 0

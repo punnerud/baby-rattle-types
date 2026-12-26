@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```fortran
-! rattle: (total: Money, seats: Seats) -> int
+! baby: (total: Money, seats: Seats) -> int
 integer function each(total, seats)
   integer, intent(in) :: total, seats
   each = total / seats

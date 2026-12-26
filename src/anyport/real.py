@@ -48,18 +48,18 @@ C_SWITCH = C_SWITCH.replace("{{", "{").replace("}}", "}")
 # One function per language that chooses by the value of a number (cases.py): two values for a branch, a negative one, a range where there are any
 CHOICE = {
     "c": "int pick_(int a, int b) " + C_SWITCH, "cpp": "int pick_(int a, int b) " + C_SWITCH, "objc": "int pick_(int a, int b) " + C_SWITCH,
-    "java": "static int pick(int a, int b) " + C_SWITCH + "\n\n// rattle: (a: int, b: int) -> int\nstatic int choose(int a, int b) { return switch (a % 6) { case 1 -> 10; case 2, 3 -> b; case -1 -> 4; default -> 0; }; }",
-    "csharp": "public static int pick(int a, int b) " + C_SWITCH + "\n\n// rattle: (a: int, b: int) -> int\npublic static int choose(int a, int b) { return (a % 6) switch { 1 => 10, 2 or 3 => b, -1 => 4, _ => 0 }; }",
+    "java": "static int pick(int a, int b) " + C_SWITCH + "\n\n// baby: (a: int, b: int) -> int\nstatic int choose(int a, int b) { return switch (a % 6) { case 1 -> 10; case 2, 3 -> b; case -1 -> 4; default -> 0; }; }",
+    "csharp": "public static int pick(int a, int b) " + C_SWITCH + "\n\n// baby: (a: int, b: int) -> int\npublic static int choose(int a, int b) { return (a % 6) switch { 1 => 10, 2 or 3 => b, -1 => 4, _ => 0 }; }",
     "dart": "int pick(int a, int b) " + C_SWITCH.replace("a % 6", "a.remainder(6)").replace("int k = a.remainder(6), r = 7;", "int k = a > 5 ? 2 : a;\n  int r = 7;"),
     "javascript": "function pick(a, b) " + C_SWITCH.replace("int k", "let k"), "typescript": "export function pick(a: number, b: number): number " + C_SWITCH.replace("int k", "let k"),
     "php": "function pick_(int $a, int $b): int {\n  $r = 7;\n  switch ($a % 6) {\n    case 1: $r = 10; break;\n    case 2: case 3: $r = $b; break;\n    case -1: return 4;\n    default: $r = 0;\n  }\n  return $r;\n}"
-           "\n\n// rattle: (a: int, b: int) -> int\nfunction choose_(int $a, int $b): int { return match ($a % 6) { 1 => 10, 2, 3 => $b, -1 => 4, default => 0 }; }",
+           "\n\n// baby: (a: int, b: int) -> int\nfunction choose_(int $a, int $b): int { return match ($a % 6) { 1 => 10, 2, 3 => $b, -1 => 4, default => 0 }; }",
     "python": "def pick(a, b):\n    r = 7\n    match a % 6:\n        case 1:\n            r = 10\n        case 2 | 3:\n            r = b\n        case 5:\n            return 4\n        case _:\n            r = 0\n    return r",
     "ruby": "def pick_(a, b)\n  case a % 6\n  when 1 then 10\n  when 2..3 then b\n  when 4...5 then 4\n  else 0\n  end\nend",
     "swift": "func pick(_ a: Int, _ b: Int) -> Int {\n  var r = 7\n  switch a % 6 {\n  case 1: r = 10\n  case 2...3: r = b\n  case -1, 5: return 4\n  default: r = 0\n  }\n  return r\n}",
     "go": "func pick(a, b int) int {\n\tr := 7\n\tswitch a % 6 {\n\tcase 1:\n\t\tr = 10\n\tdefault:\n\t\tr = 0\n\tcase 2, 3:\n\t\tr = b\n\tcase -1:\n\t\treturn 4\n\t}\n\treturn r\n}"
-          "\n\n// rattle: (a: int, b: int) -> int\nfunc tests(a, b int) int {\n\tswitch {\n\tcase a > b, a == 3:\n\t\treturn 1\n\tcase a > 0:\n\t\treturn 2\n\t}\n\treturn 3\n}",
-    "kotlin": "fun pick(a: Int, b: Int): Int = when (a % 6) {\n    in 2..3 -> b\n    1 -> { 10 }\n    -1, 5 -> 4\n    else -> 0\n}\n\n// rattle: (a: int, b: int) -> int\n"
+          "\n\n// baby: (a: int, b: int) -> int\nfunc tests(a, b int) int {\n\tswitch {\n\tcase a > b, a == 3:\n\t\treturn 1\n\tcase a > 0:\n\t\treturn 2\n\t}\n\treturn 3\n}",
+    "kotlin": "fun pick(a: Int, b: Int): Int = when (a % 6) {\n    in 2..3 -> b\n    1 -> { 10 }\n    -1, 5 -> 4\n    else -> 0\n}\n\n// baby: (a: int, b: int) -> int\n"
               "fun tests(a: Int, b: Int): Int {\n    when {\n        a > b -> return 1\n        a > 0 -> return 2\n        else -> return 3\n    }\n}",
     "scala": "def pick(a: Int, b: Int): Int = a % 6 match {\n  case 1 => 10\n  case 2 | 3 => b\n  case -1 => 4\n  case _ => 0\n}",
     "powershell": "function Get-Ppick([int]$a, [int]$b) {\n    switch ($a % 6) {\n        1 { return 10 }\n        2 { return $b }\n        -1 { return 4 }\n        default { return 0 }\n    }\n}",
@@ -75,6 +75,17 @@ CHOICE = {
              "                 MOVE 4 TO R\n              WHEN OTHER\n                 MOVE 0 TO R\n           END-EVALUATE.\n       END PROGRAM P-PICK.",
 }
 
+
+# map, filter, sum and reduce over a list, read as the loops that they stand for (folds.py): two of them in one expression, and an order that counts
+FOLDS = {
+    "python": "def folds(xs, a):\n    return sum(p * 3 - 1 for p in xs if p > a) - sum(map(lambda p: p // 2, xs))\n\n{r}def order(xs, a):\n    return reduce(lambda s, p: (s * 3 + p) % 1000, filter(lambda p: p != a, xs), 5)",
+    "javascript": "function folds(xs, a) { return xs.filter(p => p > a).map(p => p * 3 - 1).reduce((s, p) => s + p, 0) - xs.map(p => p + 2).reduce((s, p) => s + p, 0); }\n\n{r}function order(xs, a) { return xs.filter(p => p !== a).reduce((s, p) => (s * 3 + p) % 1000, 5); }",
+    "typescript": "export function folds(xs: number[], a: number): number { return xs.filter(p => p > a).map((p) => p * 3 - 1).reduce((s, p) => s + p, 0); }\n\n{r}export function order(xs: number[], a: number): number { return xs.filter(p => p !== a).reduce((s: number, p: number) => (s * 3 + p) % 1000, 5); }",
+    "java": "static int folds(int[] xs, int a) { return Arrays.stream(xs).filter(p -> p > a).map(p -> p * 3 - 1).sum() - Arrays.stream(xs).map(p -> p / 2).sum(); }\n\n{r}static int order(int[] xs, int a) { return Arrays.stream(xs).filter(p -> p != a).reduce(5, (s, p) -> (s * 3 + p) % 1000); }",
+    "csharp": "public static int folds(int[] xs, int a) { return xs.Length > 1000 ? 0 : xs.Where(p => p > a).Select(p => p * 3 - 1).Sum() - xs.Sum(p => p / 2); }\n\n{r}public static int order(int[] xs, int a) { return xs.Where(p => p != a).Aggregate(5, (s, p) => (s * 3 + p) % 1000); }",
+    "kotlin": "fun folds(xs: IntArray, a: Int): Int = xs.filter { it > a }.map { p -> p * 3 - 1 }.sum() - xs.map { it / 2 }.sum()\n\n{r}fun order(xs: IntArray, a: Int): Int = xs.filter { it != a }.fold(5) { s, p -> (s * 3 + p) % 1000 }",
+    "ruby": "def folds(xs, a)\n  xs.select { |p| p > a }.map { |p| p * 3 - 1 }.sum - xs.sum { |p| p / 2 }\nend\n\n{r}def order(xs, a)\n  xs.filter { |p| p != a }.reduce(5) { |s, p| (s * 3 + p) % 1000 }\nend",
+}
 
 # One that asks a map: a key that is tested first, one with something said instead, and how many there are
 LOOKS = {
@@ -99,7 +110,7 @@ LOOKS = {
 
 
 # Exact decimals: sums, products, comparisons, and every way of rounding, also of negative numbers and of what lies halfway
-_RULE = "{c} rattle: (a: -100.00 <= self <= 100.00, b: 0.00 <= self <= 9.99) -> decimal(2)\n"
+_RULE = "{c} baby: (a: -100.00 <= self <= 100.00, b: 0.00 <= self <= 9.99) -> decimal(2)\n"
 _BIG = lambda new, kw: ("static java.math.BigDecimal cash%d(java.math.BigDecimal a, java.math.BigDecimal b) {\n" if new else "fun cash%d(a: java.math.BigDecimal, b: java.math.BigDecimal): java.math.BigDecimal {\n") + (
     f"  if (a.compareTo(b) < 0) {{{{ return a.subtract(b).multiply({new}java.math.BigDecimal(\"0.5\")).setScale(2, java.math.RoundingMode.%s){kw} }}}}\n"
     f"  return a.add({new}java.math.BigDecimal(\"0.05\")).multiply({new}java.math.BigDecimal(\"0.125\")).setScale(2, java.math.RoundingMode.%s){kw}\n}}}}").replace("{{", "{").replace("}}", "}")
@@ -124,7 +135,7 @@ CASH["cobol"] = [_COB("CASH1", ["IF A < B", "    COMPUTE R ROUNDED = (A - B) * 0
                  _COB("CASH2", ["COMPUTE T = A * B.", "SUBTRACT 0.0051 FROM T.", "MOVE T TO R."]), _COB("CASH3", ["DIVIDE A BY 7 GIVING R ROUNDED."]),
                  _COB("CASH4", ["COMPUTE R = A / 7."]), _COB("CASH5", ["COMPUTE R = FUNCTION INTEGER(A) + FUNCTION INTEGER-PART(B)."])]
 SPLIT = "static java.math.BigDecimal share(java.math.BigDecimal a, java.math.BigDecimal b) {\n  return a.divide(b, 2, java.math.RoundingMode.HALF_UP);\n}"
-IMPORTS = {"python": "from decimal import Decimal\n\n\n", "ruby": "require \"bigdecimal\"\n\n"}
+IMPORTS = {"python": "from decimal import Decimal\nfrom functools import reduce\n\n\n", "ruby": "require \"bigdecimal\"\n\n"}
 
 
 def coin(p, v):
@@ -152,7 +163,7 @@ def table(p, m):
 def probes(p):
     """The text of a file with one function per operator that the language has."""
     n, c = p.name, p.comment
-    say = f"{c} rattle: (a: int, b: int) -> int\n"
+    say = f"{c} baby: (a: int, b: int) -> int\n"
     ex = {k: v for k, v in OPS.items() if v}
     if n in ("javascript", "typescript"):
         ex |= {"quot": "Math.trunc(a / b)", "floor": "Math.floor(a / b)", "least": "Math.min(a, b)", "size": "Math.abs(a)"}
@@ -250,10 +261,13 @@ def probes(p):
         text += "\n\n" + IMPORTS.get(n, "") * (one_ is CASH[n][0]) + _RULE.replace("{c}", c) + one_
     if n == "java":
         text += "\n\n" + _RULE.replace("{c}", c).replace("-100", "0").replace("b: 0.00", "b: 0.01") + SPLIT
+    if n in FOLDS:
+        r = f"{c} baby: (xs: [-100 <= self <= 100], a: -100 <= self <= 100) -> int\n"
+        text += "\n\n" + r + FOLDS[n].replace("{r}", r)
     if n in LOOKS:
-        text += f"\n\n{c} rattle: (m: [text: int], a: int) -> int\n" + LOOKS[n]
+        text += f"\n\n{c} baby: (m: [text: int], a: int) -> int\n" + LOOKS[n]
     names = [f"{k}_" for k in (*ex, *(['pick'] if n in CHOICE else []))]
-    head, foot = {"php": ("<?php\n", ""), "java": ("final class Probe {\n", "\n}\n"), "csharp": ("using System;\nusing System.Collections.Generic;\npublic static class Probe {\n", "\n}\n"), "go": ("package examples\n\n", "\n"),
+    head, foot = {"php": ("<?php\n", ""), "java": ("import java.util.Arrays;\n\nfinal class Probe {\n", "\n}\n"), "csharp": ("using System;\nusing System.Linq;\nusing System.Collections.Generic;\npublic static class Probe {\n", "\n}\n"), "go": ("package examples\n\n", "\n"),
                   "scala": ("object Probe {\n", "\n}\n"), "lua": ("local M = {}\n\n", "\n\nreturn M\n"), "matlab": ("1;\n\n", "\n"), "fortran": ("module probe\n  implicit none\ncontains\n\n", "\nend module\n"),
                   "ada": ("package body Probe is\n\n", "\n\nend Probe;\n"),
                   "objc": ("#import <Foundation/Foundation.h>\n\n", "\n"),

@@ -1,6 +1,6 @@
 """baby: one type system for 29 languages.
 
-    baby [check] [PATH...]          check the rattle lines below these folders (default: here)
+    baby [check] [PATH...]          check the baby lines below these folders (default: here)
     baby run [PATH...] -- COMMAND   check, and only then run your own build or tests
     baby init                       write rattle.types, the merge driver and the GitHub workflow into this repository
     baby merge-check A B            would these two branches collide? By function, not by line
@@ -167,7 +167,7 @@ def cmd_check(args, opts):
     for name, x in doc["languages"].items():
         print(f"{name}: {x['covered']} of {x['functions']} functions {'are covered' if not doc['problems'] else 'are looked at'}")
     if not doc["languages"]:
-        print("no function here has a rattle line")
+        print("no function here has a baby line")
     by = ", every proof judged by AnTT" if opts.get("--antt") else ""
     print(f"{len(doc['problems'])} problem(s)" if doc["problems"] else "ok" + by)
     return 1 if doc["problems"] else 0
@@ -397,16 +397,16 @@ def cmd_prs(args, opts):
 
 TYPES = """# Types for every language in this repository. Use them in a comment above a function:
 #
-#     rattle: (total: Money, seats: Seats) -> int
+#     baby: (total: Money, seats: Seats) -> int
 #
 type Percent = 0 <= self <= 100
 type Money   = 0 <= self <= 1000000
 type Seats   = 1 <= self <= 500
 
-# In a strict file every function needs a rattle line, and nobody may call it with something that is not checked.
+# In a strict file every function needs a baby line, and nobody may call it with something that is not checked.
 # strict src/money/**
 """
-WORKFLOW = """# Written by `baby init`: checks the rattle lines, and stops a pull request that overlaps with one that came before it.
+WORKFLOW = """# Written by `baby init`: checks the baby lines, and stops a pull request that overlaps with one that came before it.
 name: baby
 on:
   pull_request:

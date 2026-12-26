@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="470" viewBox="0 0 800 470" role="img" aria-label="The syntax tree of the function with the if, in Python and in C">
+<rect x="3" y="3" width="794" height="464" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="5"/>
+<rect x="30" y="30" width="740" height="196" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">if_statement</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">├─ comparison_operator  age &lt; 12</text>
+<text x="50" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">└─ return_statement</text>
+<text x="50" y="169" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">   └─ call  reduced(price, 50)</text>
+<text x="50" y="203" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">return_statement  price</text>
+<text x="750" y="203" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Python</text>
+<rect x="30" y="244" width="740" height="196" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">if_statement</text>
+<text x="50" y="315" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">├─ binary_expression  age &lt; 12</text>
+<text x="50" y="349" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">└─ return_statement</text>
+<text x="50" y="383" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">   └─ call_expression  reduced(price, 50)</text>
+<text x="50" y="417" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">return_statement  price</text>
+<text x="750" y="417" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">C</text>
+</svg>

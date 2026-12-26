@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="514" viewBox="0 0 800 514" role="img" aria-label="The bytecode or machine code that each language&#x27;s own tools make of the if">
+<rect x="3" y="3" width="794" height="508" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="5"/>
+<rect x="30" y="30" width="740" height="162" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">LOAD_FAST  age</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">COMPARE_OP  &lt; 12</text>
+<text x="50" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">POP_JUMP_IF_FALSE</text>
+<text x="50" y="169" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">LOAD_GLOBAL  reduced ; CALL</text>
+<text x="750" y="169" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Python bytecode</text>
+<rect x="30" y="210" width="740" height="128" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">iload_1 ; bipush 12</text>
+<text x="50" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">if_icmpge</text>
+<text x="50" y="315" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">invokestatic  reduced</text>
+<text x="750" y="315" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">JVM bytecode</text>
+<rect x="30" y="356" width="740" height="128" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="393" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">cmp  w1, #11</text>
+<text x="50" y="427" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">b.gt</text>
+<text x="50" y="461" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">mov  w1, #50 ; b  _reduced</text>
+<text x="750" y="461" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">C, arm64 machine code</text>
+</svg>

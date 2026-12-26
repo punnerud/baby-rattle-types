@@ -55,7 +55,7 @@ def function(rnd, i, lang):
     e = lambda: expression(rnd, names, 3, lang)
     line = ", ".join(f"{n}: {lo} <= self <= {hi}" for n, (lo, hi) in zip(names, ranges))
     mark = "#" if lang == "python" else "//"
-    head = f"{mark} rattle: ({line}) -> int\n"
+    head = f"{mark} baby: ({line}) -> int\n"
     k, up = rnd.randint(1, 6), rnd.choice(names)
     if lang == "python":
         body = [f"s = {e()}", f"if {cond()}:", f"    s = {e()}", f"for i in range({k}):", f"    if s < 1000:", f"        s = s + min(max({up}, 0), 9) + i", "return s"]
@@ -88,7 +88,7 @@ def answers(lang, text, calls, folder):
     return ["0" if g == "-0" else g for g in got]
 
 
-SHAPES = """# rattle: (a: -100 <= self <= 100, b: -100 <= self <= 100) -> int
+SHAPES = """# baby: (a: -100 <= self <= 100, b: -100 <= self <= 100) -> int
 def f0(a, b):
     if a < b:
         t = a
@@ -96,14 +96,14 @@ def f0(a, b):
         t = b
     return max(t, a) + t
 
-# rattle: (a: -100 <= self <= 100, b: 1 <= self <= 9) -> int
+# baby: (a: -100 <= self <= 100, b: 1 <= self <= 9) -> int
 def f1(a, b):
     if a > 0:
         return a // b
     else:
         return b
 
-# rattle: (xs: [0 <= self <= 100; n], n: 0 <= self <= 50) -> int
+# baby: (xs: [0 <= self <= 100; n], n: 0 <= self <= 50) -> int
 def f2(xs, n):
     s = 0
     for i in range(len(xs)):

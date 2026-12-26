@@ -4,7 +4,7 @@
 written as such code usually is: SQLite, JSON and requests at the edge, arithmetic in the middle.
 
 - The arithmetic has Rattle types and is covered in full: `ferry/fares.py`, `bakery/recipes.py`.
-- The edge is marked `# rattle:weak`: `ferry/desk.py`, `bakery/orders.py`.
+- The edge is marked `# baby:weak`: `ferry/desk.py`, `bakery/orders.py`.
 - Mistakes were put in on purpose. Each stands on a line that ends in `# want`, and must be an error; no other line may have one.
 
 ```sh

@@ -6,11 +6,11 @@ import kotlin.math.abs
 
 const val SEATS = 40
 
-//rattle:type 1 <= self && self <= SEATS
+//baby:type 1 <= self && self <= SEATS
 @JvmInline
 value class Seat(val v: Int)
 
-//rattle:type self >= 0
+//baby:type self >= 0
 @JvmInline
 value class Cents(val v: Long) {
     val whole get() = v / 100
@@ -20,7 +20,7 @@ value class Cents(val v: Long) {
     }
 }
 
-//rattle:type -128 <= self <= 0
+//baby:type -128 <= self <= 0
 @JvmInline
 value class Debt(val v: Byte)
 
@@ -226,10 +226,10 @@ fun chars(s: String): Int {
     return digits
 }
 
-//rattle:safe
+//baby:safe
 fun safeHead(xs: IntArray, otherwise: Int) = if (xs.size > 0) xs[0] else otherwise
 
-//rattle:trust the column has CHECK (n <> 0)
+//baby:trust the column has CHECK (n <> 0)
 fun fromRow(row: Map<String, Int>): NonZero = NonZero(row["n"]!!)
 
 fun main() {

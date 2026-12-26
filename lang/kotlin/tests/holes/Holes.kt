@@ -5,7 +5,7 @@ package holes
 import rattle.num.*
 import rattle.num.Month as Moon // want
 
-//rattle:type self != 0
+//baby:type self != 0
 @JvmInline
 value class Odd(val v: Int) {
     fun less() = 100 / (v - 1) // want
@@ -15,24 +15,24 @@ value class Odd(val v: Int) {
     }
 }
 
-//rattle:type self > 0
+//baby:type self > 0
 @JvmInline // want above: a value class with a condition and an init block
 value class Started(val v: Int) {
     init { check(v > 0) } // want: and the condition above
 }
 
-//rattle:typ self > 0 // want
+//baby:typ self > 0 // want
 class Plain(val v: Int)
 
-//rattle:type self > 0 // want
+//baby:type self > 0 // want
 data class NoValueClass(val v: Int)
 
-//rattle:type self > 0 // want
+//baby:type self > 0 // want
 typealias Count = Int
 
 typealias Divisor = NonZero // want
 
-//rattle:safe please // want
+//baby:safe please // want
 fun notSafe(x: Int) = x
 
 // ---- values that are made
@@ -167,7 +167,7 @@ fun invoked(a: Money, n: NonZero) = a() // want
 data class Pairing(val a: Int)
 fun equals(a: Pairing, n: NonZero) = a == a // want
 fun template(a: Pairing, n: NonZero) = "$a ${n.v}" // want
-//rattle:type self > 0
+//baby:type self > 0
 @JvmInline
 value class Loud(val v: Int) { override fun toString() = "${100 / (v - 1)}" } // want
 fun shout(l: Loud) = "$l" // want
@@ -192,7 +192,7 @@ fun readsObject(n: NonZero) = Config.ratio + n.v // want
 class Factory { companion object { val cache = intArrayOf(1)[3]; fun make(n: NonZero) = n.v } } // want
 fun readsCompanion(n: NonZero) = Factory.make(n) // want
 
-//rattle:safe
+//baby:safe
 fun safe(xs: IntArray) = xs[0] // want
 
 open class Parent { open fun peek() {}; init { peek() } }

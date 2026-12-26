@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```csharp
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 public static int Each(int total, int seats) {
   return total / seats;
 }

@@ -19,7 +19,7 @@ There are two ways, and they can stand in the same project.
 **The comment that is the same in all languages** (`baby`, see [the front page](../../README.md)):
 
 ```java
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 static int each(int total, int seats) {
   return total / seats;
 }
@@ -31,7 +31,7 @@ static int each(int total, int seats) {
 Write the condition above a record that holds one integer:
 
 ```java
-//rattle:type self != 0
+//baby:type self != 0
 record NonZero(int v) {}
 
 static int share(int total, NonZero n) {
@@ -144,15 +144,15 @@ a field. Copy it to a local variable.
 ## The way out
 
 ```java
-//rattle:trust the column has CHECK (n <> 0)
+//baby:trust the column has CHECK (n <> 0)
 static NonZero fromRow(int x) {
     return new NonZero(x);
 }
 ```
 
 Nothing in this method is checked, and what it returns is believed, also that it is not null. The reason is required, and
-`grep -rn rattle:trust` finds them all. `//rattle:safe` above a method asks for cover without a type. Both stand on a line of
-their own, directly above the method; a `//rattle:` comment that is not understood is an error.
+`grep -rn baby:trust` finds them all. `//baby:safe` above a method asks for cover without a type. Both stand on a line of
+their own, directly above the method; a `//baby:` comment that is not understood is an error.
 
 ## What is refused in covered code
 
@@ -185,7 +185,7 @@ The ready types use nothing that you cannot use yourself:
 ```java
 static final int SEATS = 40;
 
-//rattle:type 1 <= self && self <= SEATS
+//baby:type 1 <= self && self <= SEATS
 record Seat(int v) {}
 ```
 

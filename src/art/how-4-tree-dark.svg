@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="408" viewBox="0 0 800 408" role="img" aria-label="Python, Java and C become the same small tree, with what each value may be">
+<rect x="3" y="3" width="794" height="402" rx="18" fill="#0f172a" stroke="#64748b" stroke-width="5"/>
+<text x="150" y="50" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#60a5fa" text-anchor="middle" xml:space="preserve">Python</text>
+<path d="M150 64 V102 M141 91 L150 102 L159 91" stroke="#34d399" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="400" y="50" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#60a5fa" text-anchor="middle" xml:space="preserve">Java</text>
+<path d="M400 64 V102 M391 91 L400 102 L409 91" stroke="#34d399" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="650" y="50" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#60a5fa" text-anchor="middle" xml:space="preserve">C</text>
+<path d="M650 64 V102 M641 91 L650 102 L659 91" stroke="#34d399" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="114" width="740" height="264" rx="12" fill="#14322b" stroke="#34d399" stroke-width="2"/>
+<text x="50" y="151" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">If  age &lt; 12</text>
+<text x="50" y="185" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">└─ Return</text>
+<text x="50" y="219" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">   └─ Call reduced      0 &lt;= self &lt;= 10000</text>
+<text x="50" y="253" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">      ├─ price          0 &lt;= self &lt;= 10000</text>
+<text x="50" y="287" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">      └─ 50             0 &lt;= self &lt;= 100</text>
+<text x="50" y="321" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">Return</text>
+<text x="50" y="355" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">└─ price                0 &lt;= self &lt;= 10000</text>
+</svg>

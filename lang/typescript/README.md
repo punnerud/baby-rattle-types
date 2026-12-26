@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```typescript
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 export function each(total: number, seats: number): number {
   return Math.trunc(total / seats);
 }
@@ -30,7 +30,7 @@ line can say: [the front page](../../README.md).
 
 ## In TypeScript
 
-- Read: `if`, `while`, `for (;;)`, `for (const x of xs)`, `Math.min`, `max`, `abs`, `floor`, `trunc`, and `ceil` of a division by a number. Not read: `for ... in` (its keys are texts), `forEach`, `map`, `filter` and other callbacks: write the loop.
+- Read: `if`, `while`, `for (;;)`, `for (const x of xs)`, `Math.min`, `max`, `abs`, `floor`, `trunc`, and `ceil` of a division by a number. Not read: `for ... in` (its keys are texts), `forEach` and other callbacks: write the loop. `map`, `filter` and `reduce` with a start: [how](../FOLDS.md).
 - Numbers are exact up to 2^53. A result that may be larger is a problem, because the language would round it without a word.
 - `/` gives a decimal number, so a whole number is asked for: `Math.floor(a / b)` or `Math.trunc(a / b)`.
 - This stands beside `tsc`, which checks that a value is a `number`. This checks which numbers it can be.

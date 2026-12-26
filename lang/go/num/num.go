@@ -6,41 +6,41 @@ package num
 
 // NonZero is any integer but 0: what a divisor has to be.
 //
-//rattle:type self != 0
+//baby:type self != 0
 type NonZero int
 
 // Positive is 1 or more: a count that there is at least one of, a page size.
 //
-//rattle:type self > 0
+//baby:type self > 0
 type Positive int
 
 // Natural is 0 or more: a length, an amount.
 //
-//rattle:type self >= 0
+//baby:type self >= 0
 type Natural int
 
 // Percent is a whole number from 0 to 100.
 //
-//rattle:type 0 <= self && self <= 100
+//baby:type 0 <= self && self <= 100
 type Percent int
 
 // Port is a TCP or UDP port that can be named.
 //
-//rattle:type 1 <= self && self <= 65535
+//baby:type 1 <= self && self <= 65535
 type Port int
 
 // Month is 1 to 12, Hour 0 to 23, Minute and Second 0 to 59.
 //
-//rattle:type 1 <= self && self <= 12
+//baby:type 1 <= self && self <= 12
 type Month int
 
-//rattle:type 0 <= self && self <= 23
+//baby:type 0 <= self && self <= 23
 type Hour int
 
-//rattle:type 0 <= self && self <= 59
+//baby:type 0 <= self && self <= 59
 type Minute int
 
-//rattle:type 0 <= self && self <= 59
+//baby:type 0 <= self && self <= 59
 type Second int
 
 // The To functions test a number that comes from outside. If the answer is false, the value is only a stand-in.

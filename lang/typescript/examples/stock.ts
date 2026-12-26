@@ -1,10 +1,10 @@
-// rattle: (xs: [Money], i: int) -> int
+// baby: (xs: [Money], i: int) -> int
 export function at(xs: number[], i: number): number {
   if (i < 0 || i >= xs.length) { return -1; }
   return xs[i];
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 export function best(xs: number[]): number {
   let most = 0;
   for (let i = 0; i < xs.length; i++) {
@@ -13,7 +13,7 @@ export function best(xs: number[]): number {
   return most;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 export function capped(xs: number[]): number {
   let sum = 0;
   let i = 0;
@@ -24,12 +24,12 @@ export function capped(xs: number[]): number {
   return sum;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 export function last(xs: number[]): number {
   return xs[xs.length - 1]; // want
 }
 
-// rattle: (sum: Money, xs: [Money]) -> int
+// baby: (sum: Money, xs: [Money]) -> int
 export function mean(sum: number, xs: number[]): number {
   return Math.trunc(sum / xs.length); // want
 }

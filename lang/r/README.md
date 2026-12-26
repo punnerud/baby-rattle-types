@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```r
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 each <- function(total, seats) {
   total %/% seats
 }

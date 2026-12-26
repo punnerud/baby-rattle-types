@@ -713,6 +713,8 @@ def ruby_statement(s, n):
             return [s.over(who, recv, inner, n)]
         if who and m == "times":
             return [("range", who, ("int", 0, n), s.expr(recv), False, inner, n)]
+        if m in ("reduce", "inject", "sum"):                   # the last value of a method (folds.py)
+            return None
         raise Refused(n, f"{m} with a block")
     if n.type in ("if_modifier", "unless_modifier"):
         a, c = s.field(n, "body"), s.field(n, "condition")

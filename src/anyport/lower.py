@@ -1,6 +1,6 @@
-"""The small tree of syntax.py and the `rattle:` line of a function -> a checking tree (shared/tree.py), for every language.
+"""The small tree of syntax.py and the `baby:` line of a function -> a checking tree (shared/tree.py), for every language.
 
-    rattle: (total: int, seats: Seats, xs: [int; n], off: Percent?) -> int
+    baby: (total: int, seats: Seats, xs: [int; n], off: Percent?) -> int
 
 The line is the type. `int` is as wide as the language's own declaration says, or as its ordinary integer; `[T]` a list; `[T; n]` one
 with at least n items (n a number or another parameter); `T?` may be missing. Everything else is a type of `rattle.types`.
@@ -14,10 +14,11 @@ from shared import refine
 from shared import tree as T
 from shared.types import Ty
 
-from . import decimals, declared, maps
+from . import decimals, declared, folds, maps
 from .syntax import FITS_IN, Refused, place, short, text
 
 BOOL, TEXT, FLOAT, NONE, LIT = ("bool",), ("text",), ("float",), ("none",), ("lit",)
+PLAIN = ("int", "must", "lit", "bool", "text", "dec")            # what no call can change
 JOINS = ("javascript", "typescript", "java", "csharp", "kotlin", "scala")      # "a" + 1 is a text there
 KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map", "dec": "int"}
 WIDTHS = {f"{c}{b}": ("int", b, c == "i") for c in "iu" for b in (8, 16, 32, 64)}
@@ -26,7 +27,7 @@ BACK = {"==": "eq", "!=": "ne", "<": "lt", "<=": "le", ">": "gt", ">=": "ge"}
 
 
 class BadLine(Exception):
-    """A `rattle:` line that is not understood. An error for the person who wrote it, never skipped."""
+    """A `baby:` line that is not understood. An error for the person who wrote it, never skipped."""
 
 
 def limits(t):
@@ -68,13 +69,13 @@ def parts(s):
 
 
 class Signature:
-    """One `rattle:` line. params: [(name, type)]; sizes: {list parameter: the number or parameter that it has at least as many items as}."""
+    """One `baby:` line. params: [(name, type)]; sizes: {list parameter: the number or parameter that it has at least as many items as}."""
 
     def __init__(self, line, types, default):
         self.line, self.sizes, self.trusted = line, {}, False
         m = re.fullmatch(r"\((.*?)\)\s*(?:->\s*(.+?))?", line.strip())
         if not m:
-            raise BadLine(f"`rattle: {line}` is not understood: rattle: (name: type, ...) -> type")
+            raise BadLine(f"`baby: {line}` is not understood: baby: (name: type, ...) -> type")
         self.params = []
         given = re.sub(r"^\s*(self|this)\s*(,|$)", "", m[1])     # the object itself needs no type and gets none
         self.records, self.shape_of = {}, ()                  # {parameter: its fields}, and the parameters as the function takes them
@@ -145,7 +146,7 @@ class Signature:
             except refine.NotUnderstood as e:
                 raise BadLine(f"the condition `{s}` is not understood: {e}") from None
             return "must", s, conds, *default[1:]
-        raise BadLine(f"the type `{s}` is not known: int, bool, text, [T], T?, a condition on self, or a type of rattle:type or rattle.types")
+        raise BadLine(f"the type `{s}` is not known: int, bool, text, [T], T?, a condition on self, or a type of baby:type or rattle.types")
 
     receiver = None                                            # the name of the object, if the line describes its fields
 
@@ -228,7 +229,7 @@ def pushed(body):
 
 class Lower:
     def __init__(self, profile, sig, name, node, resolve, result=None):
-        """resolve(name, node) -> (unit, Signature) of a function that has a `rattle:` line, or raises Refused."""
+        """resolve(name, node) -> (unit, Signature) of a function that has a `baby:` line, or raises Refused."""
         self.p, self.sig, self.fn, self.node, self.resolve, self.out = profile, sig, name, node, resolve, result
         self.declared, self.steps, self.calls, self.refused = dict(sig.params), [], {}, []
         self.scales, self.between = {}, between                # {variable: how many decimals it has} (decimals.py)
@@ -244,6 +245,42 @@ class Lower:
             return True
         return any(self.has_call(x) for x in e)
 
+    def harmless(self, e, env, body, seen=frozenset()):
+        """Is this argument surely a number, a text or a truth value? A covered function reaches nothing but its arguments, so with only
+        such ones it changes nothing of the caller's."""
+        if not isinstance(e, tuple) or not e:
+            return False
+        if e[0] in ("int", "bool", "text", "dec"):
+            return True
+        if e[0] == "var":
+            if e[1] in env:
+                return env[e[1]][0] in PLAIN
+            if e[1] in seen:
+                return True
+            given = [s for s in every(body) if s[0] in ("set", "aug", "range", "each") and (s[1] == e[1] or s[1][:2] == ("var", e[1]))]
+            return bool(given) and all(s[0] == "set" and self.harmless(s[2], env, body, seen | {e[1]}) for s in given)
+        if e[0] == "index":
+            return e[1][0] == "var" and env.get(e[1][1], ("?",))[0] == "list" and env[e[1][1]][1][0] in PLAIN and self.harmless(e[2], env, body, seen)
+        if e[0] in ("bin", "un"):
+            return all(self.harmless(x, env, body, seen) for x in e[2:-1])
+        if e[0] in ("and", "or", "if"):
+            return all(self.harmless(x, env, body, seen) for x in e[1:-1])
+        return e[0] == "call" and all(self.harmless(x, env, body, seen) for x in e[2])
+
+    def reaches(self, e, env, body):
+        """Is a function called here that may change a list of this one?"""
+        if not isinstance(e, tuple):
+            return False
+        if e[:1] == ("call",) and e[1] not in self.p.known and all(self.harmless(x, env, body) for x in e[2]):
+            return any(self.reaches(x, env, body) for x in e[2])
+        if e[:1] == ("method",) and e[1][0] == "var" and e[1][1] in self.sig.records and not e[3]:
+            return False
+        if e[:1] == ("method",) and e[1][:1] == ("list",) and e[2] in ("max", "min") and not e[3]:      # [a, b].max of Ruby
+            return any(self.reaches(x, env, body) for x in e[1][1])
+        if e[:1] == ("call",) and e[1] not in self.p.known or e[:1] == ("method",) and e[2] not in self.p.methods:
+            return True
+        return any(self.reaches(x, env, body) for x in e)
+
     def at(self, n):
         l, c = place(n)
         return l, c + 1, n.end_point[0] + 1, n.end_point[1] + 1
@@ -251,6 +288,11 @@ class Lower:
     def function(self, body):
         """T.Function, or None with the reasons in self.refused."""
         before = list(self.refused)
+        try:
+            body = folds.expand(self, body)
+        except Refused as e:
+            self.refused.append((e.at, e.why))
+            return None
         while True:
             try:
                 return self.once(body)
@@ -498,7 +540,7 @@ class Lower:
         seq, t = self.ex(e, env)
         if t[0] != "list" or x in assigned(body):
             raise Refused(n, f"the loop {short(n)}")
-        if e[0] == "var" and any(y[0] in ("push", "do") or y[0] == "set" and self.has_call(y[2]) for y in flat(body)):
+        if e[0] == "var" and any(y[0] in ("push", "do") or self.reaches(y, {**env, x: t[1]}, body) for y in every(body)):
             raise Refused(n, "the list may change while the loop runs over it")
         if (k := declared.fits(x, self.kinds.get(x), t[1], n, LIT, whole)) and whole(t[1]) and tuple(k[-2:]) != tuple(t[1][-2:]):
             raise Refused(n, f"{x} is declared as another type than the items of the list")
@@ -803,6 +845,10 @@ class Lower:
                 if self.p.name in FITS_IN or self.p.int[1] is None or limits(self.p.int)[0] <= v <= limits(self.p.int)[1]:
                     return T.Const(v, at=at), LIT                      # else it is counted in the language's int, and does not fit there
             return self.fit(T.Op({"+": "add", "-": "sub", "*": "mul"}[op], a, b, at=at), self.widen(s, t, n), n)
+        if op == "+!":                                         # it stops when it does not fit, also where + goes round (folds.py)
+            w = self.widen(s, t, n)
+            w = self.p.int if w == LIT else self.promote(w)
+            return T.Fits(w[1], w[2], T.Op("add", a, b, at=at), at=at), w
         if op in ("/", "%", "//"):
             return self.divide(self.p.division.get(op), a, b, self.widen(s, t, n), n, self.has_call(l) or self.has_call(r))
         if op in ("<<", ">>") and self.p.shift != "refuse":
@@ -940,7 +986,7 @@ class Lower:
         self.calls[unit] = None
         r = sig.result
         claim = (ty(r), (("declared", f"{name} gives {say(r)}"),))
-        return self.known(T.Call(unit, tuple(reads), "a function with a rattle line", f"the result of {name}", claim=claim, at=at), r, n), r
+        return self.known(T.Call(unit, tuple(reads), "a function with a baby line", f"the result of {name}", claim=claim, at=at), r, n), r
 
     def built(self, how, args, n, env):
         """What the language's own functions do, by the table."""
@@ -1078,6 +1124,15 @@ def signs(e, at):
     if e.op != "floordiv" or isinstance(e.r, T.Const) or lo is None:
         return e
     return refine.Known(e, "a quotient", (("ge", lo), *([("le", hi)] if hi is not None else [])), at=at)
+
+
+def every(body):
+    """All statements, those inside of others too."""
+    for s in body:
+        yield s
+        for x in s[1:-1]:
+            if isinstance(x, list):
+                yield from every(x)
 
 
 def flat(body):

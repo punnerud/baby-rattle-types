@@ -1,4 +1,4 @@
-      * rattle: (n: Count, xs: [Money; n], i: int) -> int
+      * baby: (n: Count, xs: [Money; n], i: int) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PICK.
        DATA DIVISION.
@@ -17,7 +17,7 @@
            GOBACK.
        END PROGRAM PICK.
 
-      * rattle: (n: Count, xs: [Money; n]) -> int
+      * baby: (n: Count, xs: [Money; n]) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. BEST.
        DATA DIVISION.
@@ -38,7 +38,7 @@
            GOBACK.
        END PROGRAM BEST.
 
-      * rattle: (n: Count, xs: [Money; n]) -> int
+      * baby: (n: Count, xs: [Money; n]) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. CAPPED.
        DATA DIVISION.
@@ -59,7 +59,7 @@
            GOBACK.
        END PROGRAM CAPPED.
 
-      * rattle: (n: Count, xs: [Money; n]) -> int
+      * baby: (n: Count, xs: [Money; n]) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. FINAL-ONE.
        DATA DIVISION.
@@ -73,7 +73,7 @@
            GOBACK.
        END PROGRAM FINAL-ONE.
 
-      * rattle: (total: Money, n: Count, xs: [Money; n]) -> int
+      * baby: (total: Money, n: Count, xs: [Money; n]) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. MEAN.
        DATA DIVISION.

@@ -1,4 +1,4 @@
-// The part of dump that knows types with a condition (`//rattle:type`): which types have one, and every place where Go
+// The part of dump that knows types with a condition (`//baby:type`): which types have one, and every place where Go
 // itself can make a value of such a type. golower.py puts an obligation at each such place that it can lower; `makes`
 // is the list for code that it cannot, so that nothing is made in silence.
 package main
@@ -45,11 +45,11 @@ func keys(m map[string]bool) []string {
 	return out
 }
 
-// safe says whether `//rattle:safe` stands above a function: all of it has to be covered, though no type asks for it.
+// safe says whether `//baby:safe` stands above a function: all of it has to be covered, though no type asks for it.
 func safe(doc *ast.CommentGroup) bool {
 	if doc != nil {
 		for _, c := range doc.List {
-			if strings.TrimSpace(c.Text) == directive+"safe" {
+			if strings.TrimSpace(words(c)) == directive+"safe" {
 				return true
 			}
 		}
@@ -73,7 +73,7 @@ func (d *dumper) inSignature(s *types.Signature) bool {
 // cover says why all of a function of this package has to be covered: "" if nothing in it asks for that.
 func (d *dumper) cover(fd *ast.FuncDecl) string {
 	if safe(fd.Doc) {
-		return "is marked //rattle:safe"
+		return "is marked //baby:safe"
 	}
 	if f, ok := d.info.Defs[fd.Name].(*types.Func); ok && d.inSignature(f.Signature()) {
 		return "has a Rattle type in its signature"
@@ -202,11 +202,11 @@ func (d *dumper) stores(fd *ast.FuncDecl) []any {
 	return out
 }
 
-// trusted returns the reason that `//rattle:trust REASON` above a function gives.
+// trusted returns the reason that `//baby:trust REASON` above a function gives.
 func trusted(fd *ast.FuncDecl) string {
 	if fd.Doc != nil {
 		for _, c := range fd.Doc.List {
-			if text, ok := strings.CutPrefix(c.Text, directive+"trust "); ok {
+			if text, ok := strings.CutPrefix(words(c), directive+"trust "); ok {
 				return strings.TrimSpace(text)
 			}
 		}
@@ -578,7 +578,7 @@ func (d *dumper) makes(n ast.Node) []any {
 }
 
 // toolexec stands between `go build` and its tools. It runs the tool as it is. After the compiler has accepted a
-// package that has types with a condition, that uses one, or that has a function marked //rattle:safe, it hands
+// package that has types with a condition, that uses one, or that has a function marked //baby:safe, it hands
 // the package to the checker, and a value that is not shown to meet its type's condition is an error of the build like any other.
 func toolexec(args []string) int {
 	self, err := os.Executable()
@@ -712,7 +712,7 @@ func pack(path, cfg string, files []string) (M, error) {
 	}
 	for _, x := range out["funcs"].([]any) {
 		f, _ := x.(M)
-		has = has || f["cover"] != nil && f["cover"] != "" // //rattle:safe asks for it in a package without such a type too
+		has = has || f["cover"] != nil && f["cover"] != "" // //baby:safe asks for it in a package without such a type too
 	}
 	if !has && len(out["blind"].([]string)) == 0 {
 		return nil, nil

@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```lua
--- rattle: (total: Money, seats: Seats) -> int
+-- baby: (total: Money, seats: Seats) -> int
 function M.each(total, seats)
   return total // seats
 end

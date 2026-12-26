@@ -91,8 +91,8 @@ jobs:
       - run: |
           mkdir -p demo/right demo/wrong
           echo 'type Seats = 1 <= self <= 500' > demo/rattle.types
-          printf '# rattle: (total: int, seats: Seats) -> int\ndef each(total, seats):\n    return total // seats\n' > demo/right/a.py
-          printf '# rattle: (total: int, seats: int) -> int\ndef each(total, seats):\n    return total // seats\n' > demo/wrong/a.py
+          printf '# baby: (total: int, seats: Seats) -> int\ndef each(total, seats):\n    return total // seats\n' > demo/right/a.py
+          printf '# baby: (total: int, seats: int) -> int\ndef each(total, seats):\n    return total // seats\n' > demo/wrong/a.py
       - uses: ./
         with: {path: demo/right, overlap: "false"}
       - uses: ./

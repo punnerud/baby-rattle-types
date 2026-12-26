@@ -1,6 +1,6 @@
 1; % a script file with functions, for MATLAB and Octave
 
-% rattle: (xs: [Money], i: int) -> int
+% baby: (xs: [Money], i: int) -> int
 function r = at(xs, i)
   if i < 1 || i > numel(xs)
     r = -1;
@@ -9,7 +9,7 @@ function r = at(xs, i)
   end
 end
 
-% rattle: (xs: [Money]) -> int
+% baby: (xs: [Money]) -> int
 function most = best(xs)
   most = 0;
   for i = 1:numel(xs)
@@ -19,7 +19,7 @@ function most = best(xs)
   end
 end
 
-% rattle: (xs: [Money]) -> int
+% baby: (xs: [Money]) -> int
 function total = capped(xs)
   total = 0;
   i = 1;
@@ -31,12 +31,12 @@ function total = capped(xs)
   end
 end
 
-% rattle: (xs: [Money]) -> int
+% baby: (xs: [Money]) -> int
 function r = last(xs)
   r = xs(numel(xs)); % want
 end
 
-% rattle: (total: Money, xs: [Money]) -> int
+% baby: (total: Money, xs: [Money]) -> int
 function r = average(total, xs)
   r = floor(total / numel(xs)); % want
 end

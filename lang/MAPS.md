@@ -3,7 +3,7 @@
 A map, dictionary or hash table is written `[text: Money]` or `[int: Money]` in the line. A value is read only where its key is there:
 
 ```python
-# rattle: (prices: [text: Money], name: text) -> Money
+# baby: (prices: [text: Money], name: text) -> Money
 def price(prices, name):
     if name in prices:
         return prices[name]            # shown: the key is there

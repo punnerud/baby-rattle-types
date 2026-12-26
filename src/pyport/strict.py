@@ -659,7 +659,7 @@ class Reader:
         if isinstance(f, ast.Attribute) and not got:
             e, t = self.ex(f.value, env)
             return self.method(n, f.attr, e, t, env, at, alone)
-        raise Refused(n, f"a call of {ast.unparse(f)[:40]}(), which is not in the files that are checked: put it in a function of its own with `# rattle:trust REASON`")
+        raise Refused(n, f"a call of {ast.unparse(f)[:40]}(), which is not in the files that are checked: put it in a function of its own with `# baby:trust REASON`")
 
     def builtin(self, n, fn, env, at):
         xs = n.args

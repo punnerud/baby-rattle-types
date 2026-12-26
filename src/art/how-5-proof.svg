@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="558" viewBox="0 0 800 558" role="img" aria-label="What is proved of the three functions, and what is said of three mistakes in them">
+<rect x="3" y="3" width="794" height="552" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="5"/>
+<rect x="30" y="30" width="740" height="162" rx="12" fill="#ffffff" stroke="#04603f" stroke-width="2"/>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#04603f" text-anchor="start" xml:space="preserve">✓ reduced gives a Price for every Percent</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#04603f" text-anchor="start" xml:space="preserve">✓ fare gives a Price in both branches</text>
+<text x="50" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#04603f" text-anchor="start" xml:space="preserve">✓ most is a Price after every turn</text>
+<text x="50" y="169" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#04603f" text-anchor="start" xml:space="preserve">✓ no index outside, and nothing overflows</text>
+<rect x="30" y="210" width="740" height="94" rx="12" fill="#ffffff" stroke="#8a2c02" stroke-width="2"/>
+<text x="50" y="247" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">reduced(price, 150)</text>
+<text x="50" y="281" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#8a2c02" text-anchor="start" xml:space="preserve">this value breaks its type: Percent</text>
+<rect x="30" y="322" width="740" height="94" rx="12" fill="#ffffff" stroke="#8a2c02" stroke-width="2"/>
+<text x="50" y="359" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">price * (100 + off) / 100</text>
+<text x="50" y="393" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#8a2c02" text-anchor="start" xml:space="preserve">not shown to be a Price</text>
+<rect x="30" y="434" width="740" height="94" rx="12" fill="#ffffff" stroke="#8a2c02" stroke-width="2"/>
+<text x="50" y="471" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">for (int i = 0; i &lt;= n; i++)</text>
+<text x="50" y="505" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="700" fill="#8a2c02" text-anchor="start" xml:space="preserve">the index may be out of range</text>
+</svg>

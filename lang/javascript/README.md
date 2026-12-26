@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```javascript
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 function each(total, seats) {
   return Math.trunc(total / seats);
 }
@@ -33,5 +33,5 @@ line can say: [the front page](../../README.md).
 - Numbers are exact up to 2^53. A result that may be larger is a problem, because the language would round it without a word.
 - `/` gives a decimal number, so a whole number is asked for: `Math.floor(a / b)` or `Math.trunc(a / b)`.
 - `xs[i]` outside the list gives `undefined` and no error. Here it is a problem.
-- Read: `if`, `while`, `for (;;)`, `for (const x of xs)`, `Math.min`, `max`, `abs`, `floor`, `trunc`, and `ceil` of a division by a number. Not read: `for ... in` (its keys are texts), `forEach`, `map`, `filter` and other callbacks: write the loop.
-- A caller without a rattle line can still give `1.5` or a text as an `int`: use `strict` for the files that matter.
+- Read: `if`, `while`, `for (;;)`, `for (const x of xs)`, `Math.min`, `max`, `abs`, `floor`, `trunc`, and `ceil` of a division by a number. Not read: `for ... in` (its keys are texts), `forEach` and other callbacks: write the loop. `map`, `filter` and `reduce` with a start: [how](../FOLDS.md).
+- A caller without a baby line can still give `1.5` or a text as an `int`: use `strict` for the files that matter.

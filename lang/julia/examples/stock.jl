@@ -1,4 +1,4 @@
-# rattle: (xs: [Money], i: int) -> int
+# baby: (xs: [Money], i: int) -> int
 function at(xs::Vector{Int}, i::Int)
     if i < 1 || i > length(xs)
         return -1
@@ -6,7 +6,7 @@ function at(xs::Vector{Int}, i::Int)
     xs[i]
 end
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 function best(xs::Vector{Int})
     most = 0
     for x in xs
@@ -17,7 +17,7 @@ function best(xs::Vector{Int})
     most
 end
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 function capped(xs::Vector{Int})
     sum = 0
     i = 1
@@ -30,12 +30,12 @@ function capped(xs::Vector{Int})
     sum
 end
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 function last(xs::Vector{Int})
     xs[length(xs)] # want
 end
 
-# rattle: (sum: Money, xs: [Money]) -> int
+# baby: (sum: Money, xs: [Money]) -> int
 function mean(sum::Int, xs::Vector{Int})
     sum ÷ length(xs) # want
 end

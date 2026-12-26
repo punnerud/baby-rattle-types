@@ -1,11 +1,11 @@
 final class Stock {
-  // rattle: (xs: [Money], i: int) -> int
+  // baby: (xs: [Money], i: int) -> int
   static int at(int[] xs, int i) {
     if (i < 0 || i >= xs.length) { return -1; }
     return xs[i];
   }
 
-  // rattle: (xs: [Money]) -> int
+  // baby: (xs: [Money]) -> int
   static int best(int[] xs) {
     int most = 0;
     for (int i = 0; i < xs.length; i++) {
@@ -14,7 +14,7 @@ final class Stock {
     return most;
   }
 
-  // rattle: (xs: [Money]) -> int
+  // baby: (xs: [Money]) -> int
   static int capped(int[] xs) {
     int sum = 0;
     int i = 0;
@@ -25,12 +25,12 @@ final class Stock {
     return sum;
   }
 
-  // rattle: (xs: [Money]) -> int
+  // baby: (xs: [Money]) -> int
   static int last(int[] xs) {
     return xs[xs.length - 1]; // want
   }
 
-  // rattle: (sum: Money, xs: [Money]) -> int
+  // baby: (sum: Money, xs: [Money]) -> int
   static int mean(int sum, int[] xs) {
     return sum / xs.length; // want
   }

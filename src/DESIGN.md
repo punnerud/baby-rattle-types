@@ -1567,8 +1567,8 @@ Built for Go first; `shared/refine.py` holds the parts that belong to no languag
 **The rule of cover** (`shared/cover.py`, one for all languages). A function that has a Rattle type, and every function of its package that it calls, is covered as a whole:
 each obligation must be shown with nothing moved to the caller, code that the adapter cannot read is an error, and so is a call
 that leaves what is covered. Go's packages are built one at a time, so a call into another package rests on what that package
-says at the declaration (a Rattle type in the signature, or `//rattle:safe`), and its own build checks that. The list of standard
-library functions that never panic is trusted, as is every `//rattle:trust`.
+says at the declaration (a Rattle type in the signature, or `//baby:safe`), and its own build checks that. The list of standard
+library functions that never panic is trusted, as is every `//baby:trust`.
 
 **A gap in the adapter must not be a gap in the check.** `goport/gosrc/types.go` lists, from go/types alone, every place where Go
 can make a value of such a type. What the lowering has no obligation for is reported and not passed over.

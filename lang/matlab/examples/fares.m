@@ -1,16 +1,16 @@
 1; % a script file with functions, for MATLAB and Octave
 
-% rattle: (base: Money, off: Percent) -> Money
+% baby: (base: Money, off: Percent) -> Money
 function r = fare(base, off)
   r = floor(base * (100 - off) / 100);
 end
 
-% rattle: (total: Money, seats: Seats) -> int
+% baby: (total: Money, seats: Seats) -> int
 function r = each(total, seats)
   r = floor(total / seats);
 end
 
-% rattle: (sold: Count, seats: Seats) -> Percent
+% baby: (sold: Count, seats: Seats) -> Percent
 function r = fill_rate(sold, seats)
   if sold >= seats
     r = 100;
@@ -19,12 +19,12 @@ function r = fill_rate(sold, seats)
   r = min(floor(sold * 100 / seats), 100);
 end
 
-% rattle: (start: Hour, hours: Count) -> Hour
+% baby: (start: Hour, hours: Count) -> Hour
 function r = arrival(start, hours)
   r = mod(start + hours, 24);
 end
 
-% rattle: (base: Money, people: int) -> int
+% baby: (base: Money, people: int) -> int
 function r = share(base, people)
   if people > 500
     r = 0;
@@ -33,7 +33,7 @@ function r = share(base, people)
   end
 end
 
-% rattle: (total: Money, people: int) -> int
+% baby: (total: Money, people: int) -> int
 function r = split(total, people)
   r = floor(total / people); % want
 end

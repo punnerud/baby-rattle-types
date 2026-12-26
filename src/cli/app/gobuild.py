@@ -7,10 +7,10 @@ compiled program changes: this is a check and no translation.
 
 What stops a build (the rule itself is shared/cover.py, the same for every language):
   - a value of such a type that is made and not shown to meet the condition, in any function;
-  - in a function that HAS a Rattle type (in its signature or by name in its body) or is marked //rattle:safe, and in whatever
+  - in a function that HAS a Rattle type (in its signature or by name in its body) or is marked //baby:safe, and in whatever
     it calls: anything that is not shown to end in no panic (index, slice, division, shift, nil, a store into a nil map,
     `panic` itself), anything that the checker does not read, and a call that leaves what is covered;
-  - a //rattle: comment that nobody understands.
+  - a //baby: comment that nobody understands.
 Not covered: running out of memory or stack, a loop without end, a data race, and whether the result is the one that was meant.
 """
 import contextlib
@@ -76,7 +76,7 @@ def cmd_go(a):
     raise SystemExit(subprocess.run([str(go), a.args[0], f"-toolexec={exe}", *a.args[1:]]).returncode)
 
 
-WORDS = cover.Words(trust="//rattle:trust REASON", safe="//rattle:safe", risk={"nil": "the pointer may be nil", "panic": "this panic may be reached"}, column=1)
+WORDS = cover.Words(trust="//baby:trust REASON", safe="//baby:safe", risk={"nil": "the pointer may be nil", "panic": "this panic may be reached"}, column=1)
 
 # Functions of Go's standard library that end in no panic, whatever they are given. This list is trusted: it was made by reading
 # their documentation and source. A function that panics for some argument (strings.Repeat, strconv.FormatInt, bits.Div) is not in it.
@@ -150,7 +150,7 @@ def problems(dump, antt=None):
     for text in dump["stray"]:
         place, _, comment = text.partition(": ")
         file, line, col = place.rsplit(":", 2)
-        out.append((file, int(line), int(col), f"`{comment}` is not understood: //rattle:type CONDITION stands above a type, //rattle:trust REASON above a function"))
+        out.append((file, int(line), int(col), f"`{comment}` is not understood: //baby:type CONDITION stands above a type, //baby:trust REASON above a function"))
     for t in dump["types"]:
         if t and t.get("mustnot"):
             out.append(("", 0, 0, f"the condition of {t['n']} is not understood: {t['mustnot']}"))

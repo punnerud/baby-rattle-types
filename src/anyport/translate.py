@@ -221,7 +221,7 @@ class Out:
             if e[0] == "bin" and e[1] == "/" and self.p.division.get("/") == "float":
                 return self.divide("trunc", False, e[2], e[3], e[-1])
             return self.ex(e)
-        raise Cannot(e[-1], {"list": "a list that is made here", "text": "a text", "format": "a text", "none": "a value that is not there"}.get(tag, f"this: {tag}"))
+        raise Cannot(e[-1], {"list": "a list that is made here", "text": "a text", "format": "a text", "none": "a value that is not there", "fold": "a map, filter, sum or reduce"}.get(tag, f"this: {tag}"))
 
     def length(self, xs, n):
         a = self.ex(xs)
@@ -295,7 +295,7 @@ class Out:
             if got is None and last in self.functions:
                 raise Cannot(n, f"it calls {last}(), which is not translated")
             if got is None:
-                raise Cannot(n, f"{name}() is not a function of this file with a rattle line")
+                raise Cannot(n, f"{name}() is not a function of this file with a baby line")
             out = [self.ex(x) for x in args]
             made = ", ".join(x[0] for x in out)
             return (f"{self.name(got[0], n)}({made})", 9, got[1])
@@ -687,15 +687,16 @@ def length_of(e, known):
 
 # ---------------------------------------------------------------- a file
 
-# A helper has a rattle line of its own, so that it is proved in the written file like everything else, and every caller has to show
+# A helper has a baby line of its own, so that it is proved in the written file like everything else, and every caller has to show
 # that its numbers lie where the helper is safe. It divides only numbers that are not negative, which the prover knows exactly
 WIDE = "-1000000000 <= self <= 1000000000"
 POS = "1 <= self <= 1000000000"
-FLOOR_DIV = f"rattle: (a: {WIDE}, b: {POS}) -> int"
-FLOOR_MOD = f"rattle: (a: {WIDE}, b: {POS}) -> int"
-TRUNC = f"rattle: (a: {WIDE}, b: {WIDE} and self != 0) -> int"
-TWO = "rattle: (a: int, b: int) -> int"
-ONE = "rattle: (a: -2147483647 <= self <= 2147483647) -> int"
+MARK = re.compile(r"\b(?:baby|rattle)\s*:", re.I)              # a line of ours, in the old spelling too
+FLOOR_DIV = f"baby: (a: {WIDE}, b: {POS}) -> int"
+FLOOR_MOD = f"baby: (a: {WIDE}, b: {POS}) -> int"
+TRUNC = f"baby: (a: {WIDE}, b: {WIDE} and self != 0) -> int"
+TWO = "baby: (a: int, b: int) -> int"
+ONE = "baby: (a: -2147483647 <= self <= 2147483647) -> int"
 C_DIV = "static int {0}(int a, int b) {{\n{1}\n}}"
 JS = "function {0}(a{2}, b{2}){3} {{\n{1}\n}}"
 JS_MOD = "    const r = a % b;\n    if (r < 0) {\n        return r + b;\n    }\n    return r;"
@@ -724,10 +725,10 @@ def helper_name(name, by):
 
 
 def helper(to, name, by):
-    """(its rattle line, its code). For a divisor that is a number, that number is written in, and the line says what comes out at most."""
+    """(its baby line, its code). For a divisor that is a number, that number is written in, and the line says what comes out at most."""
     if name in ("at_most", "at_least"):
         most = name == "at_most"
-        line = f"rattle: (a: 0 <= self <= 2147483647) -> 0 <= self <= {by}" if most else f"rattle: (a: int) -> {by} <= self"
+        line = f"baby: (a: 0 <= self <= 2147483647) -> 0 <= self <= {by}" if most else f"baby: (a: int) -> {by} <= self"
         return line, f"static int {helper_name(name, by)}(int a) {{\n    return a {'<' if most else '>'} {by} ? a : {by};\n}}"
     line, code = HELPERS[to][name]
     if by is None:
@@ -738,7 +739,7 @@ def helper(to, name, by):
     low, high = {"floor_div": (-((far + by - 1) // by), far // by), "floor_mod": (0, by - 1), "trunc_div": (-(far // by), far // by), "trunc_mod": (1 - by, by - 1)}[name]
     code = re.sub(r"(,\s*(int )?b( int|: number)?)(?=[,)])", "", code, count=1).replace(f"{name}(", f"{name}_{by}(", 1)
     code = code.replace("abs(b)", str(by)).replace("(a < 0) == (b < 0)", "a >= 0")
-    return f"rattle: (a: {WIDE}) -> {low} <= self <= {high}", re.sub(r"\bb\b", str(by), code)
+    return f"baby: (a: {WIDE}) -> {low} <= self <= {high}", re.sub(r"\bb\b", str(by), code)
 
 
 NAMED = re.compile(r"\s*--\s*name\s*:")                        # the line that names a SQLite query is no comment about it
@@ -758,14 +759,14 @@ def type_name(to, k):
 
 
 def line_of(f, to, result):
-    """The rattle line of a function, written again."""
+    """The baby line of a function, written again."""
     out = []
     for q, t in f.sig.params:
         s = said(t)
         if t[0] == "list" and f.sig.sizes.get(q) is not None:
             s = f"[{said(t[1])}; {f.sig.sizes[q]}]"
         out.append(f"{q}: {s}")
-    return f"rattle: ({', '.join(out)}) -> {said(result)}"
+    return f"baby: ({', '.join(out)}) -> {said(result)}"
 
 
 def said(t):
@@ -834,14 +835,14 @@ def function(f, g, to, functions, style=()):
         start = next((i for i, l in enumerate(rows, 1) if re.search(r"(?i)procedure\s+division", l) and l[6:7] != "*"), 0)
         # the parser gives no words of a comment there: they are the lines with a * in column 7
         comments = {at: f"-- {l[7:].strip()}" for at, l in enumerate(rows, 1) if l[6:7] == "*" and l[7:].strip()}
-        above = [comment_text(c, to) for at, c in comments.items() if at < start and "rattle" not in c]
+        above = [comment_text(c, to) for at, c in comments.items() if at < start and not MARK.search(c)]
         comments = {at: c for at, c in comments.items() if at > start}
     line = top.start_point[0]
     source = f.data.decode("utf-8", "replace").splitlines()
     while line > 0 and source[line - 1].strip().startswith((p.comment, "/*", "*", "@")):
         line -= 1
     for at in range(line + 1, top.start_point[0] + 1):
-        if at in comments and "rattle" not in comments[at] and not NAMED.match(comments[at]):
+        if at in comments and not MARK.search(comments[at]) and not NAMED.match(comments[at]):
             above.append(comment_text(comments[at], to))
     if p.name == "python" and g.body is not None:              # the text at its top says what it does: a comment above it elsewhere
         first = next((c for c in g.body.children if c.type != "comment"), None)
@@ -849,7 +850,7 @@ def function(f, g, to, functions, style=()):
         if first is not None and first.type == "string":
             words = re.sub(r"^[rRuUbB]*(\"\"\"|'''|[\"'])|(\"\"\"|'''|[\"'])$", "", text(first))
             above += [f"{'#' if to == 'python' else '//'} {l.strip()}".rstrip() for l in words.strip().splitlines()]
-    inside = {at: comment_text(c, to) for at, c in comments.items() if g.node.start_point[0] + 1 <= at <= g.node.end_point[0] + 1 and "rattle:" not in c and not NAMED.match(c)}
+    inside = {at: comment_text(c, to) for at, c in comments.items() if g.node.start_point[0] + 1 <= at <= g.node.end_point[0] + 1 and not MARK.search(c) and not NAMED.match(c)}
     if "one_value" in style and to != "go":
         body = one_value(body, lambda n: any(place(n)[0] <= at <= n.end_point[0] + 1 for at in inside))
     if "for_each" in style:
@@ -879,7 +880,7 @@ def write(f, to, proved, types_used, style=()):
     parts, helpers, refused, done = [], {}, [], []
     for g in f.functions:
         if g.sig is None:
-            refused.append((g.line, g.name, "; ".join(map(str, [g.why] if isinstance(g.why, str) else g.why or ())) or "it has no rattle line, so nothing is proved of it"))
+            refused.append((g.line, g.name, "; ".join(map(str, [g.why] if isinstance(g.why, str) else g.why or ())) or "it has no baby line, so nothing is proved of it"))
             continue
         if g.name not in proved:
             refused.append((g.line, g.name, "it is not proved: check the file first"))      # translate() knows why, and says it
@@ -895,7 +896,7 @@ def write(f, to, proved, types_used, style=()):
         done.append(g.name)
     mark = "#" if to == "python" else "//"
     head = [f"{mark} Written by `baby translate` from {f.path.rsplit('/', 1)[-1]}. Check it as any other code: baby"]
-    head += [f"{mark} rattle:type {name} = {cond}" for name, cond in types_used]
+    head += [f"{mark} baby:type {name} = {cond}" for name, cond in types_used]
     extra = []
     for h, by in sorted(helpers, key=repr):
         line, code = helper(to, h, by)
@@ -975,7 +976,7 @@ def network(path, judge):
     made, refused = [], []
     for g in f.functions:
         if g.name not in good:
-            refused.append((g.line, g.name, "it is not proved: check the file first" if g.sig else "it has no rattle line that is read, so nothing is proved of it"))
+            refused.append((g.line, g.name, "it is not proved: check the file first" if g.sig else "it has no baby line that is read, so nothing is proved of it"))
             continue
         if g.sig.records:
             refused.append((g.line, g.name, "a record is not made into a network"))

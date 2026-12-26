@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```julia
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 function each(total::Int, seats::Int)
     total ÷ seats
 end

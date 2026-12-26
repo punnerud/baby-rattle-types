@@ -33,7 +33,7 @@ from shared import tree as T
 
 from .pyadapter import judge_words, plans_of
 
-WORDS = cover.Words(trust="# rattle:trust REASON", safe="# rattle:safe", stop="raise", risk={"panic": "this exception may be raised", "index": "the index may be out of range, or the key missing"})
+WORDS = cover.Words(trust="# baby:trust REASON", safe="# baby:safe", stop="raise", risk={"panic": "this exception may be raised", "index": "the index may be out of range, or the key missing"})
 FUNCS = (ast.FunctionDef, ast.AsyncFunctionDef)
 TYPING = {"typing", "typing_extensions"}
 GENERIC = {"List": "list", "Dict": "dict", "Set": "set", "Tuple": "tuple"}
@@ -122,10 +122,10 @@ class File:
         return False
 
     def comments(self):
-        """`# rattle:` above functions. Any other one is an error: a promise that nobody reads would be a gap."""
+        """`# baby:` above functions. Any other one is an error: a promise that nobody reads would be a gap."""
         self.trust, self.safe, self.weak, above = {}, set(), set(), {}
         for t in tokenize.generate_tokens(io.StringIO(self.text).readline):
-            if t.type == tokenize.COMMENT and re.match(r"#+\s*rattle\s*:(?!\s*\()", t.string, re.I):      # `rattle: (` is anyport's
+            if t.type == tokenize.COMMENT and re.match(r"#+\s*(?:baby|rattle)\s*:(?!\s*\()", t.string, re.I):      # `baby: (` is anyport's
                 above[t.start[0]] = (t.start[1], t.string, t.line.strip().startswith("#"))
         lines = self.text.splitlines()
         first = {}
@@ -136,17 +136,17 @@ class File:
             at = line + 1
             while at <= len(lines) and lines[at - 1].strip().startswith("#"):
                 at += 1
-            n, words = first.get(at), re.sub(r"^#+\s*", "", text)
-            if own_line and n is not None and re.fullmatch(r"rattle:trust\s+\S.*", words):
+            n, words = first.get(at), re.sub(r"^#+\s*(?:rattle:)?", lambda m: "baby:" if "rattle" in m[0] else "", text)
+            if own_line and n is not None and re.fullmatch(r"baby:trust\s+\S.*", words):
                 self.trust[n] = words.split(None, 1)[1].strip()
-            elif own_line and n is not None and words.strip() == "rattle:safe":
+            elif own_line and n is not None and words.strip() == "baby:safe":
                 self.safe.add(n)
-            elif own_line and n is not None and words.strip() == "rattle:weak":
+            elif own_line and n is not None and words.strip() == "baby:weak":
                 self.weak.add(n)
             else:
-                self.bad.append((line, col + 1, f"`{text.strip()}` is not understood: # rattle:trust REASON, # rattle:safe or # rattle:weak stands on a line above a function"))
+                self.bad.append((line, col + 1, f"`{text.strip()}` is not understood: # baby:trust REASON, # baby:safe or # baby:weak stands on a line above a function"))
         for n in self.weak & (self.safe | set(self.trust)):
-            self.bad.append((n.lineno, n.col_offset + 1, f"{n.name} is marked # rattle:weak and something else: only one of them can hold"))
+            self.bad.append((n.lineno, n.col_offset + 1, f"{n.name} is marked # baby:weak and something else: only one of them can hold"))
 
 
 class Program:
@@ -732,7 +732,7 @@ def judge(p, f, out, units, readers, facts, declared_only=False):
         ours, name = p.conditions(f, n), unit_name(f, n)
         inner = [x for s, x in names_type.items() if s is n]
         written = any(p.condition_text(f, x) for x in ast.walk(n))
-        why = "has a Rattle type in its signature" if ours else f"uses the Rattle type {inner[0]}" if inner else "uses a Rattle type" if written else "is marked # rattle:safe" if n in f.safe else "is marked # rattle:weak" if n in f.weak else ""
+        why = "has a Rattle type in its signature" if ours else f"uses the Rattle type {inner[0]}" if inner else "uses a Rattle type" if written else "is marked # baby:safe" if n in f.safe else "is marked # baby:weak" if n in f.weak else ""
         sig, bad = p.signature(f, n) if why or not f.given else (None, None)
         if ours and not f.once(n.name):
             say(n, f"{n.name} has a Rattle type and is bound more than once")
@@ -790,7 +790,7 @@ def judge(p, f, out, units, readers, facts, declared_only=False):
             facts["trusted"].append((f.path, n.lineno, n.name, why))
     for n in f.safe:
         if id(n) not in top:
-            say(n, f"{n.name} is marked # rattle:safe, and only a function at the top level of a module can be covered")
+            say(n, f"{n.name} is marked # baby:safe, and only a function at the top level of a module can be covered")
     ends(p, f, uses, say, top)
 
 

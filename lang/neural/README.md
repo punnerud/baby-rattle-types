@@ -51,7 +51,7 @@ believed; the shared cache server does not take networks.
 
 ## What holds
 
-- The network is exact for every whole number within the ranges of the `rattle:` line, and means nothing outside them.
+- The network is exact for every whole number within the ranges of the `baby:` line, and means nothing outside them.
 - After training, only what `prove()` or `verify()` says again holds. `prove()` bounds the answer; it does not say the answer is right,
   and it gives up on networks with many inputs.
 - `+`, `-`, `*` by a constant, comparisons, `min`, `max`, `abs`, `if`, loops of a known length, calls and division by a constant.

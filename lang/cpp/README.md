@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```cpp
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 int each(int total, int seats) {
   return total / seats;
 }

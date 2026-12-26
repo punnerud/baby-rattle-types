@@ -46,8 +46,8 @@ class Unit:
 @dataclass
 class Words:
     """How a language says it."""
-    trust: str                       # what a person writes: "//rattle:trust REASON"
-    safe: str                        # "//rattle:safe"
+    trust: str                       # what a person writes: "//baby:trust REASON"
+    safe: str                        # "//baby:safe"
     stop: str = "panic"              # what a function that is not covered may end in
     risk: dict = field(default_factory=dict)
     column: int = 0                  # what to add to a site's column (0-based) to get the tree's `at` column

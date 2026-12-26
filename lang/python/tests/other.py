@@ -14,12 +14,12 @@ def typed(n: Small) -> int:
     return 10 // n
 
 
-# rattle:safe
+# baby:safe
 def safe(x: int) -> int:
     return x + 1
 
 
-# rattle:trust x comes from a table without zeros
+# baby:trust x comes from a table without zeros
 def trusted(x: int) -> int:
     return 10 // x
 

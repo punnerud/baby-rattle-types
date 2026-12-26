@@ -1,7 +1,7 @@
 """Rattle types in Go, through the built tool:  python3 -I cli/tests_go.py [PYZ]
 
   build    lang/go: the ready types build; every line marked `want` in tests/holes is an error, and no other line;
-           tests/fine builds; a //rattle: comment that nobody understands stops the build; plain Go builds all of it
+           tests/fine builds; a //baby: comment that nobody understands stops the build; plain Go builds all of it
   random   random functions over types with conditions: those that the check accepts are run on thousands of values, and none
            may give a value that its type forbids. The rejected ones are run too, to see that the test can find such a value
   merge    pairs of branches with a known answer, and the rule against its own definition on random tables
@@ -73,9 +73,9 @@ def build(tmp):
     ok(code != 0 and len(want) > 14 and got == want, f"{len(want)} ways out of a covered function: missed {sorted(want - got)}, false {sorted(got - want)}")
     code, out = run([GO, "build", "-tags", "rattle_holes", "./..."], go)
     ok(code == 0, f"plain Go builds the same code {out[:300]}")
-    for name, text, word in (("typo", "//rattle:typ self > 0\ntype T int\n", "not understood"), ("words", "//rattle:type self is big\ntype T int\n\nvar X T = 1\n", "not understood"),
-                             ("text", "//rattle:type self > 0\ntype T string\n\nvar X T\n", "no integer type"),
-                             ("lone", "//rattle:safe\nfunc F(a, b int) int { return a / b }\n", "is marked //rattle:safe")):      # no type anywhere in the package
+    for name, text, word in (("typo", "//baby:typ self > 0\ntype T int\n", "not understood"), ("words", "//baby:type self is big\ntype T int\n\nvar X T = 1\n", "not understood"),
+                             ("text", "//baby:type self > 0\ntype T string\n\nvar X T\n", "no integer type"),
+                             ("lone", "//baby:safe\nfunc F(a, b int) int { return a / b }\n", "is marked //baby:safe")):      # no type anywhere in the package
         d = tmp / name
         d.mkdir()
         (d / "go.mod").write_text("module example.com/x\n\ngo 1.24\n")
@@ -87,7 +87,7 @@ def build(tmp):
     d = tmp / "path"                                           # a package whose path ends in .go, as github.com/nats-io/nats.go
     (d / "nats.go").mkdir(parents=True)
     (d / "go.mod").write_text("module example.com/x\n\ngo 1.24\n")
-    (d / "nats.go" / "n.go").write_text("package nats\n\n//rattle:safe\nfunc F(a int) int { return a + 1 }\n")
+    (d / "nats.go" / "n.go").write_text("package nats\n\n//baby:safe\nfunc F(a int) int { return a + 1 }\n")
     (d / "x.go").write_text('package x\n\nimport nats "example.com/x/nats.go"\n\nvar X = nats.F(1)\n')
     code, out = tool(d, "go", "build", "./...")
     ok(code == 0, f"a package path that ends in .go is no file {out[:300]}")
@@ -138,7 +138,7 @@ def function(r, i):
     return out + ["}"], t
 
 
-HEAD = f"package main\n\nimport \"{NUM}/num\"\n\n//rattle:type -5 <= self && self <= 7\ntype Small int\n\n"
+HEAD = f"package main\n\nimport \"{NUM}/num\"\n\n//baby:type -5 <= self && self <= 7\ntype Small int\n\n"
 
 
 def run_all(d, funcs):
@@ -219,12 +219,12 @@ def rand(tmp, count=300, seed=20261225):
 
 FILES = {"go.mod": "module example.com/shop\n\ngo 1.24\n", "num/num.go": """package num
 
-//rattle:type self != 0
+//baby:type self != 0
 type NonZero int
 
 const Full = 100
 
-//rattle:type 0 <= self && self <= Full
+//baby:type 0 <= self && self <= Full
 type Percent int
 """, "shop/a.go": """package shop
 

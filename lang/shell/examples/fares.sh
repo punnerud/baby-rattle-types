@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# rattle: (base: Money, off: Percent) -> Money
+# baby: (base: Money, off: Percent) -> Money
 fare() {
   local base=$1 off=$2
   echo $(( base * (100 - off) / 100 ))
 }
 
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 each() {
   local total=$1 seats=$2
   echo $(( total / seats ))
 }
 
-# rattle: (sold: Count, seats: Seats) -> Percent
+# baby: (sold: Count, seats: Seats) -> Percent
 fill() {
   local sold=$1 seats=$2
   if (( sold >= seats )); then
@@ -26,13 +26,13 @@ fill() {
   echo 100
 }
 
-# rattle: (start: Hour, hours: Count) -> Hour
+# baby: (start: Hour, hours: Count) -> Hour
 arrival() {
   local start=$1 hours=$2
   echo $(( (start + hours) % 24 ))
 }
 
-# rattle: (base: Money, people: int) -> int
+# baby: (base: Money, people: int) -> int
 share() {
   local base=$1 people=$2
   if (( people > 500 )); then
@@ -43,7 +43,7 @@ share() {
   echo "$(each "$half" "$people")" # want
 }
 
-# rattle: (total: Money, people: int) -> int
+# baby: (total: Money, people: int) -> int
 split() {
   local total=$1 people=$2
   echo $(( total / people )) # want

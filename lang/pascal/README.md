@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```pascal
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 function Each(total, seats: Integer): Integer;
 begin
   Result := total div seats;
@@ -33,4 +33,4 @@ line can say: [the front page](../../README.md).
 
 - Free Pascal and Delphi. `int` has 32 bits. A result that may not fit is a problem: what happens then depends on a switch of the compiler.
 - `div` and `mod` cut towards 0. `Length(xs)` and `High(xs)` are read.
-- The rattle line stands above the function in the `implementation` part.
+- The baby line stands above the function in the `implementation` part.

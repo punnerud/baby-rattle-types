@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```cobol
-      * rattle: (total: Money, seats: Seats) -> int
+      * baby: (total: Money, seats: Seats) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EACH.
        DATA DIVISION.
@@ -38,7 +38,7 @@ line can say: [the front page](../../README.md).
 
 ## In COBOL
 
-- Fixed format. A program is a function: the last name in `PROCEDURE DIVISION USING` is the result, and the rattle line names the others. `START-AT` is `start_at` there.
+- Fixed format. A program is a function: the last name in `PROCEDURE DIVISION USING` is the result, and the baby line names the others. `START-AT` is `start_at` there.
 - A result has to fit in its `PICTURE`. COBOL drops the first digits, or the sign, without a word.
 - `CALL` hands over an address. An argument with another `PICTURE` than the called program has is a problem, and so is a change of an argument.
 - `VALUE` does not count as setting an item, because `WORKING-STORAGE` keeps what the last call left there.

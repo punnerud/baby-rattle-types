@@ -72,25 +72,25 @@ def marked(folder):
 # ---------------------------------------------------------------- check
 
 SMALL = """package p;
-//rattle:type self != 0
+//baby:type self != 0
 record NonZero(int v) {}
 """
 # name: (the files beside SMALL, the exit status, a text that has to be there)
 CASES = {
     "none": ({"A.java": "package p; class A { int f(int x) { return 1 / x; } }"}, 0, "ok"),
     "used": ({"A.java": "package p; class A { static int f(int x, NonZero n) { return x / n.v(); } }"}, 0, "1 of 1 functions have to be covered"),
-    "typo": ({"A.java": "package p; class A {\n//rattle:sfae\nstatic void f() {} }"}, 1, "is not understood"),
-    "reason": ({"A.java": "package p; class A {\n//rattle:trust\nstatic void f() {} }"}, 1, "needs a reason"),
-    "nowhere": ({"A.java": "package p; class A {\nstatic void f() {\n//rattle:safe\n} }"}, 1, "stands above nothing"),
-    "trailing": ({"A.java": "package p; class A { int x; //rattle:safe\nstatic void f() {} }"}, 1, "on a line of its own"),
+    "typo": ({"A.java": "package p; class A {\n//baby:sfae\nstatic void f() {} }"}, 1, "is not understood"),
+    "reason": ({"A.java": "package p; class A {\n//baby:trust\nstatic void f() {} }"}, 1, "needs a reason"),
+    "nowhere": ({"A.java": "package p; class A {\nstatic void f() {\n//baby:safe\n} }"}, 1, "stands above nothing"),
+    "trailing": ({"A.java": "package p; class A { int x; //baby:safe\nstatic void f() {} }"}, 1, "on a line of its own"),
     "escape": ({"A.java": "package p; class A {\n// \\u000a static int f(NonZero n) { return 1; }\n}"}, 1, "unicode escape"),
     "broken": ({"A.java": "package p; class A { static void f() { g(); } }"}, 1, "nothing was checked"),
     "syntax": ({"A.java": "package p; class A {", }, 1, "nothing was checked"),
     "missing": ({"A.java": "package p; import lib.Lib; class A { static int f(NonZero n) { return Lib.one() / n.v(); } }"}, 1, "RTCHECK_CLASSPATH"),
-    "trusted": ({"A.java": "package p; class A {\n//rattle:trust the caller has checked it\nstatic NonZero f(int x) { return new NonZero(x); } }"}, 0, "trusted, not checked"),
+    "trusted": ({"A.java": "package p; class A {\n//baby:trust the caller has checked it\nstatic NonZero f(int x) { return new NonZero(x); } }"}, 0, "trusted, not checked"),
     "elsewhere": ({"L.java": "package p; class L { static final int TOP = 9; }",
-                   "S.java": "package p;\n//rattle:type 1 <= self && self <= L.TOP\nrecord Seat(int v) {}\nclass S { static Seat s() { return new Seat(9); } }"}, 0, "ok"),
-    "constant": ({"C.java": "package p; class C { static final int TOP = 40;\n//rattle:type 1 <= self && self <= TOP\nrecord Seat(int v) {}\n"
+                   "S.java": "package p;\n//baby:type 1 <= self && self <= L.TOP\nrecord Seat(int v) {}\nclass S { static Seat s() { return new Seat(9); } }"}, 0, "ok"),
+    "constant": ({"C.java": "package p; class C { static final int TOP = 40;\n//baby:type 1 <= self && self <= TOP\nrecord Seat(int v) {}\n"
                             "static Seat s(int x) { return x >= 1 && x <= 40 ? new Seat(x) : null; }\nstatic Seat t(int x) { return x >= 1 && x <= 41 ? new Seat(x) : null; } }"},
                  1, "C.java:5:"),
 }
@@ -283,7 +283,7 @@ def records(d, checked):
     """The four records, each in a file: with the condition for the check, or testing it itself for the run."""
     for name, (cond, test) in RECORDS.items():
         text = "package rnd;\n\n"
-        head = f"//rattle:type {cond}\nrecord {name}(int v) {{\n"
+        head = f"//baby:type {cond}\nrecord {name}(int v) {{\n"
         if not checked:
             head = f"record {name}(int v) {{\n    {name} {{\n        if (!({test})) {{ throw new Broke(\"{name}\"); }}\n    }}\n\n"
         text += head + f"    static {name} of(int v) {{\n        return {test} ? new {name}(v) : null;\n    }}\n}}\n"

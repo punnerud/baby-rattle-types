@@ -2,7 +2,7 @@ package body Stock is
 
    type Prices is array (Positive range <>) of Integer;
 
-   -- rattle: (xs: [Money], i: int) -> int
+   -- baby: (xs: [Money], i: int) -> int
    function At_Place (Xs : Prices; I : Integer) return Integer is
    begin
       if I < 1 or else I > Xs'Length then
@@ -11,7 +11,7 @@ package body Stock is
       return Xs (I);
    end At_Place;
 
-   -- rattle: (xs: [Money]) -> int
+   -- baby: (xs: [Money]) -> int
    function Best (Xs : Prices) return Integer is
       Most : Integer := 0;
    begin
@@ -23,7 +23,7 @@ package body Stock is
       return Most;
    end Best;
 
-   -- rattle: (xs: [Money]) -> int
+   -- baby: (xs: [Money]) -> int
    function Capped (Xs : Prices) return Integer is
       Sum : Integer := 0;
       I   : Integer := 1;
@@ -38,13 +38,13 @@ package body Stock is
       return Sum;
    end Capped;
 
-   -- rattle: (xs: [Money]) -> int
+   -- baby: (xs: [Money]) -> int
    function Last (Xs : Prices) return Integer is
    begin
       return Xs (Xs'Length); -- want
    end Last;
 
-   -- rattle: (sum: Money, xs: [Money]) -> int
+   -- baby: (sum: Money, xs: [Money]) -> int
    function Mean (Sum : Integer; Xs : Prices) return Integer is
    begin
       return Sum / Xs'Length; -- want

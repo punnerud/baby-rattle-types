@@ -19,7 +19,7 @@ There are two ways, and they can stand in the same project.
 **The comment that is the same in all languages** (`baby`, see [the front page](../../README.md)):
 
 ```python
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 def each(total, seats):
     return total // seats
 ```
@@ -73,14 +73,14 @@ that is passed on as a value (`map(share, xs)`, `f = share`, a decorator) is an 
 
 A value of any other type (a class, a library's type, `Any`) may be kept, put in a list, returned, given on and compared with
 `is`, which cannot raise. An attribute, a call, `==`, `if x:` or a text of it can, and is an error. Test it first
-(`isinstance(x, int)`, also with `float`, `str`, `bytes` and `bool`), or read what you need in a function with `# rattle:trust`.
+(`isinstance(x, int)`, also with `float`, `str`, `bytes` and `bool`), or read what you need in a function with `# baby:trust`.
 
 A covered function needs annotations on its parameters and its result. It may use `int`, `bool`, `float`, `str`, `bytes`, `None`,
 `Optional`, `list`, `dict`, `set` and `tuple`; `if`, `while`, `for`, `assert`, comprehensions, f-strings without a format; and
 those built-in functions and methods that cannot raise.
 
 **Where it fits:** functions that compute. Code that is mostly database calls, requests and attributes of framework objects can
-raise at every line. Put the computing in functions of its own and type those, and mark the rest `# rattle:weak` (below).
+raise at every line. Put the computing in functions of its own and type those, and mark the rest `# baby:weak` (below).
 
 **Not covered:** running out of memory or stack; loops without end; numbers too large for Python to turn into a `float` or a text;
 whether the result is the one you meant; plain types that are wrong (mypy's work); a subclass of `int` with rules of its own;
@@ -90,7 +90,7 @@ copy it into your project.
 ## Weak cover, for code that talks to the world
 
 ```python
-# rattle:weak
+# baby:weak
 def view(request, db, n: int):
     row = db.get(request.user.id)     # warning: not followed: db.get(), request.user.id
     if n == 0:
@@ -98,7 +98,7 @@ def view(request, db, n: int):
     return price(100 // n, row.rate)  # the division is shown; row.rate is not shown to be a Rate: an error
 ```
 
-A database call can always fail, so such a function can never be covered in full. `# rattle:weak` above it, or above a method, asks
+A database call can always fail, so such a function can never be covered in full. `# baby:weak` above it, or above a method, asks
 for less and says so: a division, an item or a shift that the checker understands and cannot show, and every value given to a type
 with a condition, is still an **error**. What it cannot follow is a **warning** with its line: calls, attributes, items, loops over
 unknown values, `raise`, names that may not be set. Warnings do not change the exit status. No annotations are needed. Operators and
@@ -110,12 +110,12 @@ Two made-up applications with mistakes put in on purpose show both levels: [exam
 ## The way out
 
 ```python
-# rattle:trust printing does not raise here
+# baby:trust printing does not raise here
 def show(n: NonZero) -> None:
     print(n)
 ```
 
-Nothing in this function is checked. The reason is required, every run lists the trusted functions, and `grep -rn rattle:trust`
+Nothing in this function is checked. The reason is required, every run lists the trusted functions, and `grep -rn baby:trust`
 finds them. **Not read yet** in a covered function: classes and methods, `try`, `with`, lambdas and nested functions, generators,
 decorators, `match`, library calls, `pop`, and a condition inside `list[...]`. A function without Rattle types may use all of them.
 
@@ -135,7 +135,7 @@ Seat = Annotated[int, "1 <= self <= SEATS"]
 ```
 
 A condition that is not understood is an error. Mark a function that has no such type and is to be covered anyway with
-`# rattle:safe` on the line above it.
+`# baby:safe` on the line above it.
 
 ## The other commands
 

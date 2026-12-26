@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```sql
--- rattle: (total: Money, seats: Seats) -> int
+-- baby: (total: Money, seats: Seats) -> int
 create function each(total int, seats int) returns int language sql immutable
 return total / seats;
 ```
@@ -29,7 +29,7 @@ line can say: [the front page](../../README.md).
 
 ## MySQL, MariaDB and SQLite
 
-The tool sees from the text of a file which SQL it is. To say it yourself: `-- rattle:dialect mysql` (or `sqlite`, `postgresql`).
+The tool sees from the text of a file which SQL it is. To say it yourself: `-- baby:dialect mysql` (or `sqlite`, `postgresql`).
 
 | | What is read | Division by 0 | Too large a number |
 |---|---|---|---|
@@ -46,7 +46,7 @@ if you use them. Random functions are run in a real PostgreSQL, and in Python af
 ([`tests_sql.py`](../../src/cli/tests_sql.py)).
 
 ```sql
--- rattle: (total: Money, seats: Seats) -> int
+-- baby: (total: Money, seats: Seats) -> int
 -- name: each_seat
 select :total / :seats;
 ```

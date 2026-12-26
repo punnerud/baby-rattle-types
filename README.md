@@ -6,20 +6,23 @@ A language agnostic Rattle Types system
 <img src="src/art/logo.svg" alt="A baby in a green romper sits and shakes a rattle" width="300">
 </p>
 
-**One type system for 29 languages.** Say in a comment what a number may be. The tool shows that the function never divides by zero, reads
-outside a list or overflows, before the program runs.
+**One type system for 29 languages.** Say in one comment what a function takes and what it gives back. Baby proves that it holds for every input
+of those types, not just the ones you test, and through every function that it calls. What could crash, overflow or give a value outside its
+type is stopped before the program runs. Your code, your compiler and your build stay as they are.
 
 ```python
-# rattle: (total: 0 <= self <= 1000000, seats: 1 <= self <= 500) -> int
-def each(total, seats):
-    return total // seats
+# baby: (price: 0 <= self <= 10000, off: 0 <= self <= 100) -> 0 <= self <= 10000
+def reduced(price, off):
+    return price * (100 - off) // 100
 ```
 
-That is all: one comment in the file you already have. The same line works in Go, Java, C++, TypeScript, SQL and the rest. A name helps when a
+That is over a million combinations of price and discount, all proved at once. Write `100 + off` by mistake, and it is stopped.
+
+One comment in the file you already have is all it takes. The same line works in Go, Java, C++, TypeScript, SQL and the rest. A name helps when a
 type is used more than once, in the file or, for the whole project, in `rattle.types`:
 
 ```
-# rattle:type Seats = 1 <= self <= 500        in a file, for that file
+# baby:type Seats = 1 <= self <= 500        in a file, for that file
 
 type Money = 0 <= self <= 1000000             in rattle.types, for all
 strict src/money/**
@@ -29,47 +32,59 @@ The command is `baby`. The project was called rattle-types before, and that comm
 
 ## How it works
 
-### 1. Your source, with one comment
+### 1. Your source, with a comment above each function
+
+Arithmetic, an `if`, and a reduce over a list.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="src/art/how-1-source-dark.svg">
-  <img src="src/art/how-1-source.svg" alt="The same comment above the same function in Python, Java and C">
+  <img src="src/art/how-1-source.svg" alt="Three functions in Python with arithmetic, an if and a reduce over a list, and one comment above each">
 </picture>
 
-### 2. Each language has its own parser
+### 2. The same in your other languages
 
-It gives the syntax tree (AST) of that language. The parsers are tree-sitter's.
+`map` and `reduce` in Java, a plain loop in C.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-2-ast-dark.svg">
-  <img src="src/art/how-2-ast.svg" alt="The syntax tree of the division in each language">
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-2-same-dark.svg">
+  <img src="src/art/how-2-same.svg" alt="The last of the three in Java, with map and reduce, and in C, with a loop">
 </picture>
 
-### 3. All languages share one small tree
+### 3. Each language has its own parser
+
+It gives the syntax tree (AST) of that language. This is `fare`. The parsers are tree-sitter's.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-3-ast-dark.svg">
+  <img src="src/art/how-3-ast.svg" alt="The syntax tree of the function with the if, in Python and in C">
+</picture>
+
+### 4. All languages share one small tree
 
 The language's own rules are written into it, such as how it divides and how large a number may be. It plays the part that MIR plays in a compiler.
+`map`, `filter` and `reduce` become loops here.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-3-tree-dark.svg">
-  <img src="src/art/how-3-tree.svg" alt="Python, Java and C become the same small tree, with what total and seats may be">
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-4-tree-dark.svg">
+  <img src="src/art/how-4-tree.svg" alt="Python, Java and C become the same small tree, with what each value may be">
 </picture>
 
-### 4. One prover for all of them
+### 5. One prover for all of them
 
-It answers in seconds. With `--full`, Rattle's own proof checker has to agree.
+It answers in seconds, and a mistake is stopped in every language. With `--full`, Rattle's own proof checker has to agree.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-4-proof-dark.svg">
-  <img src="src/art/how-4-proof.svg" alt="Proved: seats is never 0 and the result fits. If seats may be 0, all three are stopped">
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-5-proof-dark.svg">
+  <img src="src/art/how-5-proof.svg" alt="What is proved of the three functions, and what is said of three mistakes in them">
 </picture>
 
-### 5. Your program is built as before
+### 6. Your program is built as before
 
-Baby makes no bytecode, and nothing is added at run time. This is what the language's own tools make of the same source.
+Baby makes no bytecode, and nothing is added at run time. This is what the language's own tools make of the `if`.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-5-runs-dark.svg">
-  <img src="src/art/how-5-runs.svg" alt="The bytecode or machine code that each language's own tools make">
+  <source media="(prefers-color-scheme: dark)" srcset="src/art/how-6-runs-dark.svg">
+  <img src="src/art/how-6-runs.svg" alt="The bytecode or machine code that each language's own tools make of the if">
 </picture>
 
 ## Languages
@@ -115,7 +130,7 @@ as the language's own compiler. What remains is text, decimals and maps in more 
 
 ## What it covers
 
-In a function with a rattle line, and in all that it calls:
+In a function with a baby line, and in all that it calls:
 
 | Covered | Python | Java | C |
 |---|---|---|---|
@@ -147,9 +162,9 @@ baby run -- make test     # checks, and only then builds or tests, in any langua
 
 ## What you get
 
-- **All or nothing.** A function with a rattle line is covered whole, and so is all it calls. Start with one function and go on from there.
-- **A way out that everyone can see:** `rattle:trust REASON`.
-- **A gentle start:** above a rattle line, `rattle:weak` turns code that the tool cannot read into a warning that says the function is not checked.
+- **All or nothing.** A function with a baby line is covered whole, and so is all it calls. Start with one function and go on from there.
+- **A way out that everyone can see:** `baby:trust REASON`.
+- **A gentle start:** above a baby line, `baby:weak` turns code that the tool cannot read into a warning that says the function is not checked.
   What it can read is checked as ever. A fully covered function cannot call a weak one, and strict files do not allow it.
 - **Strict files.** There every function needs a line, and nobody may call it with something unchecked.
 - **Fast again and again.** Answers are kept by a fingerprint of the function. Only what changed is checked, also in GitHub Actions.
@@ -161,7 +176,7 @@ Put this in `AGENTS.md` or `CLAUDE.md`:
 
 ```
 Run `baby` after each change; 0 means proved, 1 means problems, 2 means it could not be answered.
-- Above a function: `rattle: (name: RANGE, flag: bool, xs: [RANGE]) -> RANGE`, where RANGE is `0 <= self <= 100` or a type in rattle.types.
+- Above a function: `baby: (name: RANGE, flag: bool, xs: [RANGE]) -> RANGE`, where RANGE is `0 <= self <= 100` or a type in rattle.types.
 - The names are those of the parameters. `[RANGE; 1]` is a list with at least one item. A line cannot relate two parameters.
 - "not shown: self <= 100. The checker can show 0 <= self <= 109" means that 109 can happen, or that the checker cannot see why not. If the number is wrong for the domain, correct the
   code. If not, narrow a parameter, widen the result, or test the value before it is used. Do not add a test that hides a real mistake.
@@ -170,7 +185,7 @@ Run `baby` after each change; 0 means proved, 1 means problems, 2 means it could
 - Before you start on a function: `baby claim FILE::FUNCTION --as NAME`. Before a merge: `baby merge-check A B`.
 ```
 
-`switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md). Exact decimals in 9, written `0.00 <= self <= 1000.00`: [how](lang/DECIMALS.md).
+`switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). `map`, `filter`, `sum` and `reduce` are read in 7: [how](lang/FOLDS.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md). Exact decimals in 9, written `0.00 <= self <= 1000.00`: [how](lang/DECIMALS.md).
 
 ## Many people or agents at once
 
@@ -217,7 +232,7 @@ The first `--full` fetches AnTT (48 MB, pinned by its SHA-256) and its libraries
 baby translate shop.py --to go --out shop.go
 ```
 
-From any language in the list to Python, JavaScript, TypeScript, Java, C or Go. Names, comments and the `rattle:` line follow. Only a proved
+From any language in the list to Python, JavaScript, TypeScript, Java, C or Go. Names, comments and the `baby:` line follow. Only a proved
 function is written, and it is proved again as code of the new language. What cannot be translated safely is named, with the reason.
 [What is translated, and how](lang/TRANSLATE.md).
 
@@ -234,7 +249,7 @@ function is written, and it is proved again as code of the new language. What ca
 | [`lang/`](lang/README.md) | one folder per language: examples, and what is particular to it |
 | [`src/`](src/README.md) | the code, its tests, and what has been measured |
 
-A line in full: `rattle: (total: int, xs: [Money], off: Percent?) -> Money`. `[ ]` is a list, `?` may be missing, `[Money; n]` has at least `n`
+A line in full: `baby: (total: int, xs: [Money], off: Percent?) -> Money`. `[ ]` is a list, `?` may be missing, `[Money; n]` has at least `n`
 items. A cache that several machines share: `RATTLE_TYPES_CACHE_URL` (off until you set it).
 
 ## Licence

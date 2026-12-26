@@ -36,7 +36,7 @@ def speed(metres: int, minutes: Minutes) -> int:
     return metres * 60 // minutes
 
 
-# rattle:safe
+# baby:safe
 def cheapest(fares: list[int]) -> Optional[int]:
     if len(fares) == 0:
         return None

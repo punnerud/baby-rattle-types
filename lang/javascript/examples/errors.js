@@ -1,5 +1,5 @@
-// rattle: (seats: int) -> 1 <= self <= 500
-// rattle:trust it throws for a number that is no count of seats
+// baby: (seats: int) -> 1 <= self <= 500
+// baby:trust it throws for a number that is no count of seats
 function seatsOf(seats) {
     if (seats < 1 || seats > 500) {
         throw new Error("seats");
@@ -7,7 +7,7 @@ function seatsOf(seats) {
     return seats;
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 function each(total, seats) {
     try {
         let n = seatsOf(seats);
@@ -17,7 +17,7 @@ function each(total, seats) {
     }
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 function late(total, seats) {
     let n = 0;
     try {
@@ -28,7 +28,7 @@ function late(total, seats) {
     return Math.trunc(total / n);
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 function unsure(total, seats) { // want
     let n = 1;
     try {
@@ -40,7 +40,7 @@ function unsure(total, seats) { // want
     return Math.trunc(total / n);
 }
 
-// rattle: (total: 0 <= self <= 1000, seats: int) -> int
+// baby: (total: 0 <= self <= 1000, seats: int) -> int
 function hidden(total, seats) {
     try {
         return Math.trunc(total / seats); // want

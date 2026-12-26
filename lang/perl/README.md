@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```perl
-# rattle: (total: Money, seats: Seats) -> int
+# baby: (total: Money, seats: Seats) -> int
 sub each_seat {
     my ($total, $seats) = @_;
     return int($total / $seats);

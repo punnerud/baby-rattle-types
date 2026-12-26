@@ -31,26 +31,26 @@ final class Far {
     }
 
     // A condition that no number meets, one that is no condition, and records that do not store what they are given
-    //rattle:type self > 0 && self < 1 // want
+    //baby:type self > 0 && self < 1 // want
     record Empty(int v) { }
 
-    //rattle:type self is big // want
+    //baby:type self is big // want
     record Words(int v) { }
 
-    //rattle:type self > 0 // want
+    //baby:type self > 0 // want
     record Clamped(int v) {
         Clamped {
             if (v > 0) v = -v;
         }
     }
 
-    //rattle:type self > 0 // want
+    //baby:type self > 0 // want
     record Accessor(int v) {
         public int v() {
             return -v;
         }
     }
 
-    //rattle:type self > 0 // want
+    //baby:type self > 0 // want
     record Text(String v) { }
 }

@@ -19,7 +19,7 @@ There are two ways, and they can stand in the same project.
 **The comment that is the same in all languages** (`baby`, see [the front page](../../README.md)):
 
 ```go
-// rattle: (total: Money, seats: Seats) -> int
+// baby: (total: Money, seats: Seats) -> int
 func each(total, seats int) int {
 	return total / seats
 }
@@ -31,7 +31,7 @@ func each(total, seats int) int {
 Write the condition above an ordinary Go type:
 
 ```go
-//rattle:type self != 0
+//baby:type self != 0
 type NonZero int
 
 func Share(total int, n NonZero) int {
@@ -68,7 +68,7 @@ its signature or is named in its body. In it, and in whatever it calls:
 - no index or slice out of range, no division by zero, no negative shift, no nil pointer followed, no store into a nil map;
 - no `panic` that can be reached;
 - every call goes to a function that is covered too: in the same package this follows by itself; in another package the function
-  must have a Rattle type in its signature or be marked `//rattle:safe`; for the standard library there is a list of functions
+  must have a Rattle type in its signature or be marked `//baby:safe`; for the standard library there is a list of functions
   that never panic (`STD` in `cli/app/gobuild.py`), which is trusted and not proved;
 - code that the checker cannot read is an error.
 
@@ -84,11 +84,11 @@ decode into an `int` and convert it. Rattle types of packages built with `-trimp
 ## The way out
 
 ```go
-//rattle:trust the column has CHECK (n <> 0)
+//baby:trust the column has CHECK (n <> 0)
 func fromRow(x int) num.NonZero { return num.NonZero(x) }
 ```
 
-Nothing in this function is checked. The reason is required, and `grep -rn rattle:trust` finds them all. Printing needs one today,
+Nothing in this function is checked. The reason is required, and `grep -rn baby:trust` finds them all. Printing needs one today,
 because functions with `...` parameters are not read yet. Also not read yet: closures, generics, channels, interfaces, floating
 point and package-level variables. A function without Rattle types may use all of them freely.
 
@@ -104,12 +104,12 @@ The ready types use nothing that you cannot use yourself. A condition compares `
 ```go
 const Seats = 40
 
-//rattle:type 1 <= self && self <= Seats
+//baby:type 1 <= self && self <= Seats
 type Seat int
 ```
 
 It works on every integer type. A constant from another package must be exported. A condition that is not understood is an error.
-Mark a function that has no such type and is to be covered anyway with `//rattle:safe`.
+Mark a function that has no such type and is to be covered anyway with `//baby:safe`.
 
 ## Two branches
 

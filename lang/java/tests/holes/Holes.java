@@ -553,23 +553,23 @@ public class Holes {
 
     static int early = take(null); // want
 
-    //rattle:safe
+    //baby:safe
     static int markedSafe(int[] xs) {
         return xs[0]; // want
     }
 
-    //rattle:type self != 0 // want
+    //baby:type self != 0 // want
     record Twice(int v, int w) { }
 
-    //rattle:typ self > 0 // want
+    //baby:typ self > 0 // want
     record Typo(int v) { }
 
-    // rattle:safe // want
+    // baby:safe // want
     static void spaced() { }
 
-    /* rattle:safe */ // want
+    /* baby:safe */ // want
     static void blockComment() { }
 
-    //rattle:type self > 0 // want
+    //baby:type self > 0 // want
     static final class NotARecord { }
 }

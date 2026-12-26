@@ -2,7 +2,7 @@ module stock
   implicit none
 contains
 
-  ! rattle: (xs: [Money], i: int) -> int
+  ! baby: (xs: [Money], i: int) -> int
   integer function at(xs, i)
     integer, intent(in) :: xs(:)
     integer, intent(in) :: i
@@ -13,7 +13,7 @@ contains
     end if
   end function
 
-  ! rattle: (xs: [Money]) -> int
+  ! baby: (xs: [Money]) -> int
   integer function best(xs)
     integer, intent(in) :: xs(:)
     integer :: i
@@ -25,7 +25,7 @@ contains
     end do
   end function
 
-  ! rattle: (xs: [Money]) -> int
+  ! baby: (xs: [Money]) -> int
   integer function capped(xs)
     integer, intent(in) :: xs(:)
     integer :: i
@@ -37,13 +37,13 @@ contains
     end do
   end function
 
-  ! rattle: (xs: [Money]) -> int
+  ! baby: (xs: [Money]) -> int
   integer function last(xs)
     integer, intent(in) :: xs(:)
     last = xs(size(xs)) ! want
   end function
 
-  ! rattle: (total: Money, xs: [Money]) -> int
+  ! baby: (total: Money, xs: [Money]) -> int
   integer function mean(total, xs)
     integer, intent(in) :: total, xs(:)
     mean = total / size(xs) ! want

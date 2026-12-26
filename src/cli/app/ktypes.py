@@ -1,6 +1,6 @@
 """Rattle types in Kotlin: see shared/cover.py for the rule and typed.py for the command.
 
-A type with a condition is `//rattle:type CONDITION` above `@JvmInline value class N(val v: Int)` (or Byte, Short, Long).
+A type with a condition is `//baby:type CONDITION` above `@JvmInline value class N(val v: Int)` (or Byte, Short, Long).
 `N(x)` is the only thing in Kotlin that makes one, so that is the obligation, and `n.v` is where the condition is known.
 
 javaport/kmodel.py has the declarations of all the files, javaport/kmust.py lowers one body. Here is what is said of the
@@ -19,7 +19,7 @@ from . import native
 from .gobuild import Text
 from .source import UsageError
 
-WORDS = cover.Words(trust="//rattle:trust REASON", safe="//rattle:safe", stop="throw", column=1,
+WORDS = cover.Words(trust="//baby:trust REASON", safe="//baby:safe", stop="throw", column=1,
                     risk={"division": "the divisor may be 0 (ArithmeticException)", "shift": "a size may be negative, or two bounds in the wrong order",
                           "panic": "an exception may be thrown here (throw, !!, require, check, error)"})
 
@@ -265,7 +265,7 @@ def constant_argument(node):
 
 
 def comments_of(project, out):
-    """Give each //rattle: comment to the declaration below it. [(file, condition, class)] of the types."""
+    """Give each //baby: comment to the declaration below it. [(file, condition, class)] of the types."""
     types = []
     by_place = {}
     for d in project.all:
@@ -273,13 +273,13 @@ def comments_of(project, out):
     for f in project.files:
         for c in f.comments:
             body = c["text"].lstrip("/* \t")
-            if not re.match(r"rattle:(?!\s*\()", body):
+            if not re.match(r"(?:baby|rattle):(?!\s*\()", body):
                 continue
             say = lambda what: out.append((f.path, c["line"], c["col"], what))
-            m = re.fullmatch(r"//rattle:(type|trust|safe)(?:[ \t]+(.*?))?[ \t\r]*", c["text"])
+            m = re.fullmatch(r"//(?:baby|rattle):(type|trust|safe)(?:[ \t]+(.*?))?[ \t\r]*", c["text"])
             d = by_place.get((f.path, *c["decl"])) if c["decl"] else None
             if not m or not c["alone"] or c["apart"]:
-                say(f"`{c['text'][:60]}` is not understood: //rattle:type CONDITION, //rattle:trust REASON or //rattle:safe on a line of its own, directly above the declaration")
+                say(f"`{c['text'][:60]}` is not understood: //baby:type CONDITION, //baby:trust REASON or //baby:safe on a line of its own, directly above the declaration")
                 continue
             word, rest = m[1], (m[2] or "").strip()
             if word == "type":
@@ -288,14 +288,14 @@ def comments_of(project, out):
                 else:
                     say("a condition stands above `@JvmInline value class N(val v: Int)` (or Byte, Short, Long), and nothing else can have one")
             elif d is None or d.kind != "fun":
-                say(f"//rattle:{word} stands above a function of a file, a class or an object")
+                say(f"//baby:{word} stands above a function of a file, a class or an object")
             elif word == "trust":
                 if not rest:
-                    say("//rattle:trust needs a reason")
+                    say("//baby:trust needs a reason")
                 else:
                     d.trust = rest
             elif rest:
-                say("//rattle:safe takes nothing")
+                say("//baby:safe takes nothing")
             else:
                 d.safe = True
     return types
@@ -643,7 +643,7 @@ def checked(files, antt, language):
                 or not clean and any(x["t"] == "REFERENCE_EXPRESSION" and simple(x) in carriers for x in walk(u.node)):
             asks = "uses a value of a Rattle type"
         elif d is not None and d.safe:
-            asks = "is marked //rattle:safe"
+            asks = "is marked //baby:safe"
         if not body and not (d is not None and {"external"} & d.words):
             asks = ""                                        # abstract or of an interface: there is nothing to run
         calls = dict.fromkeys(lw.calls)

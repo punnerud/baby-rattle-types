@@ -1,5 +1,5 @@
 """COBOL, fixed format. A program is a function: `PROCEDURE DIVISION USING A B RESULT` takes A and B, and what it sets RESULT to is its
-result, as its rattle line says. tree-sitter's tree is used to cut the file into programs; the sentences are read here, word by word.
+result, as its baby line says. tree-sitter's tree is used to cut the file into programs; the sentences are read here, word by word.
 
 What the language does without a word of warning is a problem here:
   a number too large for its PICTURE loses its first digits, and one below 0 its sign in a PICTURE without S
@@ -151,7 +151,7 @@ class Program:
 
 
 def header(f):
-    """The rattle line of a program against its USING and its PICTUREs."""
+    """The baby line of a program against its USING and its PICTUREs."""
     p, sig = Program(f.node), f.sig
     names = [q for q, _ in sig.params]
     want = p.using[:-1] if sig.result != ("none",) else p.using
@@ -478,7 +478,7 @@ def body(f, resolve):
 
 
 def callee(s, n):
-    """For CALLs in programs without a rattle line."""
+    """For CALLs in programs without a baby line."""
     if n.type == "call_statement":
         m = re.match(r"(?is)CALL\s+[\"']([^\"']+)[\"'](.*)", text(n))
         return (None, fold(m[1]), [Span(n, n)] * 9) if m else (None, "?", [])

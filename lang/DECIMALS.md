@@ -3,9 +3,9 @@
 Write the condition with decimals, and the value is counted exactly:
 
 ```python
-# rattle:type Price = 0.00 <= self <= 1000.00
+# baby:type Price = 0.00 <= self <= 1000.00
 
-# rattle: (price: Price, count: 0 <= self <= 100) -> 0.00 <= self <= 125000.00
+# baby: (price: Price, count: 0 <= self <= 100) -> 0.00 <= self <= 125000.00
 def with_tax(price, count):
     return round(price * count * Decimal("1.25"), 2)
 ```

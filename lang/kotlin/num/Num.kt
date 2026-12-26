@@ -8,43 +8,43 @@
 package rattle.num
 
 /** Any Int but 0: what a divisor has to be. */
-//rattle:type self != 0
+//baby:type self != 0
 @JvmInline
 value class NonZero(val v: Int)
 
 /** 1 or more: a count that there is at least one of, a page size. */
-//rattle:type self > 0
+//baby:type self > 0
 @JvmInline
 value class Positive(val v: Int)
 
 /** 0 or more: a length, an amount. */
-//rattle:type self >= 0
+//baby:type self >= 0
 @JvmInline
 value class Natural(val v: Int)
 
 /** A whole number from 0 to 100. */
-//rattle:type 0 <= self && self <= 100
+//baby:type 0 <= self && self <= 100
 @JvmInline
 value class Percent(val v: Int)
 
 /** A TCP or UDP port that can be named. */
-//rattle:type 1 <= self && self <= 65535
+//baby:type 1 <= self && self <= 65535
 @JvmInline
 value class Port(val v: Int)
 
-//rattle:type 1 <= self && self <= 12
+//baby:type 1 <= self && self <= 12
 @JvmInline
 value class Month(val v: Int)
 
-//rattle:type 0 <= self && self <= 23
+//baby:type 0 <= self && self <= 23
 @JvmInline
 value class Hour(val v: Int)
 
-//rattle:type 0 <= self && self <= 59
+//baby:type 0 <= self && self <= 59
 @JvmInline
 value class Minute(val v: Int)
 
-//rattle:type 0 <= self && self <= 59
+//baby:type 0 <= self && self <= 59
 @JvmInline
 value class Second(val v: Int)
 

@@ -1,11 +1,11 @@
-# rattle: (xs: [Money], i: int) -> int
+# baby: (xs: [Money], i: int) -> int
 def at(xs, i):
     if i < 0 or i >= len(xs):
         return -1
     return xs[i]
 
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 def best(xs):
     most = 0
     for x in xs:
@@ -14,7 +14,7 @@ def best(xs):
     return most
 
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 def capped(xs):
     total = 0
     for i in range(len(xs)):
@@ -23,11 +23,11 @@ def capped(xs):
     return total
 
 
-# rattle: (xs: [Money]) -> int
+# baby: (xs: [Money]) -> int
 def last(xs):
     return xs[len(xs) - 1]  # want
 
 
-# rattle: (total: Money, xs: [Money]) -> int
+# baby: (total: Money, xs: [Money]) -> int
 def mean(total, xs):
     return total // len(xs)  # want

@@ -6,7 +6,7 @@ wires times whole numbers; `+`, `-` and `*` by a constant change only the sum, a
     max(a, b) = b + relu(a - b)          a > b  is  relu(a - b) - relu(a - b - 1),  which is 0 or 1
     a if c else b = lo + relu(a - lo - M*(1 - c)) + relu(b - lo - M*c)
 
-so the answers are exact for every input within the ranges of the rattle line, and mean nothing outside them. Loops of a known length
+so the answers are exact for every input within the ranges of the baby line, and mean nothing outside them. Loops of a known length
 are unrolled, calls are written out, and both sides of an `if` are computed.
 """
 from .syntax import Refused

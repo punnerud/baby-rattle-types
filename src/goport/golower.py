@@ -84,7 +84,7 @@ class Claims:
 
 
 class Must(tuple):
-    """A lowered integer type with a condition on its values (`//rattle:type`). It equals the type under it: Go's
+    """A lowered integer type with a condition on its values (`//baby:type`). It equals the type under it: Go's
     rules are the same. `name` and `conds` say what every value of it must meet."""
 
 

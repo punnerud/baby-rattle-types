@@ -1,10 +1,10 @@
-// rattle: (xs: [Money], i: int) -> int
+// baby: (xs: [Money], i: int) -> int
 int at(List<int> xs, int i) {
   if (i < 0 || i >= xs.length) { return -1; }
   return xs[i];
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 int best(List<int> xs) {
   int most = 0;
   for (int i = 0; i < xs.length; i++) {
@@ -13,7 +13,7 @@ int best(List<int> xs) {
   return most;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 int capped(List<int> xs) {
   int sum = 0;
   int i = 0;
@@ -24,12 +24,12 @@ int capped(List<int> xs) {
   return sum;
 }
 
-// rattle: (xs: [Money]) -> int
+// baby: (xs: [Money]) -> int
 int last(List<int> xs) {
   return xs[xs.length - 1]; // want
 }
 
-// rattle: (sum: Money, xs: [Money]) -> int
+// baby: (sum: Money, xs: [Money]) -> int
 int mean(int sum, List<int> xs) {
   return sum ~/ xs.length; // want
 }

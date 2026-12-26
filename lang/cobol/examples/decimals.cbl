@@ -1,6 +1,6 @@
-      * rattle:type Price = 0.00 <= self <= 1000.00
+      * baby:type Price = 0.00 <= self <= 1000.00
 
-      * rattle: (price: Price, seats: 0 <= self <= 100) -> 0.00 <= self <= 125000.00
+      * baby: (price: Price, seats: 0 <= self <= 100) -> 0.00 <= self <= 125000.00
        IDENTIFICATION DIVISION.
        PROGRAM-ID. WITH-TAX.
        DATA DIVISION.
@@ -13,7 +13,7 @@
            GOBACK.
        END PROGRAM WITH-TAX.
 
-      * rattle: (price: Price, off: Price) -> Price
+      * baby: (price: Price, off: Price) -> Price
        IDENTIFICATION DIVISION.
        PROGRAM-ID. REDUCED.
        DATA DIVISION.

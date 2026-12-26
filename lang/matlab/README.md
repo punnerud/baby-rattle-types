@@ -3,7 +3,7 @@
 Say in a comment above a function what its numbers may be:
 
 ```matlab
-% rattle: (total: Money, seats: Seats) -> int
+% baby: (total: Money, seats: Seats) -> int
 function r = each(total, seats)
   r = floor(total / seats);
 end

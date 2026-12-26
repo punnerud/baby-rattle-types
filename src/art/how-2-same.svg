@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640" role="img" aria-label="The last of the three in Java, with map and reduce, and in C, with a loop">
+<rect x="3" y="3" width="794" height="634" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="5"/>
+<rect x="30" y="30" width="740" height="230" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="67" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#04603f" text-anchor="start" xml:space="preserve">// baby: (prices: [Price], age: int) -&gt; Price</text>
+<text x="50" y="101" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">static int dearest(int[] prices, int age) {</text>
+<text x="50" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    return Arrays.stream(prices)</text>
+<text x="50" y="169" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">        .map(p -&gt; fare(p, age))</text>
+<text x="50" y="203" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">        .reduce(0, (a, b) -&gt; Math.max(a, b));</text>
+<text x="50" y="237" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">}</text>
+<text x="750" y="237" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">Java</text>
+<rect x="30" y="278" width="740" height="332" rx="12" fill="#ffffff" stroke="#1e2a4a" stroke-width="2"/>
+<text x="50" y="315" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#04603f" text-anchor="start" xml:space="preserve">// baby: (p: [Price; n], n: int, a: int) -&gt; Price</text>
+<text x="50" y="349" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">int dearest(const int *p, int n, int a) {</text>
+<text x="50" y="383" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    int most = 0;</text>
+<text x="50" y="417" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    for (int i = 0; i &lt; n; i++) {</text>
+<text x="50" y="451" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">        int f = fare(p[i], a);</text>
+<text x="50" y="485" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">        if (f &gt; most) { most = f; }</text>
+<text x="50" y="519" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    }</text>
+<text x="50" y="553" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">    return most;</text>
+<text x="50" y="587" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="23" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">}</text>
+<text x="750" y="587" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#1e40af" text-anchor="end" xml:space="preserve">C</text>
+</svg>

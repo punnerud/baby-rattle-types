@@ -1,4 +1,4 @@
-      * rattle: (base: Money, cut_off: Percent) -> Money
+      * baby: (base: Money, cut_off: Percent) -> Money
        IDENTIFICATION DIVISION.
        PROGRAM-ID. FARE.
        DATA DIVISION.
@@ -11,7 +11,7 @@
            GOBACK.
        END PROGRAM FARE.
 
-      * rattle: (total: Money, seats: Seats) -> int
+      * baby: (total: Money, seats: Seats) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. EACH.
        DATA DIVISION.
@@ -24,7 +24,7 @@
            GOBACK.
        END PROGRAM EACH.
 
-      * rattle: (sold: Count, seats: Seats) -> Percent
+      * baby: (sold: Count, seats: Seats) -> Percent
        IDENTIFICATION DIVISION.
        PROGRAM-ID. FILL.
        DATA DIVISION.
@@ -42,7 +42,7 @@
            GOBACK.
        END PROGRAM FILL.
 
-      * rattle: (start_at: Hour, hours: Count) -> Hour
+      * baby: (start_at: Hour, hours: Count) -> Hour
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ARRIVAL.
        DATA DIVISION.
@@ -55,7 +55,7 @@
            GOBACK.
        END PROGRAM ARRIVAL.
 
-      * rattle: (base: Money, people: int) -> int
+      * baby: (base: Money, people: int) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SHARE.
        DATA DIVISION.
@@ -77,7 +77,7 @@
            GOBACK.
        END PROGRAM SHARE.
 
-      * rattle: (total: Money, people: int) -> int
+      * baby: (total: Money, people: int) -> int
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SPLIT.
        DATA DIVISION.

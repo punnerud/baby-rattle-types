@@ -53,26 +53,26 @@ def reported(out, file):
 HEAD = "import rattle.num.*\n\n"
 # (name, the file, a word of the report or None if it must pass)
 SMALL = (
-    ("typo", "//rattle:typ self > 0\n@JvmInline value class A(val v: Int)\n", "is not understood"),
-    ("words", "//rattle:type self is big\n@JvmInline value class A(val v: Int)\n\nfun f() = A(1)\n", "is not understood"),
-    ("other-constant", "val N = 3\n//rattle:type self > N\n@JvmInline value class A(val v: Int)\n", "no integer constant"),
-    ("text", '//rattle:type self > 0\n@JvmInline value class A(val v: String)\n', "one `val` of type Int"),
-    ("two", '//rattle:type self > 0\ndata class A(val v: Int, val w: Int)\n', "value class at the top level"),
-    ("default", '//rattle:type self > 0\n@JvmInline value class A(val v: Int = 0)\n\nfun f() = A()\n', "no default"),
-    ("second", '//rattle:type self > 0\n@JvmInline value class A(val v: Int) { constructor(a: Int, b: Int) : this(a - b) }\n', "no second constructor"),
-    ("invoke", '//rattle:type self > 0\n@JvmInline value class A private constructor(val v: Int) { companion object { operator fun invoke(x: Int) = 1 } }\n', "no `invoke`"),
-    ("no-reason", HEAD + "//rattle:trust\nfun f(x: Int): NonZero = NonZero(x)\n", "needs a reason"),
-    ("blank", HEAD + "//rattle:trust fine\n\nfun f(x: Int): NonZero = NonZero(x)\n", "is not understood"),
-    ("trailing", HEAD + "fun g() = 1 //rattle:safe\nfun f() = 2\n", "is not understood"),
-    ("block", HEAD + "/* rattle:trust fine */\nfun f(x: Int): NonZero = NonZero(x)\n", "is not understood"),
-    ("on-a-val", HEAD + "//rattle:safe\nval a = 1\n", "stands above a function"),
+    ("typo", "//baby:typ self > 0\n@JvmInline value class A(val v: Int)\n", "is not understood"),
+    ("words", "//baby:type self is big\n@JvmInline value class A(val v: Int)\n\nfun f() = A(1)\n", "is not understood"),
+    ("other-constant", "val N = 3\n//baby:type self > N\n@JvmInline value class A(val v: Int)\n", "no integer constant"),
+    ("text", '//baby:type self > 0\n@JvmInline value class A(val v: String)\n', "one `val` of type Int"),
+    ("two", '//baby:type self > 0\ndata class A(val v: Int, val w: Int)\n', "value class at the top level"),
+    ("default", '//baby:type self > 0\n@JvmInline value class A(val v: Int = 0)\n\nfun f() = A()\n', "no default"),
+    ("second", '//baby:type self > 0\n@JvmInline value class A(val v: Int) { constructor(a: Int, b: Int) : this(a - b) }\n', "no second constructor"),
+    ("invoke", '//baby:type self > 0\n@JvmInline value class A private constructor(val v: Int) { companion object { operator fun invoke(x: Int) = 1 } }\n', "no `invoke`"),
+    ("no-reason", HEAD + "//baby:trust\nfun f(x: Int): NonZero = NonZero(x)\n", "needs a reason"),
+    ("blank", HEAD + "//baby:trust fine\n\nfun f(x: Int): NonZero = NonZero(x)\n", "is not understood"),
+    ("trailing", HEAD + "fun g() = 1 //baby:safe\nfun f() = 2\n", "is not understood"),
+    ("block", HEAD + "/* baby:trust fine */\nfun f(x: Int): NonZero = NonZero(x)\n", "is not understood"),
+    ("on-a-val", HEAD + "//baby:safe\nval a = 1\n", "stands above a function"),
     ("broken", "fun f( = 1\n", "not parsed as Kotlin"),
     ("same-name", HEAD + "fun NonZero(x: Int) = x\n", "has the name of a type"),
     ("star", "import rattle.num.*\nimport com.example.*\n\nfun f(n: NonZero, xs: List<Int>) = xs.first() / n.v\n", "value of unknown type"),
     ("shadowed-library", HEAD + "fun require(x: Boolean) {}\nfun f(n: NonZero, x: Int): Int { require(x != 0)\n    return n.v / x }\n", "divisor may be 0"),
     ("infix", HEAD + "infix fun Int.until(o: Int) = 0..o\nfun f(xs: IntArray, n: NonZero): Int { var s = n.v\n    for (i in 0 until xs.size) s += xs[i]\n    return s }\n", "`for` over"),
     ("first-value", "package p\n" + HEAD + "object O { val a = look()\n    val n: NonZero = NonZero(1) }\nfun look() = 1\n", "before it has its value"),
-    ("trusted", HEAD + "//rattle:trust the database has CHECK (n <> 0)\nfun f(x: Int): NonZero = NonZero(x)\n", None),
+    ("trusted", HEAD + "//baby:trust the database has CHECK (n <> 0)\nfun f(x: Int): NonZero = NonZero(x)\n", None),
     ("plain", "fun f(x: Int, xs: List<Int>) = xs[x] / x\n", None),
     ("made-in-print", HEAD + 'fun main() { println("${NonZero(1).v}") }\n', None),
 )
@@ -108,7 +108,7 @@ def files(tmp):
 TYPES = {"Percent": ("r >= 0 && r <= 100", 1), "NonZero": ("r != 0", 1), "Natural": ("r >= 0", 0), "Positive": ("r > 0", 1),
          "Small": ("r >= -5 && r <= 7", 0), "Int": ("true", 0)}
 PARAMS = "p: Percent, q: Percent, n: NonZero, m: Natural, s: Small, x: Int, y: Int, xs: IntArray"
-SMALL_TYPE = "//rattle:type -5 <= self && self <= 7\n@JvmInline value class Small(val v: Int)\n"
+SMALL_TYPE = "//baby:type -5 <= self && self <= 7\n@JvmInline value class Small(val v: Int)\n"
 
 
 def atom(r, names):
@@ -273,7 +273,7 @@ def rand(tmp, count=400, seed=20261225):
         if any(int(j) in rejected for j in re.findall(r"\bf(\d+)\(", body.split("\n", 1)[1])):
             rejected.add(i)
     # the same program with types that test what is made, as it runs
-    checked = re.sub(r"(?s)//rattle:type ([^\n]*)\n@JvmInline\s+value class (\w+)\(val v: Int\)",
+    checked = re.sub(r"(?s)//baby:type ([^\n]*)\n@JvmInline\s+value class (\w+)\(val v: Int\)",
                      lambda m: f"@JvmInline\nvalue class {m[2]}(val v: Int) {{\n    init {{ require({kotlin_of(m[1])}) }}\n}}", NUM.read_text())
     assert checked.count("require(") == 9
     (d / "Num.kt").write_text(checked)

@@ -1,11 +1,11 @@
 """Files of any language of profiles.py -> what is wrong in them, by the rule of cover (shared/cover.py).
 
-A function with a `rattle:` line is covered as a whole: what it does, and what it calls. The words, the same in every language, each on
+A function with a `baby:` line is covered as a whole: what it does, and what it calls. The words, the same in every language, each on
 a comment line of its own above a function:
 
-    rattle: (total: int, off: Percent) -> int     its type
-    rattle:trust REASON                           nothing in it is checked; it still has its type
-    rattle:type Percent = 0 <= self <= 100        a type for this file; `rattle.types` holds those of the whole project
+    baby: (total: int, off: Percent) -> int     its type
+    baby:trust REASON                           nothing in it is checked; it still has its type
+    baby:type Percent = 0 <= self <= 100        a type for this file; `rattle.types` holds those of the whole project
 """
 import os
 import re
@@ -205,11 +205,11 @@ class File:
             if "comment" in c.type and not c.children or c.type in ("comment", "line_comment"):
                 t = text(c)
                 for i, line in enumerate(t.splitlines()):
-                    if m := re.match(r"\W*rattle\s*:\s*(.*?)\s*(?:\*/|-->)?\s*$", line):
+                    if m := re.match(r"(?i)\W*(?:baby|rattle)\s*:\s*(.*?)\s*(?:\*/|-->)?\s*$", line):
                         above[c.start_point[0] + 1 + i] = m[1], c.start_point[1] + 1
         source = [l.decode("utf-8", "replace") for l in self.data.splitlines()]      # the root node may begin below blank lines
         for i, line in enumerate(source, 1) if self.p.name == "cobol" else ():      # the parser does not give the words of a comment
-            if m := re.match(r"(?:.{6}\*|.{6}.*?\*>)\s*rattle\s*:\s*(.*?)\s*$", line):
+            if m := re.match(r"(?i)(?:.{6}\*|.{6}.*?\*>)\s*(?:baby|rattle)\s*:\s*(.*?)\s*$", line):
                 above[i] = m[1], 8
         first = {}
         for f in self.functions:
@@ -228,22 +228,22 @@ class File:
                 line += 1
             f = first.get(line)
             if f is None:
-                self.bad.append((*place_, f"`rattle:{words[:40]}` does not stand above a function"))
+                self.bad.append((*place_, f"`baby:{words[:40]}` does not stand above a function"))
             elif m := re.fullmatch(r"trust\s+(\S.*)", words):
                 f.trust = m[1]
             elif words == "weak":
                 f.weak = True
             elif words.startswith("("):
                 if f.said:
-                    self.bad.append((*place_, f"{f.name} has two rattle lines"))
+                    self.bad.append((*place_, f"{f.name} has two baby lines"))
                 f.said, f.text = at, words
             else:
-                self.bad.append((*place_, f"`rattle:{words[:40]}` is not understood: rattle: (name: type, ...) -> type, rattle:trust REASON, rattle:weak or rattle:type NAME = CONDITION"))
+                self.bad.append((*place_, f"`baby:{words[:40]}` is not understood: baby: (name: type, ...) -> type, baby:trust REASON, baby:weak or baby:type NAME = CONDITION"))
         for f in self.functions:
             if f.said:
                 self.sign(f)
             elif (f.trust or f.weak) and self.p.name not in ("go", "python", "java", "kotlin"):
-                self.bad.append((self.path, f.line, 1, f"{f.name} is marked rattle:{'trust' if f.trust else 'weak'} and has no rattle line, so it promises nothing"))
+                self.bad.append((self.path, f.line, 1, f"{f.name} is marked baby:{'trust' if f.trust else 'weak'} and has no baby line, so it promises nothing"))
 
     def quiet(self, line):
         s = line.strip()
@@ -471,6 +471,8 @@ class File:
         if p.name == "ada":
             head, cut = text(next(c for c in walk(n) if c.type == "result_profile")), b""
         head = head if p.name in ("fortran", "ada") else cut.decode("utf-8", "replace")
+        if p.name != "fortran":                                # a function called `half` has no result of the type half
+            head = re.sub(rf"(?i)\b{re.escape(f.name.split('.')[-1])}\b(?=\s*\()", " ", head)
         w = p.width(re.findall(r"[A-Za-z_]\w*", head))
         if p.name == "fortran" and re.search(r"(?i)integer\s*(\(\s*(kind\s*=\s*)?(?!4\s*\))|\*\s*(?!4\b))", head):
             w = None
@@ -494,7 +496,7 @@ class One:
 
 # ---------------------------------------------------------------- the check
 
-WORDS = lambda p: cover.Words(trust=f"{p.comment} rattle:trust REASON", safe="rattle line", stop="fail", column=1, risk={
+WORDS = lambda p: cover.Words(trust=f"{p.comment} baby:trust REASON", safe="baby line", stop="fail", column=1, risk={
     "overflow": {54: "the number may be too large to be exact"}.get(p.int[1], "the number may leave its range"), "panic": "this error may be reached",
     "index": "the index may be out of range"})
 
@@ -507,7 +509,7 @@ class Checked:
         self.strict, quiet = {}, []                            # quiet: files that say nothing of types, but may call a function that does
         for path, data in files:
             types, strict, _ = project.of(path)
-            if b"rattle" not in data and not strict:           # parsed only if it may call a function that has a line
+            if not re.search(rb"baby|rattle", data, re.I) and not strict:           # parsed only if it may call a function that has a line
                 quiet.append((path, data, types))
                 continue
             f = File(p, path, data, types, [d for _, d in files])
@@ -565,9 +567,9 @@ class Checked:
                 raise Refused(n, f"{name}() is there more than once, so nobody can tell which one is meant")
             (h, g), = here
             if g.sig is None or g.why:
-                raise Refused(n, f"{name}() has no rattle line" if not g.why else f"the rattle line of {name} is not understood")
+                raise Refused(n, f"{name}() has no baby line" if not g.why else f"the baby line of {name} is not understood")
             if g.weak and not self.strict[h.path] and caller is not None and not (caller.weak and not self.strict[f.path]):
-                raise Refused(n, f"{name}() is marked rattle:weak, so only another weak function may call it")
+                raise Refused(n, f"{name}() is marked baby:weak, so only another weak function may call it")
             return self.unit(h, g), g.sig
         return resolve
 
@@ -577,7 +579,7 @@ class Checked:
             for g in f.functions:
                 if g.sig is None or g.why:
                     if self.strict[f.path] and not g.why:
-                        self.out.append((f.path, g.line, 1, f"{g.name} is in a strict file and has no rattle line"))
+                        self.out.append((f.path, g.line, 1, f"{g.name} is in a strict file and has no baby line"))
                     continue
                 u = self.one(f, g)
                 if g.weak and not self.strict[f.path] and not g.trust and (u.tree is None or u.why):
@@ -608,7 +610,7 @@ class Checked:
 
     def one(self, f, g):
         name = self.unit(f, g)
-        u = cover.Unit(name, g.name, f.path, g.line, None, (), "has a rattle line", bool(g.trust))
+        u = cover.Unit(name, g.name, f.path, g.line, None, (), "has a baby line", bool(g.trust))
         if g.trust:
             return u
         why = []
@@ -683,14 +685,14 @@ class Checked:
                     yield c
 
     def outside(self, f, quiet=False):
-        """Calls of functions with a rattle line from code that has none: nobody shows that the arguments fit."""
+        """Calls of functions with a baby line from code that has none: nobody shows that the arguments fit."""
         inside = [(g.node.start_byte, (g.body or g.node).end_byte) for g in f.functions if g.sig and not g.why and not g.trust]
         if self.p.name in DIALECTS:
             for name, line, col, byte in sqlw.calls(f.data, self.p.name):
                 got = self.by.get(name, [])
                 if len(got) == 1 and got[0][1].sig and not any(a <= byte < b for a, b in [*inside, *((g.node.start_byte, g.node.start_byte + len(g.node.text.split(b" ... ")[0])) for g in f.functions)]) \
                         and any(t[0] == "must" for _, t in got[0][1].sig.params) and not any(g.node.start_byte <= byte and g.name == name and g.line == line for g in f.functions):
-                    (self.out if self.strict.get(f.path) else self.warnings).append((f.path, line, col + 1, f"{name} is called by code without a rattle line, so nobody shows that its arguments fit"))
+                    (self.out if self.strict.get(f.path) else self.warnings).append((f.path, line, col + 1, f"{name} is called by code without a baby line, so nobody shows that its arguments fit"))
             return
         for c in walk(f.tree):
             if f.syntax.what(c) != "call" or any(a <= c.start_byte < b for a, b in inside):
@@ -720,4 +722,4 @@ class Checked:
                 else:
                     unknown = True
             if unknown:
-                (self.out if self.strict.get(f.path) else self.warnings).append((f.path, at[0], at[1] + 1, f"{name} is called by code without a rattle line, so nobody shows that its arguments fit"))
+                (self.out if self.strict.get(f.path) else self.warnings).append((f.path, at[0], at[1] + 1, f"{name} is called by code without a baby line, so nobody shows that its arguments fit"))

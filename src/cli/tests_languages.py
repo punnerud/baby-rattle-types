@@ -221,7 +221,7 @@ EDGE = {"c": "int f(int a, int b) { return a %% b; }", "cpp": "int f(int a, int 
 def check_edge(p):
     """The least number by -1: a divisor that is not 0 is not enough where that stops the program."""
     text = EDGE[p.name].replace("%%", "%")
-    line = p.comment + " rattle: (a: int, b: NonZero) -> int\n"
+    line = p.comment + " baby: (a: int, b: NonZero) -> int\n"
     ask = lambda cond: problems_with(f"type NonZero = {cond}\n", {"a" + p.ext[0]: (line + text + "\n").encode()})
     return ["the least number by -1 was accepted"] * (not ask("self != 0")) + ["a positive divisor was refused"] * bool(ask("self >= 1"))
 
@@ -250,8 +250,8 @@ def check_declarations():
 def check_qualified():
     """`Other.fa(a)` is not the fa of this file, and `Q.fa(a)` is."""
     p, out = BY["java"], []
-    source = (b"class Q {\n    // rattle: (a: 1 <= self <= 10) -> 1 <= self <= 10\n    static int fa(int a) { return a; }\n"
-              b"    // rattle: (a: 1 <= self <= 10) -> 1 <= self <= 10\n    static int fb(int a) { int r = WHO.fa(a); return r; }\n}\n")
+    source = (b"class Q {\n    // baby: (a: 1 <= self <= 10) -> 1 <= self <= 10\n    static int fa(int a) { return a; }\n"
+              b"    // baby: (a: 1 <= self <= 10) -> 1 <= self <= 10\n    static int fb(int a) { int r = WHO.fa(a); return r; }\n}\n")
     for who, fine in ((b"Q", True), (b"Other", False)):
         got = problems({"Q.java": source.replace(b"WHO", who)})
         if bool(got) == fine:
@@ -261,26 +261,26 @@ def check_qualified():
 
 def check_methods():
     """A method that reads fields of its object: what could change them, or call it unchecked, is refused."""
-    line = b"    # rattle: (self: {seats: 1 <= self <= 500}) -> int\n"
-    head = b"class Trip:\n    # rattle:trust it talks to the database\n    def reset(self):\n        self.seats = 0\n\n"
+    line = b"    # baby: (self: {seats: 1 <= self <= 500}) -> int\n"
+    head = b"class Trip:\n    # baby:trust it talks to the database\n    def reset(self):\n        self.seats = 0\n\n"
     out = []
     for what, body, fine in (("reads a field", b"    def f(self):\n        return 100 // self.seats\n", True),
                              ("calls what is not checked, then reads", b"    def f(self):\n        self.reset()\n        return 100 // self.seats\n", False),
                              ("sets the field", b"    def f(self):\n        self.seats = 0\n        return 100 // self.seats\n", False),
                              ("reads a field its line lacks", b"    def f(self):\n        return 100 // self.price\n", False),
                              ("sets self anew", b"    def f(self):\n        self = 0\n        return 100 // self.seats\n", False),
-                             ("is called from checked code", b"    def f(self):\n        return 100 // self.seats\n\n    # rattle: () -> int\n    def g(self):\n        return self.f()\n", False)):
+                             ("is called from checked code", b"    def f(self):\n        return 100 // self.seats\n\n    # baby: () -> int\n    def g(self):\n        return self.f()\n", False)):
         got = problems({"trip.py": head + line + body})
         if bool(got) == fine:
             out.append(f"{what}: {got or 'accepted'}")
     got = problems({"trip.py": line.strip() + b"\ndef f():\n    return 100 // self.seats\n"})
     if not got:
         out.append("a function that is no method took a self")
-    other = b"  // rattle:trust it sets a field\n  // rattle: () -> int\n  int r() { seats = 0; return 1; }\n"
+    other = b"  // baby:trust it sets a field\n  // baby: () -> int\n  int r() { seats = 0; return 1; }\n"
     for ext, dot in (("java", b"."), ("cs", b"."), ("cpp", b"->")):          # here a field is also set without saying whose it is
         for what, body, fine in (("reads", b"", True), ("sets seats", b"seats = 0; ", False), ("counts down", b"this" + dot + b"seats--; ", False),
                                  ("loops over it", b"for (seats = 0; seats < 3; seats++) { } ", False), ("calls one that sets it", b"int a = r(); ", False)):
-            got = problems({f"Trip.{ext}": b"class Trip { int seats;\n" + other + b"  // rattle: (this: {seats: 1 <= self <= 500}) -> int\n  int f() { "
+            got = problems({f"Trip.{ext}": b"class Trip { int seats;\n" + other + b"  // baby: (this: {seats: 1 <= self <= 500}) -> int\n  int f() { "
                             + body + b"return 100 / this" + dot + b"seats; }\n};\n"[:None if ext == "cpp" else -2] + (b"" if ext == "cpp" else b"\n")})
             if bool(got) == fine:
                 out.append(f"{ext}, {what}: {got or 'accepted'}")
@@ -289,7 +289,7 @@ def check_methods():
 
 def check_caught():
     """After a try that was cut short, nothing that it sets is known; and what is not read of catching is refused."""
-    head = b"# rattle: (x: int) -> 1 <= self <= 9\n# rattle:trust it reads a file\ndef g(x):\n    raise ValueError\n\n"
+    head = b"# baby: (x: int) -> 1 <= self <= 9\n# baby:trust it reads a file\ndef g(x):\n    raise ValueError\n\n"
     tries = lambda first, inside, handler, after: b"def f(x):\n" + b"".join(b"    " + l + b"\n" for l in (first, b"try:", *(b"    " + i for i in inside), *handler, after))
     out, catch = [], b"except ValueError:"
     for what, code, fine in (("set in both", tries(b"n = 0", (b"n = g(x)",), (catch, b"    n = 1"), b"return 9 // n"), True),
@@ -300,7 +300,7 @@ def check_caught():
                              ("the error takes a name", tries(b"n = 1", (b"g(x)",), (b"except ValueError as n:", b"    return 9 // n"), b"return 9 // n"), False),
                              ("finally", tries(b"n = 1", (b"n = g(x)",), (catch, b"    n = 1", b"finally:", b"    n = 0"), b"return 9 // n"), False),
                              ("else", tries(b"n = 1", (b"g(x)",), (catch, b"    return 0", b"else:", b"    n = 0"), b"return 9 // n"), False)):
-        got = problems({"a.py": head + b"# rattle: (x: int) -> int\n" + code})
+        got = problems({"a.py": head + b"# baby: (x: int) -> int\n" + code})
         if bool(got) == fine:
             out.append(f"{what}: {got or 'accepted'}")
     return out
@@ -314,29 +314,29 @@ def check_found_by_agents():
             want = {i for i, l in enumerate(f.read_text().splitlines(), 1) if re.search(r"\bwant\b\W*$", l)}
             got = {l for _, l, _, _ in problems({f.name: f.read_bytes()})}
             out += [f"{f.name}: wanted {sorted(want)}, got {sorted(got)}"] * (want != got or not want)
-    keys = "// rattle: (xs: [5 <= self <= 9]) -> int\nfunction f(xs) {\n  let r = 5;\n  for (const x WORD xs) {\n    r = x;\n  }\n  return r;\n}\n"
-    plpgsql = "-- rattle: (a: 0 <= self <= 9, b: 1 <= self <= 9) -> int\ncreate function f(a int, b int) returns int LANGUAGE as $$\nBODY\n$$;\n"
+    keys = "// baby: (xs: [5 <= self <= 9]) -> int\nfunction f(xs) {\n  let r = 5;\n  for (const x WORD xs) {\n    r = x;\n  }\n  return r;\n}\n"
+    plpgsql = "-- baby: (a: 0 <= self <= 9, b: 1 <= self <= 9) -> int\ncreate function f(a int, b int) returns int LANGUAGE as $$\nBODY\n$$;\n"
     pg = lambda body, language="language plpgsql": plpgsql.replace("LANGUAGE", language).replace("BODY", body)
     cobol = (LANG / "cobol/examples/fares.cbl").read_text()
     for name, text, fine in (
             ("for-of runs over the items", ("a.js", keys.replace("WORD", "of")), True),
             ("for-in runs over the keys", ("a.js", keys.replace("WORD", "in")), False),
             ("for-in in TypeScript", ("a.ts", keys.replace("WORD", "in").replace("(xs) {", "(xs: number[]): number {")), False),
-            ("Math.ceil", ("a.js", "// rattle: (n: 1 <= self <= 100) -> 1 <= self <= 7\nfunction f(n) {\n  return Math.ceil(n / 15);\n}\n"), True),
-            ("Math.ceil goes higher than that", ("a.js", "// rattle: (n: 1 <= self <= 100) -> 1 <= self <= 6\nfunction f(n) {\n  return Math.ceil(n / 15);\n}\n"), False),
-            ("a quotient of two that vary", ("a.js", "// rattle: (a: 0 <= self <= 50, b: 2 <= self <= 9) -> 0 <= self <= 25\nfunction f(a, b) {\n  return Math.floor(a / b);\n}\n"), True),
-            ("that quotient may be higher", ("a.js", "// rattle: (a: 0 <= self <= 50, b: 2 <= self <= 9) -> 0 <= self <= 24\nfunction f(a, b) {\n  return Math.floor(a / b);\n}\n"), False),
-            ("a count over the items", ("a.go", "package a\n\n// rattle: (xs: [int]) -> 0 <= self\nfunc f(xs []int) int {\n\tn := 0\n\tfor _, x := range xs {\n\t\tif x > 3 {\n\t\t\tn++\n\t\t}\n\t}\n\treturn n\n}\n"), True),
-            ("a branch that no run comes to", ("a.py", "# rattle: (a: int, b: 1 <= self <= 9) -> 0 <= self <= 9\ndef f(a, b):\n    if b < 1:\n        return a\n    return b\n"), True),
-            ("a branch that one run comes to", ("a.py", "# rattle: (a: int, b: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(a, b):\n    if b < 1:\n        return a\n    return b\n"), False),
-            ("a division in such a branch", ("a.py", "# rattle: (a: int, b: 1 <= self <= 9) -> int\ndef f(a, b):\n    if b > 9:\n        return b // a\n    return b\n"), True),
-            ("a division after a loop that may not end so", ("a.py", "# rattle: (a: int, b: 1 <= self <= 9) -> int\ndef f(a, b):\n    while b < 5:\n        b += 1\n    if b > 4:\n        return b // a\n    return b\n"), False),
-            ("a quotient by what a local holds", ("a.go", "package a\n\n// rattle: (a: 0 <= self <= 400, b: 1 <= self <= 9) -> 0 <= self <= 400\nfunc f(a int, b int) int {\n\tc := b * 4\n\treturn a / c\n}\n"), True),
-            ("such a quotient below 0", ("a.go", "package a\n\n// rattle: (a: -1 <= self <= 400, b: 1 <= self <= 9) -> 1 <= self <= 400\nfunc f(a int, b int) int {\n\tc := b * 4\n\treturn a / c\n}\n"), False),
-            ("the text at the top of a function", ("a.py", '# rattle: (a: int) -> int\ndef f(a):\n    """What it does."""\n    return a\n'), True),
-            ("enumerate", ("a.py", "# rattle: (xs: [int; 1]) -> 0 <= self\ndef f(xs):\n    best = 0\n    for i, x in enumerate(xs):\n        if x > xs[best]:\n            best = i\n    return best\n"), True),
-            ("enumerate gives the place first", ("a.py", "# rattle: (xs: [int; 1]) -> 0 <= self\ndef f(xs):\n    best = 0\n    for i, x in enumerate(xs):\n        best = x\n    return best\n"), False),
-            ("enumerate over a list that grows", ("a.py", "# rattle: (xs: [int]) -> int\ndef f(xs):\n    n = 0\n    for i, x in enumerate(xs):\n        xs.append(i)\n    return n\n"), False),
+            ("Math.ceil", ("a.js", "// baby: (n: 1 <= self <= 100) -> 1 <= self <= 7\nfunction f(n) {\n  return Math.ceil(n / 15);\n}\n"), True),
+            ("Math.ceil goes higher than that", ("a.js", "// baby: (n: 1 <= self <= 100) -> 1 <= self <= 6\nfunction f(n) {\n  return Math.ceil(n / 15);\n}\n"), False),
+            ("a quotient of two that vary", ("a.js", "// baby: (a: 0 <= self <= 50, b: 2 <= self <= 9) -> 0 <= self <= 25\nfunction f(a, b) {\n  return Math.floor(a / b);\n}\n"), True),
+            ("that quotient may be higher", ("a.js", "// baby: (a: 0 <= self <= 50, b: 2 <= self <= 9) -> 0 <= self <= 24\nfunction f(a, b) {\n  return Math.floor(a / b);\n}\n"), False),
+            ("a count over the items", ("a.go", "package a\n\n// baby: (xs: [int]) -> 0 <= self\nfunc f(xs []int) int {\n\tn := 0\n\tfor _, x := range xs {\n\t\tif x > 3 {\n\t\t\tn++\n\t\t}\n\t}\n\treturn n\n}\n"), True),
+            ("a branch that no run comes to", ("a.py", "# baby: (a: int, b: 1 <= self <= 9) -> 0 <= self <= 9\ndef f(a, b):\n    if b < 1:\n        return a\n    return b\n"), True),
+            ("a branch that one run comes to", ("a.py", "# baby: (a: int, b: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(a, b):\n    if b < 1:\n        return a\n    return b\n"), False),
+            ("a division in such a branch", ("a.py", "# baby: (a: int, b: 1 <= self <= 9) -> int\ndef f(a, b):\n    if b > 9:\n        return b // a\n    return b\n"), True),
+            ("a division after a loop that may not end so", ("a.py", "# baby: (a: int, b: 1 <= self <= 9) -> int\ndef f(a, b):\n    while b < 5:\n        b += 1\n    if b > 4:\n        return b // a\n    return b\n"), False),
+            ("a quotient by what a local holds", ("a.go", "package a\n\n// baby: (a: 0 <= self <= 400, b: 1 <= self <= 9) -> 0 <= self <= 400\nfunc f(a int, b int) int {\n\tc := b * 4\n\treturn a / c\n}\n"), True),
+            ("such a quotient below 0", ("a.go", "package a\n\n// baby: (a: -1 <= self <= 400, b: 1 <= self <= 9) -> 1 <= self <= 400\nfunc f(a int, b int) int {\n\tc := b * 4\n\treturn a / c\n}\n"), False),
+            ("the text at the top of a function", ("a.py", '# baby: (a: int) -> int\ndef f(a):\n    """What it does."""\n    return a\n'), True),
+            ("enumerate", ("a.py", "# baby: (xs: [int; 1]) -> 0 <= self\ndef f(xs):\n    best = 0\n    for i, x in enumerate(xs):\n        if x > xs[best]:\n            best = i\n    return best\n"), True),
+            ("enumerate gives the place first", ("a.py", "# baby: (xs: [int; 1]) -> 0 <= self\ndef f(xs):\n    best = 0\n    for i, x in enumerate(xs):\n        best = x\n    return best\n"), False),
+            ("enumerate over a list that grows", ("a.py", "# baby: (xs: [int]) -> int\ndef f(xs):\n    n = 0\n    for i, x in enumerate(xs):\n        xs.append(i)\n    return n\n"), False),
             ("PL/pgSQL", ("a.sql", pg("begin return a / b; end;")), True),
             ("PL/pgSQL: the other way round", ("a.sql", pg("begin return b / a; end;")), False),
             ("another language in the dollars", ("a.sql", pg("begin return a / b; end;", "language plpython3u") + pg("begin return a; end;").replace("function f(", "function g(")), False),
@@ -350,7 +350,7 @@ def check_found_by_agents():
         if bool(got) == fine:
             out.append(f"{name}: {got or 'accepted'}")
     # a switch: a branch that is chosen by the value, and what could be taken for something else
-    c = "// rattle: (k: int) -> 0 <= self <= 30\nint f(int k) { int r = 0; %s return r; }\n"
+    c = "// baby: (k: int) -> 0 <= self <= 30\nint f(int k) { int r = 0; %s return r; }\n"
     for body, says in (("switch (k) { case 1: r = 10; break; case 2: case 3: r = 20; break; default: r = 30; }", None),
                        ("switch (k) { case 1: r = 31; break; default: r = 30; }", "breaks its type"),
                        ("switch (k) { case 1: r = 100; case 2: r = 20; break; default: r = 0; }", "runs on into the next one"),
@@ -362,7 +362,7 @@ def check_found_by_agents():
         got = problems({"a.c": (c % body).encode()})
         if (says is None) != (not got) or says and not any(says in x[3] for x in got):
             out.append(f"switch, {body}: {got}")
-    line = "rattle: (k: int) -> 0 <= self <= 30\n"
+    line = "baby: (k: int) -> 0 <= self <= 30\n"
     for file, code, says in (
             ("a.rs", "// " + line + "fn f(k: i32) -> i32 {\n    match k {\n        1 => 5,\n        x => x,\n    }\n}\n", "only numbers, texts"),
             ("a.rs", "// " + line + "fn f(k: i32) -> i32 {\n    match k {\n        1 if k > 3 => 5,\n        _ => 0,\n    }\n}\n", "does not read"),
@@ -382,19 +382,19 @@ def check_found_by_agents():
     for file, code in declarations.KEPT:
         if got := problems({file: code.encode()}):
             out.append(f"declaration, {file}: {got}")
-    for file, says, code in [*declarations.DECIMALS, *declarations.TURNS]:
+    for file, says, code in [*declarations.DECIMALS, *declarations.TURNS, *declarations.LOOPS]:
         got = problems({file: code.encode()})
         if (says is None) != (not got) or says and not any(says in x[3] for x in got):
             out.append(f"{file}: {got}")
     # exact decimals: what rounds by itself, and what is no exact decimal, is refused
-    line = "rattle: (a: 0.00 <= self <= 100.00, b: 0.00 <= self <= 100.00) -> 0.00 <= self <= 200.00"
+    line = "baby: (a: 0.00 <= self <= 100.00, b: 0.00 <= self <= 100.00) -> 0.00 <= self <= 200.00"
     java = "class A {\n  // " + line + "\n  static BigDecimal f(%s a, BigDecimal b) { %s }\n}\n"
     python = lambda body: f"# {line}\ndef f(a, b):\n    {body}\n"
     for file, code, says in (("a.py", python("return a + b"), None), ("a.py", python("return a - b"), "-100.00 <= self"), ("a.py", python("return a * b"), "round it"), ("a.py", python("return a / b"), "rounds a decimal"),
                              ("a.py", python("return a + Decimal(0.1)"), "does not read"), ("a.py", python("return round(a)"), "gives an int"), ("a.py", python("return int(a)"), "does not know"),
                              ("a.py", python("t = Decimal('1')\n    for i in range(3):\n        t = t * Decimal('1.5')\n    return a"), "round it"),
                              ("a.py", python("t = 0\n    if a > b:\n        t = a - b\n    return t"), None), ("a.py", python("return round(a * b, 2)"), "0.00 <= self <= 10000.00"),
-                             ("a.py", "# rattle: (a: decimal(2), b: decimal(2)) -> decimal(2)\ndef f(a, b):\n    return a + b\n", "leave its range"),
+                             ("a.py", "# baby: (a: decimal(2), b: decimal(2)) -> decimal(2)\ndef f(a, b):\n    return a + b\n", "leave its range"),
                              ("A.java", java % ("BigDecimal", "return a.add(b);"), None), ("A.java", java % ("double", "return b;"), "has to be BigDecimal"), ("A.java", java % ("BigDecimal", "if (a.equals(b)) { return a; } return b;"), "does not equal"),
                              ("A.java", java % ("BigDecimal", "if (a == b) { return a; } return b;"), "not equal"), ("A.java", java % ("BigDecimal", "return a.divide(b, 2, RoundingMode.HALF_UP);"), "divisor may be 0"),
                              ("A.java", java % ("BigDecimal", "if (b.compareTo(BigDecimal.ONE) < 0) { return a; } BigDecimal c = a.divide(b, 2, RoundingMode.HALF_UP); return b;"), None),
@@ -412,29 +412,29 @@ def check_found_by_agents():
                              ("m, k, j", "return m.get(k, 200)", "breaks its type"), ("m, k, j", "m[k] = 5\n    return 0", "only read"), ("m, k, j", "q = m\n    return 0", "another name for the same map"),
                              ("m, k, j", "if 3 in m:\n        return m[3]\n    return 0", "the keys are text"), ("m, k, j", "if k in m and j in m:\n        return min(m[k], m[j])\n    return 0", None),
                              ("m, k, j", "if k in m:\n        x = drop(m)\n        return m[k]\n    return 0", "the key may not be there")):
-        got = problems({"a.py": ("# rattle:trust it takes keys away\n# rattle: (m: [text: 0 <= self <= 100]) -> int\ndef drop(m):\n    m.clear()\n    return 0\n\n\n"
-                                 f"# rattle: (m: [text: 0 <= self <= 100], k: text, j: text) -> 0 <= self <= 100\ndef f({args}):\n    {body}\n").encode()})
+        got = problems({"a.py": ("# baby:trust it takes keys away\n# baby: (m: [text: 0 <= self <= 100]) -> int\ndef drop(m):\n    m.clear()\n    return 0\n\n\n"
+                                 f"# baby: (m: [text: 0 <= self <= 100], k: text, j: text) -> 0 <= self <= 100\ndef f({args}):\n    {body}\n").encode()})
         if (says is None) != (not got) or says and not any(says in x[3] for x in got):
             out.append(f"map, {body}: {got}")
-    line = "// rattle: (m: [text: int], k: text, j: text) -> int\n"
+    line = "// baby: (m: [text: int], k: text, j: text) -> int\n"
     for file, code, says in (("a.cpp", line + "int f(std::map<std::string, int>& m, const std::string& k, const std::string& j) { return m[k]; }\n", "of a map only"),
                              ("a.kt", line + "fun f(m: Map<String, Int>, k: String, j: String): Int { return m[k] }\n", "may be missing"),
                              ("a.js", line + "function f(m, k, j) { return m[k]; }\n", "of a map only"), ("a.js", line + "function f(m, k, j) { return m.get(k) ?? 7 + 1; }\n", "put parentheses"),
                              ("A.java", "class A {\n" + line + "static int f(Map<String, String> m, String k, String j) { return 0; }\n}\n", "no whole number"),
                              ("A.java", "class A {\n" + line + "static int f(Map<String, Integer> m, String k, String j) { if (m.containsKey(k) && m.containsKey(j) && m.get(k) == m.get(j)) { return 1; } return 0; }\n}\n", "two objects"),
-                             ("A.java", "class A {\n// rattle: (a: int) -> int\nstatic int f(int a) { Integer x = a; Integer y = a; return x == y ? 1 : 0; }\n}\n", "compares such objects"),
+                             ("A.java", "class A {\n// baby: (a: int) -> int\nstatic int f(int a) { Integer x = a; Integer y = a; return x == y ? 1 : 0; }\n}\n", "compares such objects"),
                              ("a.c", line + "int f(int m, int k, int j) { return 0; }\n", "maps are not read in C")):
         got = problems({file: code.encode()})
         if not any(says in x[3] for x in got):
             out.append(f"map, {file}, {says}: {got}")
     # numbers that are written out are counted in the language's int, also where the result goes into a wider one
-    wide = {"A.java": "class A {\n  // rattle: (a: int) -> 0 <= self\n  static long f(int a) { return %s; }\n}\n",
-            "a.c": "// rattle: (a: int) -> 0 <= self\nlong long f(int a) { return %s; }\n", "a.cpp": "// rattle: (a: int) -> 0 <= self\nlong long f(int a) { return %s; }\n",
-            "a.cs": "class A {\n  // rattle: (a: int) -> 0 <= self\n  static long F(int a) { return %s; }\n}\n",
-            "a.kt": "// rattle: (a: int) -> 0 <= self\nfun f(a: Int): Long { return %s }\n",
-            "a.scala": "object A {\n  // rattle: (a: int) -> 0 <= self\n  def f(a: Int): Long = %s\n}\n",
-            "a.sql": "-- rattle: (a: int) -> 0 <= self\ncreate function f(a int) returns bigint language plpgsql as $$\nbegin\n  return %s;\nend; $$;\n",
-            "a.rs": "// rattle: (a: int) -> 0 <= self\nfn f(a: i32) -> i64 { %s }\n", "a.go": "package a\n\n// rattle: (a: int) -> 0 <= self\nfunc f(a int32) int64 { return %s }\n"}
+    wide = {"A.java": "class A {\n  // baby: (a: int) -> 0 <= self\n  static long f(int a) { return %s; }\n}\n",
+            "a.c": "// baby: (a: int) -> 0 <= self\nlong long f(int a) { return %s; }\n", "a.cpp": "// baby: (a: int) -> 0 <= self\nlong long f(int a) { return %s; }\n",
+            "a.cs": "class A {\n  // baby: (a: int) -> 0 <= self\n  static long F(int a) { return %s; }\n}\n",
+            "a.kt": "// baby: (a: int) -> 0 <= self\nfun f(a: Int): Long { return %s }\n",
+            "a.scala": "object A {\n  // baby: (a: int) -> 0 <= self\n  def f(a: Int): Long = %s\n}\n",
+            "a.sql": "-- baby: (a: int) -> 0 <= self\ncreate function f(a int) returns bigint language plpgsql as $$\nbegin\n  return %s;\nend; $$;\n",
+            "a.rs": "// baby: (a: int) -> 0 <= self\nfn f(a: i32) -> i64 { %s }\n", "a.go": "package a\n\n// baby: (a: int) -> 0 <= self\nfunc f(a int32) int64 { return %s }\n"}
     for file, code in wide.items():
         exact = file in ("a.rs", "a.go")
         cases = [("1000000 * 1000000", exact), ("- (1000000) * -1000000", exact), ("1000 * 1000", True), ("3000000000", True)]
@@ -447,7 +447,7 @@ def check_found_by_agents():
             if good is not None and good != (not got):
                 out.append(f"{file}, {body}: {got}")
     for name, body, says in (("both ends", "a // 4 + 7", "can show 0 <= self <= 19"), ("one end", "max(a, b)", "can show 0 <= self."), ("no end", "a * b", "finds no end of it")):
-        got = problems({"a.py": f"# rattle: (a: 0 <= self <= 50, b: int) -> 0 <= self <= 10\ndef f(a, b):\n    return {body}\n".encode()})
+        got = problems({"a.py": f"# baby: (a: 0 <= self <= 50, b: int) -> 0 <= self <= 10\ndef f(a, b):\n    return {body}\n".encode()})
         if len(got) != 1 or says not in got[0][3]:
             out.append(f"what can be shown, {name}: {got}")
     first = next(l for l in cobol.splitlines() if re.search(r"(?i)procedure division", l))

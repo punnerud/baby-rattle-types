@@ -4,7 +4,7 @@
   PL/pgSQL create function f(a int, b int) returns int language plpgsql as $$ declare ... begin ... end; $$;
   SQLite   has no functions in SQL: a query with named parameters, `-- name: f` above `select :a / :b;`
 
-What is not known is Refused. `find` gives the functions of a file, `header` holds a rattle line against one, `body` reads it.
+What is not known is Refused. `find` gives the functions of a file, `header` holds a baby line against one, `body` reads it.
 """
 import re
 
@@ -223,7 +223,7 @@ def sqlite_units(data):
 
 
 def root(data, dialect=None):
-    """The words and comments of a file as the leaves of a tree: what a merge compares, and where the rattle lines are found."""
+    """The words and comments of a file as the leaves of a tree: what a merge compares, and where the baby lines are found."""
     out = Tok("root", b"", 0, len(data), (0, 0), (data.count(b"\n"), 0), "program")
     out.children = words(data, True, dialect)
     return out
@@ -257,7 +257,7 @@ def yes_or_no(ws):
 
 
 def header(dialect, f, sig, whole):
-    """The rattle line against the parameters; the widths of MySQL's declarations become the widths of the line."""
+    """The baby line against the parameters; the widths of MySQL's declarations become the widths of the line."""
     u, names = f.unit, [q for q, _ in sig.params]
     if u.why:
         raise Refused(u.node, u.why)
@@ -665,7 +665,7 @@ def truth(e):
 
 
 def calls(data, dialect=None):
-    """(name, line, column) of everything that is written `name(`: for the calls from code that has no rattle line."""
+    """(name, line, column) of everything that is written `name(`: for the calls from code that has no baby line."""
     w = words(data, dialect=dialect)
     return [(low(a), a.start_point[0] + 1, a.start_point[1], a.start_byte) for a, b in zip(w, w[1:]) if a.kind in ("word", "quoted") and text(b) == "("]
 
@@ -673,7 +673,7 @@ def calls(data, dialect=None):
 def dialect(data):
     """Which SQL a file is, by what it says."""
     s = data.decode("utf-8", "replace")
-    if m := re.search(r"(?im)^\s*(?:--|#)\s*rattle\s*:\s*dialect\s+(mysql|mariadb|sqlite|postgresql|postgres)\s*$", s):
+    if m := re.search(r"(?im)^\s*(?:--|#)\s*(?:baby|rattle)\s*:\s*dialect\s+(mysql|mariadb|sqlite|postgresql|postgres)\s*$", s):
         return {"mysql": "mysql", "mariadb": "mysql", "sqlite": "sqlite"}.get(m[1].lower()) or ("plpgsql" if re.search(r"(?i)\blanguage\s+plpgsql\b", s) else "sql")
     bare = re.sub(r"--[^\n]*|\#[^\n]*|/\*.*?\*/|'(?:[^']|'')*'", " ", s, flags=re.S).lower()
     if re.search(r"\blanguage\s+plpgsql\b", bare):

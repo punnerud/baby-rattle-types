@@ -89,7 +89,7 @@ func walk(p *Node, n num.NonZero) int {
 	return t
 }
 
-//rattle:trust printing does not end in a panic here
+//baby:trust printing does not end in a panic here
 func show(n num.NonZero)  { fmt.Println(int(n)) }
 func shows(n num.NonZero) { show(n) }
 
