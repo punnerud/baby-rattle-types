@@ -1,3 +1,4 @@
+class Seat { int price = 0; int count = 1; }
 // rattle: (seat: {price: 0 <= self <= 1000, count: 1 <= self <= 10}) -> int
 int fa(Seat seat) {
   return (seat.price) ~/ (seat.count);

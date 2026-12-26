@@ -1,0 +1,288 @@
+"""What a function declares: its own variables, with the types and the scopes that the language gives them.
+
+The reader (syntax.py) sees a declaration as a value that is set. That is not all it says: `double x = 5` halves to 2.5, `unsigned x` is
+never below 0, an `int x` inside a block is another x than the one outside, and an x that is not declared here belongs to everybody. All of
+it is read here, once for every language. What is not known to be harmless is refused.
+"""
+import re
+
+from .syntax import Refused, short, text, walk
+
+FIRST = {"c", "cpp", "objc", "java", "csharp", "dart"}         # double x: the type stands before the name
+NODES = {
+    "c": ("declaration", "for_range_loop"), "java": ("local_variable_declaration", "enhanced_for_statement", "resource"), "csharp": ("variable_declaration", "foreach_statement"),
+    "dart": ("initialized_variable_definition", "for_loop_parts"), "go": ("var_spec", "const_spec", "short_var_declaration", "range_clause"), "kotlin": ("variable_declaration",),
+    "swift": ("property_declaration", "for_statement"), "rust": ("let_declaration", "for_expression", "const_item", "static_item"),
+    "scala": ("val_definition", "var_definition", "val_declaration", "var_declaration", "enumerator"), "zig": ("VarDecl", "PtrIndexPayload", "PtrListPayload", "PtrPayload", "Payload"), "pascal": ("declVar", "declConst"),
+    "ada": ("object_declaration", "loop_parameter_specification", "iterator_specification"), "fortran": ("variable_declaration",), "javascript": ("variable_declarator", "for_in_statement"),
+    "lua": ("variable_declaration", "local_variable_declaration", "for_numeric_clause", "for_generic_clause"), "perl": ("variable_declaration", "for_statement_2", "foreach_statement"),
+}
+NODES |= {"cpp": NODES["c"], "objc": NODES["c"], "typescript": NODES["javascript"]}
+SCOPE = re.compile(r"(?i)block|body|compound|\bdo\b|^(for|while|if|else|case|switch|match|when|loop|foreach|enhanced_for|repeat|do)_|_(clause|entry|arm|case)$|statements$|function|method|program|subprogram|defproc|^source")
+HARMLESS = {"const", "final", "static", "late", "readonly", "volatile", "register", "mut", "constant", "var", "val", "let", "auto", "lazy", "constexpr", "ref", "in", "scoped", "comptime", "lateinit", "aliased", "local", "my", "implicit"}
+BOXES = {"list", "arraylist", "vec", "vector", "array", "arrays", "std", "seq", "slice", "mutablelist", "ilist", "ireadonlylist", "readonlylist", "of", "arraybuffer", "arrayslice", "java", "util", "system", "collections", "generic", "ienumerable", "span", "indexedseq"}
+FLOATS = {"double", "float", "real", "decimal", "float64", "float32", "float16", "f64", "f32", "f16", "half", "cgfloat", "bigdecimal", "currency", "extended", "single", "numeric", "complex", "long_float", "num", "number"}
+
+
+class Var:
+    def __init__(self, name, type_, node, valued):
+        self.name, self.type, self.node, self.valued = name, type_, node, valued
+        while (node := node.parent) is not None and not SCOPE.search(node.type):
+            pass
+        self.scope = (node.start_byte, node.end_byte) if node is not None else (0, 1 << 60)
+
+    def inside(self, other):
+        a, b = self.scope, other.scope
+        return a != b and b[0] <= a[0] and a[1] <= b[1]
+
+
+def cut(n, a, b):
+    """The text of a node between two bytes, without comments."""
+    s = n.text[max(0, a - n.start_byte):max(0, b - n.start_byte)].decode("utf-8", "replace")
+    return re.sub(r"/\*.*?\*/|//[^\n]*", " ", s, flags=re.S)
+
+
+def words_of(s):
+    return re.findall(r"[A-Za-z_]\w*", s)
+
+
+def variables(p, root):
+    """[Var] of all that is declared under a node."""
+    out = []
+    for n in walk(root):
+        if n.type in NODES.get(p.name, ()) and n.children:
+            out += [Var(p.fold(name.lstrip("$@%")), t, n, v) for name, t, v in read(p, n)]
+    return out
+
+
+def names_in(n):
+    return [c for c in walk(n) if not c.children and re.search(r"(?i)identifier|scalar|varname|^name$", c.type) and re.fullmatch(r"[$@%]?[A-Za-z_]\w*", text(c))]
+
+
+def read(p, n):
+    """[(name, the text of its type or None, has it a value)]"""
+    if p.name in ("c", "cpp", "objc", "java", "csharp"):
+        t = n.child_by_field_name("type")
+        if t is None:
+            return
+        base = cut(n, n.start_byte, t.end_byte).split("(")[-1]
+        ds = [c for c in n.children if c.start_byte >= t.end_byte and c.is_named and "comment" not in c.type]
+        if n.type in ("for_range_loop", "enhanced_for_statement", "foreach_statement"):
+            ds = ds[:1]
+        for d in ds:
+            inner, more, valued = d, "", n.type not in ("declaration", "local_variable_declaration", "variable_declaration")
+            if d.type in ("init_declarator", "variable_declarator"):
+                valued = any(text(c) == "=" or c.type in ("equals_value_clause", "argument_list", "initializer_list") for c in d.children)
+                inner = d.child_by_field_name("declarator") or d.child_by_field_name("name") or d.children[0]
+                more = "[]" if d.child_by_field_name("dimensions") is not None else ""
+            if inner.type != "identifier" and "&" not in text(inner):
+                more += "*"
+            for name in names_in(inner)[:1]:
+                yield text(name), base + more, valued
+        return
+    if p.name == "dart":
+        name = n.child_by_field_name("name")
+        if name is None:
+            return
+        base = cut(n, n.start_byte, name.start_byte).lstrip("(")
+        yield text(name), base, n.type == "for_loop_parts" or any(text(c) == "=" for c in n.children)
+        for c in n.children:
+            if c.type == "initialized_identifier":
+                yield text(names_in(c)[0]), base, any(text(x) == "=" for x in c.children)
+        return
+    if p.name == "swift":
+        names, k = [], n.children
+        for i, c in enumerate(k):
+            if c.type == "pattern":
+                t = k[i + 1] if i + 1 < len(k) and k[i + 1].type == "type_annotation" else None
+                names.append((c, text(t).lstrip(": ") if t is not None else None, n.type == "for_statement" or any(text(x) == "=" for x in k[i + 1:i + 3])))
+        for c, t, v in names:
+            for x in names_in(c):
+                yield text(x), t, v
+        return
+    if p.name == "go" and n.type in ("var_spec", "const_spec"):
+        t = n.child_by_field_name("type")
+        for c in n.children:
+            if c.type == "identifier" and (t is None or c.end_byte <= t.start_byte):
+                yield text(c), text(t) if t is not None else None, any(text(x) == "=" for x in n.children)
+            elif c.type == "=":
+                return
+        return
+    if p.name == "fortran":
+        head, _, _ = text(n).partition("::")
+        t = n.child_by_field_name("type")
+        for c in n.children:
+            if "::" in text(n) and c.start_byte < n.start_byte + len(head.encode()) or t is not None and c.start_byte < t.end_byte:
+                continue
+            for x in names_in(c)[:1]:
+                yield text(x), text(t) if t is not None else head, c.type == "init_declarator"
+        return
+    if p.name == "lua":
+        for c in walk(n):
+            if c.type in ("variable_list", "attribute_list") or c is n and "for" in n.type:
+                for x in c.children if c is not n else n.children[:1]:
+                    if re.fullmatch(r"[A-Za-z_]\w*", text(x)):
+                        yield text(x), None, True
+                if c is not n:
+                    return
+        return
+    # x: T = value, and all that has names alone
+    stop = next((c.start_byte for c in n.children if text(c) in ("=", ":=", "<-", "in", "of", "range", "=>") or c.type in ("block",)), n.end_byte)
+    if p.name == "zig" and "Payload" in n.type:
+        stop = n.end_byte
+    colon = next((c for c in n.children if text(c) == ":" and c.start_byte < stop), None)
+    note = n.child_by_field_name("type")
+    t = cut(n, colon.end_byte, stop) if colon is not None else text(note).lstrip(": ") if note is not None and note.type == "type_annotation" else None
+    edge = colon.start_byte if colon is not None else note.start_byte if t is not None else stop
+    if n.type in ("for_in_statement", "for_expression", "for_statement_2", "foreach_statement"):       # only what stands before `in`
+        first = n.child_by_field_name("left") or n.child_by_field_name("pattern") or n.child_by_field_name("variable")
+        found = names_in(first) if first is not None else [x for x in names_in(n) if x.end_byte <= stop][:1]
+    else:
+        found = [x for c in n.children if c.start_byte < edge for x in names_in(c)]
+    for x in found:
+        if text(x) not in HARMLESS and x.start_byte < edge:
+            yield text(x), t.strip(" ;") if t else None, any(text(c) in ("=", ":=", "in", "of", "range", "<-") for c in n.children) or p.name in ("lua", "perl")
+
+
+def kind(p, t):
+    """What the text of a type says: None (nothing: it follows the value), a number type of lower.py, ("of", number type) for a list of them,
+    or ("odd", the text) for all else."""
+    if t is None or not p.native:
+        return None
+    said = " ".join(t.split())
+    if p.name == "fortran":
+        if m := re.fullmatch(r"(?i)integer\s*(?:\(\s*(?:kind\s*=\s*)?(\d+)\s*\)|\*\s*(\d+))?", said):
+            size = int(m[1] or m[2] or 4)
+            return ("int", 8 * size, True) if size in (4, 8) else ("odd", said)
+        return "odd", said
+    ws = [p.fold(w) for w in words_of(said.replace("?", " ")) if w not in HARMLESS]
+    if not ws:
+        return None
+    boxed = bool(re.search(r"[\[<*(]", said)) or any(w.endswith(("Array", "Slice")) and w in p.native for w in ws)
+    inner = [w for w in ws if w.lower() not in BOXES] if boxed else ws
+    if inner and all(w in p.native or w in ("signed", "unsigned", "int") for w in inner):
+        k = p.width(inner)
+        if k is not None:
+            return ("of", k) if boxed else k
+    return "odd", said
+
+
+def check(p, parts, params):
+    """{name: kind}, and the reasons why the declarations of a function cannot be trusted."""
+    vs, bad, kinds = [v for n in parts for v in variables(p, n)], [], {}
+    by = {}
+    for v in vs:
+        if v.name != "_":
+            by.setdefault(v.name, []).append(v)
+    for v in vs:
+        s = re.split(r"[=\n]", text(v.node))[0]
+        if re.search(r"\b(static|thread_local|_Thread_local|extern|our|state)\b", s) and not re.search(r"\bconst(expr)?\b", s) or p.name == "fortran" and (
+                re.search(r"(?i)\bsave\b", s) or v.valued and not re.search(r"(?i)\bparameter\b", s)):
+            bad.append(Refused(v.node, f"{v.name} keeps its value from one call to the next"))
+    for x, some in by.items():
+        if x in params and p.name not in ("fortran", "perl"):
+            bad.append(Refused(some[0].node, f"{x} is declared again, and is another variable than the parameter {x}: give it a name of its own"))
+            continue
+        for v in some:
+            if any(v.inside(o) for o in some):
+                bad.append(Refused(v.node, f"{x} is declared again inside the block, and is another variable than the {x} outside: give it a name of its own"))
+                break
+        else:
+            if len(some) > 1 and not all(v.valued for v in some):
+                bad.append(Refused(some[-1].node, f"{x} is declared more than once, and not always with a value: give each a name of its own"))
+        got = {kind(p, v.type) for v in some}
+        if len(got) > 1:
+            bad.append(Refused(some[-1].node, f"{x} is declared with more than one type: give each a name of its own"))
+        elif got:
+            kinds[x] = got.pop()
+    return kinds, bad
+
+
+def fits(x, k, t, n, lit, whole):
+    """Refuses a value of type t for a name that is declared as k. Gives the number type that the name has, or None."""
+    if k is None:
+        return None
+    inner = t[1] if t[0] in ("list", "opt") and len(t) > 1 else t
+    number = whole(inner) or inner == lit
+    if k[0] == "odd":
+        if number or inner[0] == "bool" and not re.search(r"(?i)bool|logical", k[1]):
+            raise Refused(n, f"{x} is declared as {k[1]}, which is no whole number that is known here")
+        return None
+    if k[0] == "of":
+        if t[0] == "list" and inner != lit and number and tuple(inner[-2:]) != tuple(k[1][-2:]) or number and t[0] != "list":
+            raise Refused(n, f"{x} is declared as another type than what it gets")
+        return None
+    if inner[0] == "bool":
+        raise Refused(n, f"{x} is a number and gets a bool")
+    return k
+
+
+# ---------------------------------------------------------------- fields
+
+def bodies(p, source, name):
+    """What stands in the type of this name, wherever the text declares one."""
+    w, out = re.escape(name), []
+    if p.name in ("pascal", "ada"):
+        for m in re.finditer(rf"(?i)\b{w}\s*(?:=|is)\s*(?:packed\s+)?record\b", source):
+            end = re.compile(r"(?i)\bend\b").search(source, m.end())
+            out.append(source[m.end():end.start() if end else len(source)])
+        return out
+    for m in re.finditer(rf"\b(?:struct|class|record|type|object|union|interface)\s+{w}\b(?:\s*<[^<>{{}}]*>)?(?=\s*\(|[^;(){{}}]*\{{)|\bconst\s+{w}\s*=(?=[^;(){{}}]*\{{)", source):
+        out.append(source[m.end():])
+    for m in re.finditer(rf"\}}\s*{w}\s*;", source):         # typedef struct { ... } Seat;
+        out.append(source[source.rfind("struct", 0, m.start()):m.end()])
+    return out
+
+
+def own(s):
+    """What a type says of its own fields: the parentheses after its name, and its braces without what stands in braces or parentheses there."""
+    out, depth, round_, opened = [], 0, 0, False
+    for i, c in enumerate(s):
+        if c == "}":
+            depth -= 1
+            if depth <= 0:
+                break
+            if depth == 1:
+                out.append(";")
+        elif c == ")":
+            round_ -= 1
+            if depth == 0 and round_ == 0 and not re.match(r"[^;\n}]*\{", s[i + 1:]):
+                break
+            if depth == 1 and round_ == 0:
+                out.append(" ")
+        elif c == "{":
+            depth += 1
+            out.append(";")
+        elif c == "(":
+            round_ += 1
+            out.append(";" if depth == 0 else " ( ")
+        elif depth == 0 or depth == 1 and round_ == 0:
+            out.append(c)
+    return "".join(out)
+
+
+def field_kind(p, bodies, f):
+    """The kind of the field `f` in the text of the types that may hold it. None if it is not there or says nothing."""
+    out = set()
+    for body in bodies:
+        s = re.sub(r"/\*.*?\*/|//[^\n]*|--[^\n]*" if p.name == "ada" else r"/\*.*?\*/|//[^\n]*", " ", body, flags=re.S)
+        s = s if p.name in ("pascal", "ada") else own(s)
+        flags = re.I if p.ignores_case else 0
+        if p.name in FIRST:
+            for piece in re.split(r"[;{}()]|=>", s):
+                m = re.search(rf"^(.*?)\b{re.escape(f)}\b\s*(=|,|\[|$)", piece.strip(), flags | re.S)
+                if not m or "=" in m[1] or "return" in m[1]:
+                    continue
+                before = m[1].split(",")
+                mine = before[-1].strip()
+                t = mine if words_of(mine) else before[0].rsplit(None, 1)[0] if words_of(before[0]) else ""
+                t = re.sub(r"@\w+|\b(public|private|protected|internal|required|unowned|weak|init)\b", " ", t)
+                if words_of(t) and not re.search(r"[-+/%.]", t.replace("::", "")):
+                    out.add(kind(p, t + ("[]" if m[2] == "[" else "")))
+        elif p.name == "go":
+            for m in re.finditer(rf"(?m)^\s*(?:\w+\s*,\s*)*{re.escape(f)}\b(?:\s*,\s*\w+)*\s+([^\s`]+)", s.replace("{", "\n").replace(";", "\n")):
+                out.add(kind(p, m[1]))
+        else:
+            for m in re.finditer(rf"\b{re.escape(f)}\b(?:\s*,\s*\w+)*\s*:\s*([^,;=)}}\n]+)", s, flags):
+                out.add(kind(p, m[1]))
+    return out

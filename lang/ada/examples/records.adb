@@ -1,4 +1,5 @@
 package body records is
+   type TSeat is record price : Integer; count : Integer; end record;
    -- rattle: (seat: {price: 0 <= self <= 1000, count: 1 <= self <= 10}) -> int
    function fa(seat : TSeat) return Integer is
    begin

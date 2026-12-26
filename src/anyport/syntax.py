@@ -546,7 +546,7 @@ class Syntax:
             return [("aug", self.expr(who), op[0], ("int", 1, n), n)]
         i = next((i for i, c in enumerate(k) if text(c).strip() in self.p.assigns), None)
         if i is None:
-            inner = [c for c in k if self.what(c) in ("decl", "assign")]
+            inner = [c for c in k if self.what(c) in ("decl", "assign") or c.type == "var_spec" and any(text(x) == "=" for x in c.children)]
             if inner:
                 return [s for c in inner for s in self.assign(c)]
             if self.what(n) == "decl":                          # declared, and not set yet: a read before it is set is found
@@ -561,6 +561,8 @@ class Syntax:
             right = self.named(right)[0]
         target = self.field(n, "left", "name", "pattern", "target", "lhs", "declarator")
         target = target if target is not None and target.end_byte <= k[i].start_byte else left[-1]
+        if target.type == "variable_declaration" and self.what(n) == "decl" and self.p.name == "kotlin":      # s: Int, and declared.py reads its type
+            target = self.named(target)[0]
         who = self.name(target)
         left_ = ("var", who, target) if who else self.expr(target)
         if left_[0] not in ("var", "index"):

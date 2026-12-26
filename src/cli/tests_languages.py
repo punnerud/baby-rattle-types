@@ -276,7 +276,7 @@ def check_methods():
     got = problems({"trip.py": line.strip() + b"\ndef f():\n    return 100 // self.seats\n"})
     if not got:
         out.append("a function that is no method took a self")
-    other = b"  // rattle: () -> int\n  int r() { seats = 0; return 1; }\n"
+    other = b"  // rattle:trust it sets a field\n  // rattle: () -> int\n  int r() { seats = 0; return 1; }\n"
     for ext, dot in (("java", b"."), ("cs", b"."), ("cpp", b"->")):          # here a field is also set without saying whose it is
         for what, body, fine in (("reads", b"", True), ("sets seats", b"seats = 0; ", False), ("counts down", b"this" + dot + b"seats--; ", False),
                                  ("loops over it", b"for (seats = 0; seats < 3; seats++) { } ", False), ("calls one that sets it", b"int a = r(); ", False)):
@@ -374,6 +374,14 @@ def check_found_by_agents():
         got = problems({file: code.encode()})
         if not any(says in x[3] for x in got):
             out.append(f"switch, {file}, {says}: {got}")
+    # what a declaration says: double, unsigned, a variable of the same name in a block, one that is everybody's
+    from cli import declarations
+    for file, code in declarations.REFUSED:
+        if not problems({file: code.encode()}):
+            out.append(f"declaration, {file}: accepted: {code}")
+    for file, code in declarations.KEPT:
+        if got := problems({file: code.encode()}):
+            out.append(f"declaration, {file}: {got}")
     # maps: a value is read only where its key is there
     for args, body, says in (("m, k, j", "return m[k]", "the key may not be there"), ("m, k, j", "if k in m:\n        return m[j]\n    return 0", "the key may not be there"),
                              ("m, k, j", "if k in m:\n        k = j\n        return m[k]\n    return 0", "the key may not be there"), ("m, k, j", "if k not in m:\n        return 0\n    return m[k]", None),

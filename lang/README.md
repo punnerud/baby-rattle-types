@@ -22,3 +22,10 @@ A line marked `want` is a mistake put there on purpose. The tests demand that ea
 
 One entry in [`src/anyport/profiles.py`](../src/anyport/profiles.py) says how it divides, counts, overflows and loops. `src/anyport/real.py` then runs its
 examples with the language's own compiler, and the answers have to be the same.
+
+## Variables
+
+- The type in a declaration counts. `double x`, `unsigned char x` or a field `double price` is no whole number, and a function that uses one as such is refused.
+- A variable of the same name inside a block is another variable. That is refused too: give it a name of its own.
+- So are variables that others may change: globals, `static` in C, `our` in Perl, and what is not declared where the language wants it declared.
+- The type of a record has to stand in one of the files that are checked.

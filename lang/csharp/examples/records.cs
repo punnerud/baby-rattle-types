@@ -1,3 +1,4 @@
+class Seat { public int price; public int count; }
 class R {
 // rattle: (seat: {price: 0 <= self <= 1000, count: 1 <= self <= 10}) -> int
 static int fa(Seat seat) {

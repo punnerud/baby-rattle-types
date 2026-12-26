@@ -14,7 +14,7 @@ from shared import refine
 from shared import tree as T
 from shared.types import Ty
 
-from . import maps
+from . import declared, maps
 from .syntax import FITS_IN, Refused, place, short, text
 
 BOOL, TEXT, FLOAT, NONE, LIT = ("bool",), ("text",), ("float",), ("none",), ("lit",)
@@ -176,6 +176,16 @@ class Claims:
         return None
 
 
+def sets(body):
+    """Every place that gives a variable a value, also those inside loops and branches."""
+    for s in body:
+        if s[0] in ("set", "aug") and s[1][0] == "var":
+            yield s[1][1], s[-1]
+        for x in s[1:-1]:
+            if isinstance(x, list):
+                yield from sets(x)
+
+
 def bound(body, name):
     """Is this name taken by a loop?"""
     return any(s[0] in ("range", "each") and s[1] == name or any(bound(x, name) for x in s[1:-1] if isinstance(x, list)) for s in body)
@@ -213,6 +223,7 @@ class Lower:
         """resolve(name, node) -> (unit, Signature) of a function that has a `rattle:` line, or raises Refused."""
         self.p, self.sig, self.fn, self.node, self.resolve, self.out = profile, sig, name, node, resolve, result
         self.declared, self.steps, self.calls, self.refused = dict(sig.params), [], {}, []
+        self.kinds = {}                                        # {variable: what its declaration says} (declared.py)
 
     def has_call(self, e):
         """Is a function of the project called in it? What the tables know changes nothing and may be asked twice."""
@@ -317,6 +328,7 @@ class Lower:
                 raise Refused(n, f"{x} would be another name for the same map")
             if t[0] == "list" and e[0] in ("var", "if"):
                 raise Refused(n, f"{x} would be another name for the same list")
+            kind = declared.fits(x, self.kinds[x], t, n, LIT, whole) if x in self.kinds else kind
             if kind and t[0] in ("lit", "int", "must"):
                 if t[0] == "lit" and not limits(kind)[0] <= self.constant(e, limits(kind)[0]) <= limits(kind)[1] or t[0] != "lit" and not self.wide(t, kind):
                     raise Refused(n, f"{x} is narrower than what it gets")
@@ -436,6 +448,10 @@ class Lower:
         if inside:
             b = T.Op("add", b, T.Const(1, at=self.at(n)), at=self.at(n))
         t = self.widen(ta, tb, n)
+        if k := declared.fits(x, self.kinds.get(x), t, n, LIT, whole):
+            if t != LIT and not self.wide(t, k):
+                raise Refused(n, f"{x} is narrower than what it runs over")
+            t = k
         env = self.around(body, env)
         self.steps.append([])
         inner, after = self.block(body, {**env, x: self.p.int if t == LIT else base(t)})
@@ -451,6 +467,8 @@ class Lower:
             raise Refused(n, f"the loop {short(n)}")
         if e[0] == "var" and any(y[0] in ("push", "do") or y[0] == "set" and self.has_call(y[2]) for y in flat(body)):
             raise Refused(n, "the list may change while the loop runs over it")
+        if (k := declared.fits(x, self.kinds.get(x), t[1], n, LIT, whole)) and whole(t[1]) and tuple(k[-2:]) != tuple(t[1][-2:]):
+            raise Refused(n, f"{x} is declared as another type than the items of the list")
         env = self.around(body, env)
         self.steps.append([])
         inner, after = self.block(body, {**env, x: t[1]})

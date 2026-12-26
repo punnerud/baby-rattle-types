@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import cobol, words
+from .declared import FLOATS
 from .syntax import LEVEL, Refused, place, short, text, walk
 
 I16, I32, I64, U8, U32, U64, DOUBLE, BIG = *(("int", b, True) for b in (16, 32, 64)), *(("int", b, False) for b in (8, 32, 64)), ("int", 54, True), ("int", None, True)
@@ -99,6 +100,8 @@ class Profile:
         return self.width(words)
 
     def width(self, words):
+        if any(w.lower() in FLOATS for w in words):            # long double is no long
+            return None
         if "unsigned" in words and "unsigned" in self.native:
             t = next((self.native[w] for w in words if w in self.native and w != "unsigned"), I32)
             return "int", t[1], False

@@ -16,7 +16,7 @@ from shared import tree as T
 from shared.check import CAP, KEEP
 from shared.tree import Language, Sig
 
-from . import cobol, lower, maps
+from . import cobol, declared, lower, maps
 from . import sqlw
 from .profiles import ALL, BY, DIALECTS, FUNCTIONS
 from .syntax import Refused, Syntax, place, short, text, walk
@@ -134,7 +134,8 @@ def leaves(n):
 
 
 class File:
-    def __init__(self, p, path, data, types):
+    def __init__(self, p, path, data, types, others=()):
+        self.others = others                                   # the text of the other files: a type may be declared there
         self.p, self.path, self.types, self.bad, self.data = p, path, dict(types), [], data
         self.syntax = Syntax(p)
         self.functions = []
@@ -320,7 +321,13 @@ class File:
                 told = next((text(c) for c in walk(n) if c.type == "variable_declaration" and re.search(rf"\b{q}\b", text(c).split("::")[-1], re.I)), "")
                 if f.sig.sizes.get(q) is None and lower.whole(t) is False and t[0] == "list" and re.search(rf"\b{q}\s*\(\s*\w+\s*\)", told, re.I):
                     raise Refused(x, f"{q} has a size in its declaration: write [int; n] in its line")
+            if t[0] == "record":
+                self.fields(f, q, t, declared.words_of(told), x)
             inner = t[1] if t[0] in ("opt", "list") else t[2] if t[0] == "map" else t
+            if p.name == "fortran" and lower.whole(inner):
+                k = declared.kind(p, re.split(r",|::", re.sub(r"(?i)\binteger\s*,", "integer ::", told))[0].strip())
+                if k is None or k[0] != "int":
+                    raise Refused(x, f"the type of the parameter {short(x)} is no whole number that is known here")
             if t[0] == "map":                                  # the type of the values stands behind the one of the keys
                 if p.name not in maps.NAMES:
                     raise Refused(x, f"maps are not read in {p.title}")
@@ -343,7 +350,38 @@ class File:
                         raise Refused(x, f"the type of the parameter {short(x)} is no whole number that is known here")
                 else:
                     f.sig.native(q, w)
+        if f.sig.receiver:
+            home = n
+            while home is not None and (home.type.endswith("body") or not re.search(r"class|struct|object_declaration|impl_item|enum|extension|record_declaration", home.type)):
+                home = home.parent
+            r = f.sig.receiver
+            said = declared.words_of(text(home).split("{")[0].split("(")[0]) if home is not None else declared.words_of(text(n).split("{")[0])
+            self.fields(f, r, dict(f.sig.params)[r], said, n, home)
         self.result_type(f, n)
+
+    def fields(self, f, q, t, names, x, home=None):
+        """The fields of a record against the type that declares them."""
+        p = self.p
+        if not p.native or p.name in ("php", "powershell", "julia", "shell"):
+            return
+        bodies = [text(home)] if home is not None and "impl" not in home.type else []
+        names = {p.fold(w) for w in names} - {p.fold(q)}
+        for data in {self.data, *self.others}:
+            source = data.decode("utf-8", "replace")
+            for w in names:
+                bodies += declared.bodies(p, source, w)
+        out = []
+        for name, ft in t[1]:
+            got = declared.field_kind(p, bodies, p.fold(name))
+            if len(got) != 1:
+                raise Refused(x, f"the type of the field {q}.{name} is not found in the files that were given" if not got else f"the field {q}.{name} is declared with more than one type")
+            k = got.pop()
+            if lower.whole(ft):
+                if k is None or k[0] != "int":
+                    raise Refused(x, f"the field {q}.{name} is declared as {k[1] if k and k[0] == 'odd' else 'a type'}, which is no whole number that is known here")
+                ft = ("must", *ft[1:3], *k[1:]) if ft[0] == "must" else k if ft[0] == "int" else ft
+            out.append((name, ft))
+        f.sig.params = [(a, ("record", tuple(out)) if a == q else b) for a, b in f.sig.params]
 
     def receiver(self, n, name, method):
         """Is `name` the object that the method `n` is called on?"""
@@ -415,8 +453,10 @@ class File:
             head, cut = text(next(c for c in walk(n) if c.type == "result_profile")), b""
         head = head if p.name in ("fortran", "ada") else cut.decode("utf-8", "replace")
         w = p.width(re.findall(r"[A-Za-z_]\w*", head))
+        if p.name == "fortran" and re.search(r"(?i)integer\s*(\(\s*(kind\s*=\s*)?(?!4\s*\))|\*\s*(?!4\b))", head):
+            w = None
         if w is None:
-            if p.name in ("php", "powershell", "scala", "julia"):
+            if p.name in ("php", "powershell", "scala", "julia") and not {w.lower() for w in declared.words_of(head)} & declared.FLOATS - {f.name.lower()}:
                 return
             raise Refused(n, "the type of its result is no whole number that is known here")
         put = lambda x: ("must", *x[1:3], *w[1:]) if x[0] == "must" else w if x[0] == "int" else (x[0], put(x[1])) if x[0] in ("opt", "list") else x
@@ -451,7 +491,7 @@ class Checked:
             if b"rattle" not in data and not strict:           # parsed only if it may call a function that has a line
                 quiet.append((path, data, types))
                 continue
-            f = File(p, path, data, types)
+            f = File(p, path, data, types, [d for _, d in files])
             if self.speaks(f) or strict:
                 self.files.append(f)
                 self.strict[path] = strict
@@ -553,7 +593,8 @@ class Checked:
         if g.trust:
             return u
         why = []
-        if errors := [c for c in walk(g.node) if c.type == "ERROR" or c.is_missing]:
+        parts = [g.node] if g.body is None or g.node.start_byte <= g.body.start_byte and g.body.end_byte <= g.node.end_byte else [g.node, g.body]
+        if errors := [c for part in parts for c in walk(part) if c.type == "ERROR" or c.is_missing]:
             u.why = (f"line {errors[0].start_point[0] + 1}: the parser does not understand it",)
             return u
         try:
@@ -562,6 +603,13 @@ class Checked:
             u.why = (f"line {e.at[0]}: {e.why}",)
             return u
         low = lower.Lower(self.p, g.sig, name, g.node, self.resolver(f, g), g.result)
+        if self.p.name not in DIALECTS and self.p.name != "cobol":
+            low.kinds, bad = declared.check(self.p, parts, {self.p.fold(q) for q, _ in g.sig.params} | set(g.sig.records))
+            low.refused += [(e.at, e.why) for e in bad]
+            if self.p.name in declared.NODES:                  # a name that is not declared here is everybody's
+                for x, n in lower.sets(body):
+                    if x not in low.kinds and x not in low.declared and x != g.result and x not in dict(g.sig.records.get(g.sig.receiver, ())):      # lower.py says it of a field
+                        low.refused.append((place(n), f"{x} is not declared in this function, so others may change it"))
         u.tree = low.function(body)
         u.calls = low.calls
         why = sorted(set(low.refused))
