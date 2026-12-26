@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="808" viewBox="0 0 960 808" role="img" aria-label="Source to AST to the shared Rattle types tree to proof, beside the bytecode made by each language's own tools">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="808" viewBox="0 0 960 808" role="img" aria-label="Source to AST to the tree they share to proof, beside the bytecode made by each language's own tools">
 <rect x="4" y="4" width="952" height="800" rx="18" fill="#0f172a" stroke="#64748b" stroke-width="6"/>
 <text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0" text-anchor="start" xml:space="preserve">1  Your source, with one comment</text>
 <text x="930" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#94a3b8" text-anchor="end" xml:space="preserve">the three functions are checked for real</text>
@@ -42,7 +42,7 @@
 <text x="664" y="294" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">   ├─ identifier  total</text>
 <text x="664" y="313" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">   └─ identifier  seats</text>
 <path d="M790 326 L790 358" stroke="#34d399" stroke-width="2" fill="none"/><path d="M785 351 L790 358 L795 351" stroke="#34d399" stroke-width="2" fill="none"/>
-<text x="30" y="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0" text-anchor="start" xml:space="preserve">3  The Rattle types tree: the same for all languages</text>
+<text x="30" y="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0" text-anchor="start" xml:space="preserve">3  The shared tree: the same for all languages</text>
 <text x="930" y="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#94a3b8" text-anchor="end" xml:space="preserve">plays the part that MIR plays in a compiler</text>
 <rect x="30" y="394" width="900" height="108" rx="10" fill="#12312b" stroke="#34d399" />
 <text x="46" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">Return</text>
@@ -61,7 +61,7 @@
 <text x="46" y="613" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#fbbf24" text-anchor="start" xml:space="preserve">let seats be 0 and all three are stopped:  “the divisor may be 0”, with file, line and column</text>
 <path d="M30 650 L930 650" stroke="#475569" stroke-dasharray="6 6"/>
 <text x="30" y="678" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0" text-anchor="start" xml:space="preserve">What runs: the same source, built by the language's own tools</text>
-<text x="930" y="678" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#94a3b8" text-anchor="end" xml:space="preserve">Rattle types changes nothing here</text>
+<text x="930" y="678" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#94a3b8" text-anchor="end" xml:space="preserve">baby changes nothing here</text>
 <text x="30" y="702" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#94a3b8" text-anchor="start" xml:space="preserve">CPython bytecode</text>
 <rect x="30" y="712" width="280" height="70" rx="10" fill="#1e293b" stroke="#475569" />
 <text x="44" y="736" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#e2e8f0" text-anchor="start" xml:space="preserve">LOAD_FAST  total, seats</text>

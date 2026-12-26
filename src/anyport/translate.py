@@ -1,4 +1,4 @@
-"""rattle-types translate FILE --to LANGUAGE: the functions of a file, written in another language.
+"""baby translate FILE --to LANGUAGE: the functions of a file, written in another language.
 
 Only a function that is PROVED is written: no division by 0, no index outside a list, and no number that leaves its range (the source is
 checked as if every overflow stopped it, so that nothing depends on how a language goes round). What is left to differ between
@@ -892,7 +892,7 @@ def write(f, to, proved, types_used, style=()):
             helpers.setdefault(h, set()).add(g.name)
         done.append(g.name)
     mark = "#" if to == "python" else "//"
-    head = [f"{mark} Written by `rattle-types translate` from {f.path.rsplit('/', 1)[-1]}. Check it as any other code: rattle-types"]
+    head = [f"{mark} Written by `baby translate` from {f.path.rsplit('/', 1)[-1]}. Check it as any other code: baby"]
     head += [f"{mark} rattle:type {name} = {cond}" for name, cond in types_used]
     extra = []
     for h, by in sorted(helpers, key=repr):

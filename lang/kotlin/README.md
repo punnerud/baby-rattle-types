@@ -4,19 +4,19 @@
 ## Install and run
 
 ```sh
-brew install punnerud/rattle-types/rattle-types             # macOS and Linux
-pipx install git+https://github.com/punnerud/rattle-types   # or this: Linux, macOS, Windows
+brew install punnerud/baby-rattle-types/baby-rattle-types             # macOS and Linux
+pipx install git+https://github.com/punnerud/baby-rattle-types   # or this: Linux, macOS, Windows
 
-rattle-types                  # check everything below this folder
-rattle-types init             # set up this repository: rattle.types, merge check, GitHub workflow
-rattle-types --full           # Rattle's proof checker judges too (Apple silicon and x86 Linux)
+baby                  # check everything below this folder
+baby init             # set up this repository: rattle.types, merge check, GitHub workflow
+baby --full           # Rattle's proof checker judges too (Apple silicon and x86 Linux)
 ```
 
-No Kotlin tools are needed for the check. In GitHub Actions: `uses: punnerud/rattle-types@main` with `full: true`.
+No Kotlin tools are needed for the check. In GitHub Actions: `uses: punnerud/baby-rattle-types@main` with `full: true`.
 
 There are two ways, and they can stand in the same project.
 
-**The comment that is the same in all languages** (`rattle-types`, see [the front page](../../README.md)):
+**The comment that is the same in all languages** (`baby`, see [the front page](../../README.md)):
 
 ```kotlin
 // rattle: (total: Money, seats: Seats) -> int

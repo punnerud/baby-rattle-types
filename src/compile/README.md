@@ -409,7 +409,7 @@ They are notes by another assistant; read as background. What they cover and wha
 ## Commands
 
 ```sh
-cd /Volumes/StorSSD/rattle-types
+# from the root of the repository
 export TMPDIR=$PWD/scratch/compile/tmp
 
 python3 -I compile/run.py corpus                      # all four languages: about 20 minutes of builds, then the comparison

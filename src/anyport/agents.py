@@ -1,7 +1,7 @@
 """Several people or agents on one repository at the same time: who is working on which function.
 
 A claim is a line in a file inside .git that all worktrees of a clone share, so agents on one machine see each other at once. It is never
-committed. Between machines the open pull requests say the same (`rattle-types prs`).
+committed. Between machines the open pull requests say the same (`baby prs`).
 """
 import contextlib
 import json

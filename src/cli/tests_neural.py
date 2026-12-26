@@ -1,4 +1,4 @@
-"""rattle-types translate --to pytorch: the network must give the function's answer for every input within its ranges.
+"""baby translate --to pytorch: the network must give the function's answer for every input within its ranges.
 
 A fixed file and random functions, each tried on every input; then a weight is changed, as a training would, and verify() must say so.
 Needs torch.

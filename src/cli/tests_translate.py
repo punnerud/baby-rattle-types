@@ -1,4 +1,4 @@
-"""rattle-types translate, against each language's own compiler: what is written must give the same answers as what it was written from.
+"""baby translate, against each language's own compiler: what is written must give the same answers as what it was written from.
 
 Random functions in four languages are translated into all the others and back again. A translation that is refused is fine; one that
 is written and answers differently is not. A language whose tool is not found is said to be NOT RUN (LANG_TOOLS, as for real.py).

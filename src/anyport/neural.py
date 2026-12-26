@@ -1,4 +1,4 @@
-"""rattle-types translate FILE --to pytorch: a proved function as a network of Linear and ReLU layers that computes it exactly.
+"""baby translate FILE --to pytorch: a proved function as a network of Linear and ReLU layers that computes it exactly.
 
 Nothing is trained: the weights are worked out from the program. A value is a whole number with known bounds, written as a sum of
 wires times whole numbers; `+`, `-` and `*` by a constant change only the sum, and everything else is made of ReLU:
@@ -311,7 +311,7 @@ def compile_function(p, g, functions, body_of):
     return ranges, promise_of(g.sig), layers(net, run.result)
 
 
-HEAD = '''"""Written by `rattle-types translate --to pytorch` from {source}.
+HEAD = '''"""Written by `baby translate --to pytorch` from {source}.
 
 Each network computes its function exactly for every input within the ranges written at it, and means nothing outside them.
 The guarantee is of these weights. After any training, ask again: prove() shows what the line promises of the answer for every input,
@@ -442,7 +442,7 @@ def prove(net, ranges, promise, limit=200_000, batch=None, cache=None):
     """Is the answer, the output rounded, within promise = (least, greatest) for every whole input within the ranges?
     ("proved", boxes looked at), ("wrong", (inputs, answer)) or ("not proved", boxes looked at). Whole boxes of inputs are bounded at
     once, and one that is not settled is cut in two; a box of one input is just run. "not proved" is not "right".
-    cache: a folder, or True for the one that rattle-types uses. The same weights, ranges and promise are answered from it, so whoever can write there is believed. A network of the
+    cache: a folder, or True for the one that baby uses. The same weights, ranges and promise are answered from it, so whoever can write there is believed. A network of the
     same shape with other weights starts from the way the ranges were cut last time, and computes every bound anew."""
     linear = [x for x in net if isinstance(x, torch.nn.Linear)]
     if linear[-1].out_features != 1 or linear[0].in_features != len(ranges):

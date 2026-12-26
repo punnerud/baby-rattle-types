@@ -1,4 +1,4 @@
-name: rattle-types
+name: baby-rattle-types
 description: Checks the rattle lines in 29 languages, and stops a pull request that overlaps with an open one that came before it
 branding: {icon: check-circle, color: green}
 inputs:
@@ -19,7 +19,7 @@ runs:
       with:
         python-version: "3.13"
         update-environment: false
-    - name: Which rattle-types is this
+    - name: Which baby is this
       id: self
       shell: bash
       run: |                                    # hashFiles() does not reach outside the workspace, where an action lies
@@ -31,41 +31,41 @@ runs:
     - uses: actions/cache@v4
       id: tool
       with:
-        path: ${{ runner.temp }}/rattle-types-tool
-        key: rattle-types-tool-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ steps.self.outputs.hash }}
+        path: ${{ runner.temp }}/baby-tool
+        key: baby-tool-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ steps.self.outputs.hash }}
     - uses: actions/cache@v4
       with:                                    # the answers, by fingerprint: only functions that changed are checked again
-        path: ${{ runner.temp }}/rattle-types-answers
-        key: rattle-types-answers-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: rattle-types-answers-
+        path: ${{ runner.temp }}/baby-answers
+        key: baby-answers-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: baby-answers-
     - uses: actions/cache@v4
       if: inputs.full == 'true'
       with:                                    # AnTT, its libraries and what it has checked of them
-        path: ${{ runner.temp }}/rattle-types-full
-        key: rattle-types-full-${{ runner.os }}-${{ runner.arch }}-${{ steps.self.outputs.hash }}
+        path: ${{ runner.temp }}/baby-full
+        key: baby-full-${{ runner.os }}-${{ runner.arch }}-${{ steps.self.outputs.hash }}
     - name: Install
       if: steps.tool.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        "${{ steps.python.outputs.python-path }}" -m venv "$RUNNER_TEMP/rattle-types-tool"
-        t="$RUNNER_TEMP/rattle-types-tool"; p="$t/bin/python"; [ -x "$p" ] || p="$t/Scripts/python"
+        "${{ steps.python.outputs.python-path }}" -m venv "$RUNNER_TEMP/baby-tool"
+        t="$RUNNER_TEMP/baby-tool"; p="$t/bin/python"; [ -x "$p" ] || p="$t/Scripts/python"
         "$p" -m pip install -q --disable-pip-version-check "$GITHUB_ACTION_PATH"
     - name: Check
       shell: bash
       env:
-        RATTLE_TYPES_CACHE: ${{ runner.temp }}/rattle-types-answers
+        RATTLE_TYPES_CACHE: ${{ runner.temp }}/baby-answers
         WHAT: ${{ inputs.path }}
         FULL: ${{ inputs.full }}
-        RATTLE_TYPES_RATTLE: ${{ runner.temp }}/rattle-types-full
+        RATTLE_TYPES_RATTLE: ${{ runner.temp }}/baby-full
       run: |
-        t="$RUNNER_TEMP/rattle-types-tool"; p="$t/bin/python"; [ -x "$p" ] || p="$t/Scripts/python"
+        t="$RUNNER_TEMP/baby-tool"; p="$t/bin/python"; [ -x "$p" ] || p="$t/Scripts/python"
         if [ "$FULL" = true ]; then "$p" -m rattle_types check "$WHAT" --full; else "$p" -m rattle_types check "$WHAT"; fi
     - name: Overlap with other pull requests
       if: always() && github.event_name == 'pull_request' && inputs.overlap == 'true'
       shell: bash
       env:
-        RATTLE_TYPES_CACHE: ${{ runner.temp }}/rattle-types-answers
+        RATTLE_TYPES_CACHE: ${{ runner.temp }}/baby-answers
         GITHUB_TOKEN: ${{ github.token }}
       run: |
-        t="$RUNNER_TEMP/rattle-types-tool"; p="$t/bin/python"; [ -x "$p" ] || p="$t/Scripts/python"
+        t="$RUNNER_TEMP/baby-tool"; p="$t/bin/python"; [ -x "$p" ] || p="$t/Scripts/python"
         "$p" -m rattle_types prs

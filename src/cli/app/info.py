@@ -41,7 +41,7 @@ RULES = ("index/coretree.py", "pyport/loose.py", "pyport/lang.py", "shared/tree.
 def rules_hash(read):
     """The version of the lowering rules, as index/coretree.py's `rules()` computes it (the index's meta file
     carries the same number). read: a path inside the repository -> bytes."""
-    h = hashlib.sha256(b"rattle-types/index/rules-1\0")
+    h = hashlib.sha256(b"baby/index/rules-1\0")
     for name in ("coretree.py", "../pyport/loose.py", "../pyport/lang.py", "../shared/tree.py", "../shared/hashing.py"):
         path = "index/" + name if not name.startswith("../") else name[3:]
         h.update(name.encode() + b"\0" + hashlib.sha256(read(path)).digest())
@@ -51,7 +51,7 @@ def rules_hash(read):
 def tool_hash(entries):
     """One hash of everything in the tool: [(name in the zipapp, bytes)]. Results of two runs are comparable only
     under the same tool hash."""
-    h = hashlib.sha256(b"rattle-types/cli/tool-1\0")
+    h = hashlib.sha256(b"baby/cli/tool-1\0")
     for name, data in sorted(entries):
         h.update(name.encode() + b"\0" + hashlib.sha256(data).digest())
     return h.hexdigest()[:32]

@@ -1,4 +1,4 @@
-# javaport: Java and Kotlin adapters for rattle-types
+# javaport: Java and Kotlin adapters for baby
 
 This folder reads Java and Kotlin source, prints it back, lowers functions to the checking tree in `shared/tree.py`,
 and tests that lowering against the real JVM. Everything here only parses the corpora (the JDK's `src.zip` and the

@@ -16,7 +16,7 @@ A line marked `want` is a mistake put there on purpose. The tests demand that ea
 - No list has more than 2^31 - 1 items.
 - Code without a rattle line may call a function that has one with anything. That is a warning, and an error in a `strict` file.
 - The parsers are [tree-sitter](https://tree-sitter.github.io)'s. Where a parser groups `a - b - c` in another way than the language does, the check goes by the language's own rules.
-- Without `--antt` the answers come from rattle-types' own prover. With it, [AnTT](https://github.com/punnerud/rattle) has to accept every proof.
+- Without `--antt` the answers come from baby' own prover. With it, [AnTT](https://github.com/punnerud/rattle) has to accept every proof.
 
 ## A new language
 

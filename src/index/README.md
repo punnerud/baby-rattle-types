@@ -79,7 +79,7 @@ A function that the survey proved under a guessed assumption, queried by its sou
 
 ```
 query pvariance: 23 nodes, core-tree hash 50c7f121414b6301
-validation by rattle-types checker with AnTT 61b8d6a3fed790f71fd5bb32, context 30a80f4b9c86 (python 3.15.3)
+validation by baby checker with AnTT 61b8d6a3fed790f71fd5bb32, context 30a80f4b9c86 (python 3.15.3)
   proved: 1 proved; of the proved or moved: 1 under GUESSED assumptions. GUESSED ASSUMPTIONS (guess): nobody wrote them, so these results are not unconditional
   from sample-results-C.jsonl (statistics:pvariance, statistics.py), not re-checked
 similar (read 4 of 28 features):

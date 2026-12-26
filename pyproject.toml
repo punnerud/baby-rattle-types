@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "rattle-types"
+name = "baby-rattle-types"
 version = "0.3.0"
 description = "One type system for 29 languages: write in a comment what a number may be, and have it checked"
 readme = "README.md"
@@ -16,10 +16,12 @@ dependencies = [
 ]
 
 [project.urls]
-Source = "https://github.com/punnerud/rattle-types"
+Source = "https://github.com/punnerud/baby-rattle-types"
 
 [project.scripts]
-rattle-types = "rattle_types:main"
+baby = "rattle_types:main"
+baby-rattle-types = "rattle_types:main"
+rattle-types = "rattle_types:main"                       # its name before
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rattle_types"]

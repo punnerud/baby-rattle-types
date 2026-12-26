@@ -239,7 +239,7 @@ The same function's first site in JSON:
     {"class": "fixed", "grade": "guessed", "text": "data: a text, bytes or tuple, which no call can change",
      "means": "unknown code does not change a length"}, …]},
  "index": {"result": "proved", "grade": "guessed", "guessed": true, "classes": ["fixed", "guess", "operators"],
-           "checker": "rattle-types checker with AnTT", "context": "c14dbde66300…"}}
+           "checker": "baby checker with AnTT", "context": "c14dbde66300…"}}
 ```
 
 ## Several agents on one code base

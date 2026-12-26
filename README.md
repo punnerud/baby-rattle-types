@@ -1,7 +1,7 @@
-# rattle-types
+# baby-rattle-types
 
 <p align="center">
-<img src="src/art/logo.svg" alt="rattle-types: one type system, many languages" width="420">
+<img src="src/art/logo.svg" alt="A baby in a green romper sits and shakes a rattle" width="300">
 </p>
 
 **One type system for 29 languages.** Say in a comment what a number may be. The tool shows that the function never divides by zero, reads
@@ -23,15 +23,17 @@ type Money = 0 <= self <= 1000000             in rattle.types, for all
 strict src/money/**
 ```
 
+The command is `baby`. The project was called rattle-types before, and that command still works.
+
 ## How it works
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="src/art/pipeline.svg">
-  <img src="src/art/pipeline-light.svg" alt="From source to AST to the shared Rattle types tree to proof, in Python, Java and C, beside the bytecode of each">
+  <img src="src/art/pipeline-light.svg" alt="From source to AST to the tree they share to proof, in Python, Java and C, beside the bytecode of each">
 </picture>
 
 Each language has its own parser. From there on all languages share one small tree, with the language's own rules written into it, and one prover.
-Rattle types makes no bytecode: your program is built as before, and nothing is added at run time.
+Baby makes no bytecode: your program is built as before, and nothing is added at run time.
 
 ## Languages
 
@@ -72,7 +74,7 @@ The number is how much of the plan is done; each page says what is read and what
 <!-- end -->
 
 At 60% own types, division, lists, overflow, loops, calls, strict files, merges and the cache work, and every example gives the same answers
-as the language's own compiler. What remains is text, decimals, maps, objects, functions as values, and a place in the language's own build.
+as the language's own compiler. What remains is text, decimals and maps in more of them, objects, functions as values, and a place in the language's own build.
 
 ## What it covers
 
@@ -89,21 +91,21 @@ Everyday forms are read too: short functions (`=>`), methods with `self`, and in
 templates, `$"…"`, `+`), where a division inside is checked like any other.
 
 **Not covered:** whether the result is the one you meant, loops that never end, running out of memory or stack, two threads changing the same
-thing, and what a text holds, decimals and most objects. Code that the tool cannot read, in a covered function, is an error and not a silent pass.
+thing, what a text holds, `double` and `float`, and most objects. Code that the tool cannot read, in a covered function, is an error and not a silent pass.
 
 ## Install
 
 ```sh
-brew install punnerud/rattle-types/rattle-types                       # Mac and Linux
-pipx install git+https://github.com/punnerud/rattle-types             # Mac, Linux and Windows
+brew install punnerud/baby-rattle-types/baby-rattle-types   # Mac and Linux
+pipx install git+https://github.com/punnerud/baby-rattle-types     # Mac, Linux and Windows
 ```
 
 Then, in your project:
 
 ```sh
-rattle-types init       # writes rattle.types, a GitHub workflow, and lets git merge by function
-rattle-types            # checks
-rattle-types run -- make test     # checks, and only then builds or tests, in any language
+baby init       # writes rattle.types, a GitHub workflow, and lets git merge by function
+baby            # checks
+baby run -- make test     # checks, and only then builds or tests, in any language
 ```
 
 ## What you get
@@ -121,14 +123,14 @@ rattle-types run -- make test     # checks, and only then builds or tests, in an
 Put this in `AGENTS.md` or `CLAUDE.md`:
 
 ```
-Run `rattle-types` after each change; 0 means proved, 1 means problems, 2 means it could not be answered.
+Run `baby` after each change; 0 means proved, 1 means problems, 2 means it could not be answered.
 - Above a function: `rattle: (name: RANGE, flag: bool, xs: [RANGE]) -> RANGE`, where RANGE is `0 <= self <= 100` or a type in rattle.types.
 - The names are those of the parameters. `[RANGE; 1]` is a list with at least one item. A line cannot relate two parameters.
 - "not shown: self <= 100. The checker can show 0 <= self <= 109" means that 109 can happen, or that the checker cannot see why not. If the number is wrong for the domain, correct the
   code. If not, narrow a parameter, widen the result, or test the value before it is used. Do not add a test that hides a real mistake.
 - A sum over a list has no upper end that is known: give the result as `int`, or cap the sum inside the loop.
 - "does not read" names the line. Write it with plain `if`, `switch`, loops and variables: no callbacks, no `map` or `filter`.
-- Before you start on a function: `rattle-types claim FILE::FUNCTION --as NAME`. Before a merge: `rattle-types merge-check A B`.
+- Before you start on a function: `baby claim FILE::FUNCTION --as NAME`. Before a merge: `baby merge-check A B`.
 ```
 
 `switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md). Exact decimals in 7, written `0.00 <= self <= 1000.00`: [how](lang/DECIMALS.md).
@@ -144,14 +146,14 @@ Git merges lines. This merges functions, and then checks the result:
 | one narrows a type, the other calls the function with something that no longer fits | stops, and names the line |
 
 ```sh
-rattle-types merge-check A B                          # would they collide?
-rattle-types merge B                                  # merge, if they do not
-rattle-types claim src/shop.py::each --as agent-1     # nobody else takes this function now
-rattle-types claims                                   # who works on what, in all worktrees
+baby merge-check A B                          # would they collide?
+baby merge B                                  # merge, if they do not
+baby claim src/shop.py::each --as agent-1     # nobody else takes this function now
+baby claims                                   # who works on what, in all worktrees
 ```
 
 `merge-check` also stops if one of the two is broken by itself, and says so. A claim is for a whole function or file, not for lines in it.
-`init` tells git to use `rattle-types` in this clone; where the command is not found, git merges lines as before.
+`init` tells git to use `baby` in this clone; where the command is not found, git merges lines as before.
 
 On GitHub the workflow from `init` compares each pull request with the open ones before it. Those that overlap stop, the others go through.
 
@@ -166,16 +168,16 @@ accept each proof too.
 
 | Where | Command | When |
 |---|---|---|
-| your machine | `rattle-types` | all the time: seconds |
-| Mac with Apple silicon, or x86 Linux | `rattle-types --full` | to see the proofs accepted here |
-| GitHub Actions on Linux | `full: true`, written by `rattle-types init` | a check on every pull request |
+| your machine | `baby` | all the time: seconds |
+| Mac with Apple silicon, or x86 Linux | `baby --full` | to see the proofs accepted here |
+| GitHub Actions on Linux | `full: true`, written by `baby init` | a check on every pull request |
 
 The first `--full` fetches AnTT (48 MB, pinned by its SHA-256) and its libraries. Both caches stay: an unchanged function is not checked again.
 
 ## Translate between languages
 
 ```
-rattle-types translate shop.py --to go --out shop.go
+baby translate shop.py --to go --out shop.go
 ```
 
 From any language in the list to Python, JavaScript, TypeScript, Java, C or Go. Names, comments and the `rattle:` line follow. Only a proved

@@ -1,4 +1,4 @@
-"""The command `rattle-types` from the outside, in a made-up repository: init, strict files, plain git merge, claims from two worktrees, pull
+"""The command `baby` from the outside, in a made-up repository: init, strict files, plain git merge, claims from two worktrees, pull
 requests that overlap, and a cache that two machines share. Needs the parsers and git; GitHub and the shared cache are played by a server here.
 
     python3 cli/tests_commands.py
@@ -112,7 +112,7 @@ def main():
         r.git("commit", "-qm", "start")
 
         code, out = r.tool("init")
-        ok("init writes the types, the workflow and the merge line", code == 0 and all(Path(r.at, x).is_file() for x in ("rattle.types", ".github/workflows/rattle-types.yml")) and "*.py merge=rattle" in Path(r.at, ".gitattributes").read_text(), out)
+        ok("init writes the types, the workflow and the merge line", code == 0 and all(Path(r.at, x).is_file() for x in ("rattle.types", ".github/workflows/baby.yml")) and "*.py merge=rattle" in Path(r.at, ".gitattributes").read_text(), out)
 
         say = (sys.executable, "-c", "import sys; print('built', sys.argv[1]); sys.exit(7)", "--json")
         code, out = r.tool("run", "--", *say)
@@ -258,7 +258,7 @@ def main():
         r.git("checkout", "-q", "-b", "nowhere", "same1")
         kept_driver = r.run("git", "config", "merge.rattle.driver")[1].strip()
         r.tool("init")
-        line = r.run("git", "config", "merge.rattle.driver")[1].strip().replace("rattle-types", "rattle-types-that-is-not-there")
+        line = r.run("git", "config", "merge.rattle.driver")[1].strip().replace("baby", "baby-that-is-not-there")
         r.git("config", "merge.rattle.driver", line)
         code, out = r.run("git", "merge", "--no-edit", "same2")
         ok("where git does not find the command it marks the conflict itself", code != 0 and "<<<<<<<" in Path(r.at, "shop.py").read_text(), out)

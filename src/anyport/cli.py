@@ -1,19 +1,19 @@
-"""rattle-types: one type system for 29 languages.
+"""baby: one type system for 29 languages.
 
-    rattle-types [check] [PATH...]          check the rattle lines below these folders (default: here)
-    rattle-types run [PATH...] -- COMMAND   check, and only then run your own build or tests
-    rattle-types init                       write rattle.types, the merge driver and the GitHub workflow into this repository
-    rattle-types merge-check A B            would these two branches collide? By function, not by line
-    rattle-types merge BRANCH               merge it, if they do not collide
-    rattle-types claim FILE::FUNCTION ...   say what you work on, so that nobody else takes it (--as NAME, --note TEXT, --hours N)
-    rattle-types claims                     who works on what, in all worktrees of this clone
-    rattle-types release [TARGET ...]       give it back (nothing named: all of yours)
-    rattle-types prs                        in GitHub Actions: this pull request against the other open ones
-    rattle-types merge-file O A B PATH      git's merge driver (init sets it up)
-    rattle-types translate FILE --to java   write the proved functions of a file in another language (--out PATH)
-    rattle-types translate FILE --to neural write them as neural networks (environment: PyTorch)
-    rattle-types languages                  the languages, and the ending of their files
-    rattle-types go build ...               and every other command of the older tool: `rattle-types help-all`
+    baby [check] [PATH...]          check the rattle lines below these folders (default: here)
+    baby run [PATH...] -- COMMAND   check, and only then run your own build or tests
+    baby init                       write rattle.types, the merge driver and the GitHub workflow into this repository
+    baby merge-check A B            would these two branches collide? By function, not by line
+    baby merge BRANCH               merge it, if they do not collide
+    baby claim FILE::FUNCTION ...   say what you work on, so that nobody else takes it (--as NAME, --note TEXT, --hours N)
+    baby claims                     who works on what, in all worktrees of this clone
+    baby release [TARGET ...]       give it back (nothing named: all of yours)
+    baby prs                        in GitHub Actions: this pull request against the other open ones
+    baby merge-file O A B PATH      git's merge driver (init sets it up)
+    baby translate FILE --to java   write the proved functions of a file in another language (--out PATH)
+    baby translate FILE --to neural write them as neural networks (environment: PyTorch)
+    baby languages                  the languages, and the ending of their files
+    baby go build ...               and every other command of the older tool: `baby help-all`
 
     --json            the answer for programs          --no-cache        check everything afresh
     --as NAME         who you are; or RATTLE_TYPES_AGENT, or git's user.name
@@ -155,7 +155,7 @@ def cmd_check(args, opts):
     cache.warn(kept)
     if "--json" in opts:
         place = lambda xs: [dict(file=f, line=l, column=c, what=w) for f, l, c, w in xs]
-        print(json.dumps({"tool": "rattle-types", "problems": place(doc["problems"]), "warnings": place(doc["warnings"]), "trusted": [dict(file=f, line=l, name=n, why=w) for f, l, n, w in doc["trusted"]],
+        print(json.dumps({"tool": "baby", "problems": place(doc["problems"]), "warnings": place(doc["warnings"]), "trusted": [dict(file=f, line=l, name=n, why=w) for f, l, n, w in doc["trusted"]],
                           "languages": doc["languages"], "judged_by": "AnTT" if opts.get("--antt") else None, "cache": {"here": kept.hits, "remote": kept.remote, "checked": kept.misses}}, indent=1))
         return 1 if doc["problems"] else 0
     for f, l, c, w in doc["problems"]:
@@ -270,7 +270,7 @@ def cmd_merge_file(args, opts):
         got = merge.file3(p, args[3], o, a, b)
     except (merge.Overlap, check.NeedsParser) as e:
         for x in getattr(e, "what", [str(e)]):
-            sys.stderr.write(f"rattle-types: {x}\n")
+            sys.stderr.write(f"baby: {x}\n")
         r = subprocess.run(["git", "merge-file", "-L", "ours", "-L", "base", "-L", "theirs", args[1], args[0], args[2]])
         return 1 if r.returncode or getattr(e, "what", None) else 0
     with open(args[1], "wb") as f:
@@ -280,7 +280,7 @@ def cmd_merge_file(args, opts):
 
 def myself():
     """This command, as a line for git."""
-    if p := shutil.which("rattle-types"):
+    if p := shutil.which("baby"):
         return f'"{p}"'
     return f'"{sys.executable}" -m {os.environ.get("RATTLE_TYPES_MODULE", "anyport.cli")}'
 
@@ -389,7 +389,7 @@ def cmd_prs(args, opts):
     print("\n".join(lines))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-            f.write("### rattle-types\n\n" + "\n".join(("- " if not x.startswith("  ") else "") + x for x in lines) + "\n")
+            f.write("### baby\n\n" + "\n".join(("- " if not x.startswith("  ") else "") + x for x in lines) + "\n")
     return 1 if bad else 0
 
 
@@ -406,8 +406,8 @@ type Seats   = 1 <= self <= 500
 # In a strict file every function needs a rattle line, and nobody may call it with something that is not checked.
 # strict src/money/**
 """
-WORKFLOW = """# Written by `rattle-types init`: checks the rattle lines, and stops a pull request that overlaps with one that came before it.
-name: rattle-types
+WORKFLOW = """# Written by `baby init`: checks the rattle lines, and stops a pull request that overlaps with one that came before it.
+name: baby
 on:
   pull_request:
   push:
@@ -422,7 +422,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: punnerud/rattle-types@main
+      - uses: punnerud/baby-rattle-types@main
         with:
           full: true          # Rattle's proof checker has to accept every proof
 """
@@ -430,7 +430,9 @@ jobs:
 
 def cmd_init(args, opts):
     os.chdir(git("rev-parse", "--show-toplevel").decode().rstrip("\n"))
-    for path, what in (("rattle.types", TYPES), (".github/workflows/rattle-types.yml", WORKFLOW)):
+    for path, what in (("rattle.types", TYPES), (".github/workflows/baby.yml", WORKFLOW)):
+        old = path.replace("baby.yml", "rattle-types.yml")      # from before the name was changed
+        path = old if os.path.exists(old) else path
         if os.path.exists(path):
             print(f"{path} is there already, and stays as it is")
             continue
@@ -444,10 +446,10 @@ def cmd_init(args, opts):
         with open(".gitattributes", "a", encoding="utf-8", newline="\n") as f:
             f.write(("" if not old or old.endswith("\n") else "\n") + "\n".join(more) + "\n")
         print(f"wrote {len(more)} line(s) in .gitattributes")
-    git("config", "merge.rattle.name", "rattle-types, by function")
+    git("config", "merge.rattle.name", "baby, by function")
     # a program (an editor, say) that does not find the command gets git's own merge, with its marks, and not half a file
-    git("config", "merge.rattle.driver", "if command -v rattle-types >/dev/null 2>&1; then rattle-types merge-file %O %A %B %P; else git merge-file -L ours -L base -L theirs %A %O %B; fi")
-    print("git merges by function in this clone (others run `rattle-types init` once in theirs)")
+    git("config", "merge.rattle.driver", "if command -v baby >/dev/null 2>&1; then baby merge-file %O %A %B %P; else git merge-file -L ours -L base -L theirs %A %O %B; fi")
+    print("git merges by function in this clone (others run `baby init` once in theirs)")
     return 0
 
 
@@ -463,7 +465,7 @@ def cmd_translate(args, opts):
     to = opts.get("--to", "").lower()
     to = {"js": "javascript", "ts": "typescript", "golang": "go", "py": "python", "neural": "pytorch", "neural:pytorch": "pytorch", "nn": "pytorch"}.get(to, to)
     if len(args) != 1 or to not in (*translate.TARGETS, "pytorch"):
-        raise Usage(f"rattle-types translate FILE --to {'|'.join(translate.TARGETS)}|neural [--out PATH]")
+        raise Usage(f"baby translate FILE --to {'|'.join(translate.TARGETS)}|neural [--out PATH]")
     order = tuple(x for x in opts.get("--cost", "").replace(" ", "").split(",") if x)
     if set(order) - set(translate.COSTS):
         raise Usage(f"--cost takes {','.join(translate.COSTS)}, the first counting most")
@@ -509,14 +511,14 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in ("go", "explain", "lookup", "similar", "deps", "impact", "guard", "hook", "version", "self-test", "types", "help-all"):
         from app.main import main as older
-        sys.argv = ["rattle-types", *(["--help"] if argv[0] == "help-all" else argv)]
+        sys.argv = ["baby", *(["--help"] if argv[0] == "help-all" else argv)]
         return older()
     if any(x in ("-h", "--help", "help") for x in argv[:1]):
         print(__doc__.strip())
         return 0
     if "--version" in argv[:1]:
         from app import info
-        print(f"rattle-types {info.VERSION}")
+        print(f"baby {info.VERSION}")
         return 0
     command = argv.pop(0) if argv and argv[0] in COMMANDS else "check"
     args, opts = [], {}
@@ -524,19 +526,19 @@ def main(argv=None):
         at = argv.index("--") if "--" in argv else len(argv)
         argv, opts["--then"] = argv[:at], argv[at + 1:]
         if not opts["--then"] or "--json" in argv:
-            print("rattle-types: run [PATH...] -- COMMAND, for example `rattle-types run -- make`", file=sys.stderr)
+            print("baby: run [PATH...] -- COMMAND, for example `baby run -- make`", file=sys.stderr)
             return 2
     while argv:
         x = argv.pop(0)
         if x in VALUES:
             if not argv:
-                print(f"rattle-types: {x} needs a value", file=sys.stderr)
+                print(f"baby: {x} needs a value", file=sys.stderr)
                 return 2
             opts[x] = argv.pop(0)
         elif x in ("--json", "--no-cache", "--full"):
             opts[x] = True
         elif x.startswith("--"):
-            print(f"rattle-types: {x} is not understood; see rattle-types --help", file=sys.stderr)
+            print(f"baby: {x} is not understood; see baby --help", file=sys.stderr)
             return 2
         else:
             args.append(x)
@@ -546,12 +548,12 @@ def main(argv=None):
         print(f"refused: {e}", file=sys.stderr)
         return 1
     except (Usage, check.NeedsParser) as e:
-        print(f"rattle-types: {e}", file=sys.stderr)
+        print(f"baby: {e}", file=sys.stderr)
         return 2
     except Exception as e:
         if type(e).__name__ != "UsageError":
             raise
-        print(f"rattle-types: {e}", file=sys.stderr)
+        print(f"baby: {e}", file=sys.stderr)
         return 2
 
 

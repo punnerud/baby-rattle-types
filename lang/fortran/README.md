@@ -16,15 +16,15 @@ neither does anything it calls. A caller that may give `0` is told so before the
 ## Install and run
 
 ```sh
-brew install punnerud/rattle-types/rattle-types             # macOS and Linux
-pipx install git+https://github.com/punnerud/rattle-types   # or this: Linux, macOS, Windows
+brew install punnerud/baby-rattle-types/baby-rattle-types             # macOS and Linux
+pipx install git+https://github.com/punnerud/baby-rattle-types   # or this: Linux, macOS, Windows
 
-rattle-types                  # check everything below this folder
-rattle-types init             # set up this repository: rattle.types, merge check, GitHub workflow
-rattle-types --full           # Rattle's proof checker judges too (Apple silicon and x86 Linux)
+baby                  # check everything below this folder
+baby init             # set up this repository: rattle.types, merge check, GitHub workflow
+baby --full           # Rattle's proof checker judges too (Apple silicon and x86 Linux)
 ```
 
-No Fortran tools are needed for the check. In GitHub Actions: `uses: punnerud/rattle-types@main` with `full: true`.
+No Fortran tools are needed for the check. In GitHub Actions: `uses: punnerud/baby-rattle-types@main` with `full: true`.
 
 Examples, each with mistakes put there on purpose (`want`): [`fares.f90`](examples/fares.f90), [`stock.f90`](examples/stock.f90). How to install, and what a rattle
 line can say: [the front page](../../README.md).

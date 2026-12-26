@@ -168,4 +168,4 @@ class Off:
 
 def warn(cache):
     if cache.down:
-        sys.stderr.write(f"rattle-types: the remote cache did not answer ({cache.down}); everything was checked here\n")
+        sys.stderr.write(f"baby: the remote cache did not answer ({cache.down}); everything was checked here\n")

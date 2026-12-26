@@ -11,9 +11,9 @@ written back as a program. As SQL has PostgreSQL, MySQL and SQLite, neural netwo
 ## Install and run
 
 ```
-brew install punnerud/rattle-types/rattle-types     # or: pipx install git+https://github.com/punnerud/rattle-types
+brew install punnerud/baby-rattle-types/baby-rattle-types     # or: pipx install git+https://github.com/punnerud/baby-rattle-types
 pip install torch                                   # for the written file
-rattle-types translate examples/fare.py --to neural --out fare_net.py
+baby translate examples/fare.py --to neural --out fare_net.py
 ```
 
 ```python
@@ -35,7 +35,7 @@ learn.prove(model, ranges=[(0, 1000), (0, 100)], promise=(0, 1000))   # ("proved
 print(learn.program(model, "price"))                                  # the model as Python
 ```
 
-Run it with the Python that has your model: `pip install git+https://github.com/punnerud/rattle-types`.
+Run it with the Python that has your model: `pip install git+https://github.com/punnerud/baby-rattle-types`.
 
 - Read: decision trees, random and extra trees, gradient boosting, linear models and `MLPRegressor` with `relu`.
 - Not read: classifiers, several answers at once, pipelines and other activations. They are refused, not passed over.

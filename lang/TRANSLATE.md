@@ -1,7 +1,7 @@
 # Translate between languages
 
 ```
-rattle-types translate shop.py --to go --out shop.go
+baby translate shop.py --to go --out shop.go
 ```
 
 The functions of a file are written in Python, JavaScript, TypeScript, Java, C or Go, from a file in any language below, COBOL

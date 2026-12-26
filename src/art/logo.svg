@@ -1,8 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="520" height="140" viewBox="0 0 520 140" role="img" aria-label="rattle-types: one type system, many languages">
-<rect x="2" y="2" width="516" height="136" rx="18" fill="#000000" stroke="#64748b" stroke-width="3"/>
-<path d="M42 40 L74 72 M106 40 L74 72 M74 72 L74 90" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none"/>
-<circle cx="42" cy="40" r="13" fill="#60a5fa"/><circle cx="106" cy="40" r="13" fill="#fbbf24"/><circle cx="74" cy="92" r="28" fill="#34d399"/>
-<path d="M61 93 L71 103 L89 82" stroke="#000000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<text x="150" y="78" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="50" font-weight="700" fill="#ffffff" text-anchor="start" xml:space="preserve">rattle-types</text>
-<text x="152" y="108" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#cbd5e1" text-anchor="start" xml:space="preserve">one type system, many languages</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="250" viewBox="16 0 300 250" role="img" aria-label="baby: a baby in a green romper sits and shakes a rattle">
+<style>
+.shake{transform-origin:206px 128px;animation:shake 2.4s ease-in-out infinite}
+.sound{animation:sound 2.4s ease-in-out infinite}
+@keyframes shake{0%,45%,100%{transform:rotate(0)}8%,24%{transform:rotate(-9deg)}16%,32%{transform:rotate(9deg)}}
+@keyframes sound{0%,45%,100%{opacity:.35}8%,32%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.shake,.sound{animation:none}}
+</style>
+<ellipse cx="124" cy="236" rx="96" ry="9" fill="#64748b" opacity=".35"/>
+<!-- the body and the legs -->
+<path d="M84 158 Q124 140 164 158 Q182 190 172 222 Q124 238 76 222 Q66 190 84 158 Z" fill="#34d399"/>
+<ellipse cx="78" cy="218" rx="34" ry="17" fill="#34d399" transform="rotate(12 78 218)"/>
+<ellipse cx="170" cy="218" rx="34" ry="17" fill="#34d399" transform="rotate(-12 170 218)"/>
+<ellipse cx="46" cy="214" rx="14" ry="18" fill="#fcd0a8"/><ellipse cx="202" cy="214" rx="14" ry="18" fill="#fcd0a8"/>
+<ellipse cx="46" cy="218" rx="7" ry="8" fill="#f5b184"/><ellipse cx="202" cy="218" rx="7" ry="8" fill="#f5b184"/>
+<path d="M112 184 L121 194 L138 173" stroke="#064e3b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<!-- the arm at rest -->
+<path d="M86 168 Q62 178 66 198" stroke="#34d399" stroke-width="22" stroke-linecap="round" fill="none"/><circle cx="67" cy="203" r="12" fill="#fcd0a8"/>
+<!-- the head -->
+<circle cx="64" cy="98" r="12" fill="#fcd0a8"/><circle cx="184" cy="98" r="12" fill="#fcd0a8"/>
+<circle cx="64" cy="98" r="6" fill="#f5b184"/><circle cx="184" cy="98" r="6" fill="#f5b184"/>
+<circle cx="124" cy="90" r="62" fill="#fcd0a8"/>
+<path d="M124 30 Q112 12 126 10 Q140 10 134 24" stroke="#b45309" stroke-width="6" stroke-linecap="round" fill="none"/>
+<path d="M108 34 Q124 22 142 34" stroke="#b45309" stroke-width="6" stroke-linecap="round" fill="none"/>
+<circle cx="100" cy="92" r="8.5" fill="#1e293b"/><circle cx="150" cy="92" r="8.5" fill="#1e293b"/>
+<circle cx="103" cy="89" r="3" fill="#ffffff"/><circle cx="153" cy="89" r="3" fill="#ffffff"/>
+<path d="M90 74 Q99 68 108 73 M142 73 Q151 68 160 74" stroke="#b45309" stroke-width="4" stroke-linecap="round" fill="none"/>
+<ellipse cx="84" cy="110" rx="11" ry="7" fill="#fb9a8f" opacity=".75"/><ellipse cx="166" cy="110" rx="11" ry="7" fill="#fb9a8f" opacity=".75"/>
+<path d="M106 112 Q125 138 144 112 Z" fill="#9f1239" stroke="#9f1239" stroke-width="4" stroke-linejoin="round"/>
+<path d="M114 125 Q125 119 136 125 Q125 134 114 125 Z" fill="#fb7185"/><rect x="120" y="112" width="10" height="7" rx="2" fill="#ffffff"/>
+<!-- the rattle, and the arm that shakes it -->
+<path d="M160 170 Q194 166 204 142" stroke="#34d399" stroke-width="22" stroke-linecap="round" fill="none"/>
+<g class="shake">
+<path d="M206 138 L226 82" stroke="#7c8ba1" stroke-width="9" stroke-linecap="round"/>
+<circle cx="201" cy="152" r="9" fill="none" stroke="#7c8ba1" stroke-width="6"/>
+<path d="M234 58 L214 24 M234 58 L268 36" stroke="#7c8ba1" stroke-width="6" stroke-linecap="round"/>
+<circle cx="213" cy="24" r="12" fill="#60a5fa"/><circle cx="269" cy="36" r="12" fill="#fbbf24"/>
+<circle cx="234" cy="60" r="27" fill="#34d399" stroke="#059669" stroke-width="3"/>
+<path d="M222 61 L231 70 L248 50" stroke="#052e2b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="207" cy="133" r="14" fill="#fcd0a8"/>
+</g>
+<g class="sound" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" fill="none"><path d="M274 66 Q282 80 276 94"/><path d="M289 60 Q301 80 292 101"/></g>
 </svg>

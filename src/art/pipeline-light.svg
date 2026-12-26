@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="808" viewBox="0 0 960 808" role="img" aria-label="Source to AST to the shared Rattle types tree to proof, beside the bytecode made by each language's own tools">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="808" viewBox="0 0 960 808" role="img" aria-label="Source to AST to the tree they share to proof, beside the bytecode made by each language's own tools">
 <rect x="4" y="4" width="952" height="800" rx="18" fill="#dde1e7" stroke="#1e2a4a" stroke-width="6"/>
 <rect x="30" y="15" width="900" height="28" rx="7" fill="#1e2a4a" stroke="#1e2a4a"  stroke-width="2"/>
 <text x="40" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start" xml:space="preserve">1  Your source, with one comment</text>
@@ -45,7 +45,7 @@
 <text x="664" y="313" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">   └─ identifier  seats</text>
 <path d="M790 326 L790 358" stroke="#04603f" stroke-width="2" fill="none"/><path d="M785 351 L790 358 L795 351" stroke="#04603f" stroke-width="2" fill="none"/>
 <rect x="30" y="363" width="900" height="28" rx="7" fill="#1e2a4a" stroke="#1e2a4a"  stroke-width="2"/>
-<text x="40" y="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start" xml:space="preserve">3  The Rattle types tree: the same for all languages</text>
+<text x="40" y="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start" xml:space="preserve">3  The shared tree: the same for all languages</text>
 <text x="920" y="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#dbe4ff" text-anchor="end" xml:space="preserve">plays the part that MIR plays in a compiler</text>
 <rect x="30" y="394" width="900" height="108" rx="10" fill="#05603f" stroke="#04603f"  stroke-width="2"/>
 <text x="46" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#ffffff" text-anchor="start" xml:space="preserve">Return</text>
@@ -66,7 +66,7 @@
 <path d="M30 650 L930 650" stroke="#1e2a4a" stroke-dasharray="6 6"/>
 <rect x="30" y="659" width="900" height="28" rx="7" fill="#1e2a4a" stroke="#1e2a4a"  stroke-width="2"/>
 <text x="40" y="678" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff" text-anchor="start" xml:space="preserve">What runs: the same source, built by the language's own tools</text>
-<text x="920" y="678" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#dbe4ff" text-anchor="end" xml:space="preserve">Rattle types changes nothing here</text>
+<text x="920" y="678" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#dbe4ff" text-anchor="end" xml:space="preserve">baby changes nothing here</text>
 <text x="30" y="702" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#1e2a4a" text-anchor="start" xml:space="preserve">CPython bytecode</text>
 <rect x="30" y="712" width="280" height="70" rx="10" fill="#ffffff" stroke="#1e2a4a"  stroke-width="2"/>
 <text x="44" y="736" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="400" fill="#05081a" text-anchor="start" xml:space="preserve">LOAD_FAST  total, seats</text>

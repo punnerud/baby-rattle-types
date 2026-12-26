@@ -40,8 +40,8 @@ jobs:
       - run: pip install -q --disable-pip-version-check .
       - name: Every example, judged by the original and by the built-in prover
         run: |
-          rattle-types check lang --json --no-cache > own.json || true
-          rattle-types check lang --json --no-cache --antt "$PWD/original-antt/antt" --rattle "$PWD/rattle" > antt.json || true
+          baby check lang --json --no-cache > own.json || true
+          baby check lang --json --no-cache --antt "$PWD/original-antt/antt" --rattle "$PWD/rattle" > antt.json || true
           python - <<'END'
           import json
           own, antt = (json.load(open(f)) for f in ("own.json", "antt.json"))

@@ -4,19 +4,19 @@
 ## Install and run
 
 ```sh
-brew install punnerud/rattle-types/rattle-types             # macOS and Linux
-pipx install git+https://github.com/punnerud/rattle-types   # or this: Linux, macOS, Windows
+brew install punnerud/baby-rattle-types/baby-rattle-types             # macOS and Linux
+pipx install git+https://github.com/punnerud/baby-rattle-types   # or this: Linux, macOS, Windows
 
-rattle-types                  # check everything below this folder
-rattle-types init             # set up this repository: rattle.types, merge check, GitHub workflow
-rattle-types --full           # Rattle's proof checker judges too (Apple silicon and x86 Linux)
+baby                  # check everything below this folder
+baby init             # set up this repository: rattle.types, merge check, GitHub workflow
+baby --full           # Rattle's proof checker judges too (Apple silicon and x86 Linux)
 ```
 
-No Python tools are needed for the check. In GitHub Actions: `uses: punnerud/rattle-types@main` with `full: true`.
+No Python tools are needed for the check. In GitHub Actions: `uses: punnerud/baby-rattle-types@main` with `full: true`.
 
 There are two ways, and they can stand in the same project.
 
-**The comment that is the same in all languages** (`rattle-types`, see [the front page](../../README.md)):
+**The comment that is the same in all languages** (`baby`, see [the front page](../../README.md)):
 
 ```python
 # rattle: (total: Money, seats: Seats) -> int
@@ -59,7 +59,7 @@ rtcheck types src/             # exit status 1 if anything is wrong: for CI, or 
 
 Python has no build that could stop, so the check is only as good as the place where you run it. Give it all files that call typed
 functions: a caller that it does not see is not checked. `--antt PATH --rattle DIR` has Rattle's proof checker judge every proof;
-without it the answers are those of rattle-types' own prover.
+without it the answers are those of baby' own prover.
 
 ## What is guaranteed
 
