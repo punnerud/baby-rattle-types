@@ -14,12 +14,12 @@ from shared import refine
 from shared import tree as T
 from shared.types import Ty
 
-from . import declared, maps
+from . import decimals, declared, maps
 from .syntax import FITS_IN, Refused, place, short, text
 
 BOOL, TEXT, FLOAT, NONE, LIT = ("bool",), ("text",), ("float",), ("none",), ("lit",)
 JOINS = ("javascript", "typescript", "java", "csharp", "kotlin", "scala")      # "a" + 1 is a text there
-KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map"}
+KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map", "dec": "int"}
 WIDTHS = {f"{c}{b}": ("int", b, c == "i") for c in "iu" for b in (8, 16, 32, 64)}
 LONGEST = 2 ** 31 - 1              # taken for granted, and written down in languages/README.md: no list has more items
 BACK = {"==": "eq", "!=": "ne", "<": "lt", "<=": "le", ">": "gt", ">=": "ge"}
@@ -53,7 +53,7 @@ def ty(t):
 
 def say(t):
     return {"int": lambda: "int", "lit": lambda: "int", "must": lambda: t[1], "list": lambda: f"[{say(t[1])}]", "opt": lambda: f"{say(t[1])}?",
-            "map": lambda: f"[{t[1]}: {say(t[2])}]"}.get(t[0], lambda: t[0])()
+            "map": lambda: f"[{t[1]}: {say(t[2])}]", "dec": lambda: t[1] or f"decimal({t[3]})"}.get(t[0], lambda: t[0])()
 
 
 def parts(s):
@@ -72,7 +72,7 @@ class Signature:
 
     def __init__(self, line, types, default):
         self.line, self.sizes, self.trusted = line, {}, False
-        m = re.fullmatch(r"\((.*)\)\s*(?:->\s*(.+?))?", line.strip())
+        m = re.fullmatch(r"\((.*?)\)\s*(?:->\s*(.+?))?", line.strip())
         if not m:
             raise BadLine(f"`rattle: {line}` is not understood: rattle: (name: type, ...) -> type")
         self.params = []
@@ -99,7 +99,7 @@ class Signature:
                 if not m or "__" in m[1] or m[1] in dict(fields):
                     raise BadLine(f"`{part.strip()}` is not understood: field: type")
                 t = self.type(m[2], types, default)
-                if t[0] not in ("int", "must", "bool", "text"):
+                if t[0] not in ("int", "must", "bool", "text", "dec"):
                     raise BadLine(f"`{part.strip()}`: a field is a whole number, a bool or a text")
                 fields.append((m[1], t))
             return "record", tuple(fields)
@@ -127,12 +127,20 @@ class Signature:
             return default
         if s in WIDTHS:
             return WIDTHS[s]
+        if m := re.fullmatch(r"decimal\((\d\d?)\)", s):
+            if int(m[1]) > decimals.MOST:
+                raise BadLine(f"`{s}`: more than {decimals.MOST} decimals")
+            return decimals.plain(int(m[1]))
         if s in types:
             if isinstance(types[s], str):
                 raise BadLine(types[s])
+            if got := decimals.of(s, types[s]):
+                return got
             return "must", s, types[s], *default[1:]
         if re.search(r"\bself\b", s):                        # the condition written where the type goes
             try:
+                if got := decimals.parse(s):
+                    return decimals.of(s, got)
                 conds = refine.parse(s, lambda n: types.get(n) if type(types.get(n)) is int else None)
             except refine.NotUnderstood as e:
                 raise BadLine(f"the condition `{s}` is not understood: {e}") from None
@@ -223,6 +231,7 @@ class Lower:
         """resolve(name, node) -> (unit, Signature) of a function that has a `rattle:` line, or raises Refused."""
         self.p, self.sig, self.fn, self.node, self.resolve, self.out = profile, sig, name, node, resolve, result
         self.declared, self.steps, self.calls, self.refused = dict(sig.params), [], {}, []
+        self.scales, self.between = {}, between                # {variable: how many decimals it has} (decimals.py)
         self.kinds = {}                                        # {variable: what its declaration says} (declared.py)
 
     def has_call(self, e):
@@ -241,11 +250,22 @@ class Lower:
 
     def function(self, body):
         """T.Function, or None with the reasons in self.refused."""
+        before = list(self.refused)
+        while True:
+            try:
+                return self.once(body)
+            except decimals.Again:                             # each time a variable has more decimals than before, and MOST is the end
+                self.refused, self.steps, self.calls = list(before), [], {}
+                if max(self.scales.values()) > decimals.MOST:
+                    self.refused.append((self.at(self.node)[:2], f"{max(self.scales, key=self.scales.get)} gets more and more decimals: round it"))
+                    return None
+
+    def once(self, body):
         given = []
         here = self.at(self.node)
         for p, t in self.sig.params:
             inner = t[1] if t[0] == "opt" else t
-            if inner[0] == "must" and t[0] != "opt":
+            if inner[0] in ("must", "dec") and t[0] != "opt":
                 given += [(op, T.Name(p, "local", at=here), T.Const(c, at=here), refine.claim(inner[1], inner[2], p)) for op, c in inner[2]]
         for p, n in self.sig.sizes.items():
             size = T.Const(n, at=here) if type(n) is int else T.Name(n, "local", at=here)
@@ -328,6 +348,12 @@ class Lower:
                 raise Refused(n, f"{x} would be another name for the same map")
             if t[0] == "list" and e[0] in ("var", "if"):
                 raise Refused(n, f"{x} would be another name for the same list")
+            if t[0] == "dec" or x in self.scales or whole(t) and declared.is_exact(self.p, self.kinds.get(x)):
+                if not (t[0] == "dec" or whole(t)):
+                    raise Refused(n, f"{x} is a decimal and gets {say(t)}")
+                declared.exact(self.p, x, self.kinds.get(x), n)
+                tree, env[x] = decimals.store(self, x, tree, t, n)
+                return [T.Assign((T.Name(x, "local", at=self.at(target[-1])),), tree, at=self.at(n))], env
             kind = declared.fits(x, self.kinds[x], t, n, LIT, whole) if x in self.kinds else kind
             if kind and t[0] in ("lit", "int", "must"):
                 if t[0] == "lit" and not limits(kind)[0] <= self.constant(e, limits(kind)[0]) <= limits(kind)[1] or t[0] != "lit" and not self.wide(t, kind):
@@ -551,6 +577,8 @@ class Lower:
         return self.known(T.Name(x, "local", at=self.at(n)), t, n)
 
     def known(self, e, t, n):
+        if t[0] == "dec":
+            return refine.Known(e, t[1], t[2], at=self.at(n)) if t[2] else e
         if t[0] == "must":
             return refine.Known(e, t[1], t[2], at=self.at(n))
         if t[0] == "int" and t[1] is not None:
@@ -582,6 +610,9 @@ class Lower:
         if not limits(t)[0] <= e[1] <= limits(t)[1]:
             raise Refused(e[-1], f"the number {e[1]} does not fit")
         return t
+
+    def e_dec(self, e, env):
+        return decimals.made(self, e, env)
 
     def e_bool(self, e, env):
         return T.Const(e[1], at=self.at(e[-1])), BOOL
@@ -623,6 +654,9 @@ class Lower:
         (a, s), (b, t) = self.ex(e[2], yes), self.ex(e[3], no)
         if whole(s) and whole(t):
             r = self.widen(s, t, e[-1])
+        elif "dec" in (s[0], t[0]):
+            (a, i), (b, j) = decimals.value(self, e[2], yes), decimals.value(self, e[3], no)
+            a, b, r = decimals.raised(self, a, i, max(i, j), e[-1]), decimals.raised(self, b, j, max(i, j), e[-1]), decimals.plain(max(i, j))
         elif s == t and s[0] not in ("list", "map"):
             r = s
         else:
@@ -659,6 +693,9 @@ class Lower:
     def e_un(self, e, env):
         if e[1] == "!":
             return self.cond(e, env)[0], BOOL
+        if e[1] == "-" and decimals.is_dec(self, e[2], env):
+            a, s = decimals.value(self, e[2], env)
+            return T.Un("neg", a, at=self.at(e[-1])), decimals.plain(s)
         a, t = self.number(e[2], env)
         if e[1] == "-":
             return self.fit(T.Un("neg", a, at=self.at(e[-1])), self.promote(t), e[-1])
@@ -715,6 +752,8 @@ class Lower:
     def e_bin(self, e, env):
         _, op, l, r, n = e
         at = self.at(n)
+        if (got := decimals.binary(self, e, env)) is not None:
+            return got
         if op in ("==", "!=") and l[0] == "call" and self.p.known.get(l[1]) == "compare3" and len(l[2]) == 2 and r[0] == "int" and r[1] == 0:
             return self.e_bin(("bin", "same" if op == "==" else "differs", *l[2], n), env)          # strcmp(a, b) == 0
         if op in ("same", "differs", "join") or op == "*" and self.p.name == "julia":
@@ -829,7 +868,7 @@ class Lower:
             if name not in dict(self.sig.records[x[1]]):
                 raise Refused(n, f"{x[1]} has no field {name} in its line")
             return self.e_var(("var", f"{x[1]}__{name}", n), env)
-        if (got := maps.read(self, e, env)) is not None:
+        if (got := maps.read(self, e, env)) is not None or (got := decimals.method(self, e, env)) is not None:
             return got
         how = self.p.methods.get(name)
         if how is None and x[0] == "var" and x[1] in env:
@@ -846,7 +885,7 @@ class Lower:
 
     def e_call(self, e, env):
         _, name, args, n = e
-        if (got := maps.read(self, e, env)) is not None:
+        if (got := maps.read(self, e, env)) is not None or (got := decimals.call(self, name, args, env, n)) is not None:
             return got
         if self.p.known.get(name) == "sametext" and len(args) >= 2:          # strcmp of MATLAB; std.mem.eql of Zig, after the type
             return self.e_bin(("bin", "same", *args[-2:], n), env)
@@ -950,12 +989,14 @@ class Lower:
                 if t == want:
                     return tree
             return self.give(e, env, want[1], what)
-        if want[0] == "must" and e[0] == "if":
+        if want[0] in ("must", "dec") and e[0] == "if":
             c, yes, no = self.cond(e[1], env)
             return T.Choose(c, self.give(e[2], yes, want, what), self.give(e[3], no, want, what), at=self.at(n))
         tree, t = self.ex(e, env)
         if t[0] == "opt":
             raise Refused(n, f"{short(n)} may be missing, and {what} is {say(want)}: test it first")
+        if want[0] == "dec" and (t[0] == "dec" or whole(t) and self.p.name not in ("java", "kotlin")):
+            return decimals.give(self, tree, t, want, what, n)
         if whole(want) and whole(t):
             if t != LIT and e[0] == "int" and want[-2] is not None and limits(want)[0] <= e[1] <= limits(want)[1]:
                 t = LIT                                                # a number that is written out, and fits

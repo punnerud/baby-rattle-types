@@ -116,7 +116,7 @@ class Syntax:
 
     # ---- expressions
     def expr(self, n):
-        got = self.p.expression(self, n)
+        got = decimals.expression(self, n) or self.p.expression(self, n)
         if got is not None:
             return got
         if (got := maps.expression(self, n)) is not None:
@@ -615,4 +615,4 @@ def walk(n):
         yield from walk(c)
 
 
-from . import cases, maps  # noqa: E402  (it needs the names above)
+from . import cases, decimals, maps  # noqa: E402  (it needs the names above)

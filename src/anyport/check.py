@@ -16,7 +16,7 @@ from shared import tree as T
 from shared.check import CAP, KEEP
 from shared.tree import Language, Sig
 
-from . import cobol, declared, lower, maps
+from . import cobol, decimals, declared, lower, maps
 from . import sqlw
 from .profiles import ALL, BY, DIALECTS, FUNCTIONS
 from .syntax import Refused, Syntax, place, short, text, walk
@@ -83,7 +83,7 @@ def one_type(name, condition, at, types):
     if name in types and types[name] != condition:
         return [(*at, f"the type {name} is declared twice")]
     try:
-        types[name] = refine.parse(condition, lambda n: types.get(n) if type(types.get(n)) is int else None)
+        types[name] = decimals.parse(condition) or refine.parse(condition, lambda n: types.get(n) if type(types.get(n)) is int else None)
     except refine.NotUnderstood as e:
         types[name] = f"the condition of {name} is not understood: {e}"
         return [(*at, types[name])]
@@ -343,6 +343,9 @@ class File:
                 told = m[1]
             if p.name == "julia" and "Abstract" in told:
                 raise Refused(x, f"{short(x)}: an AbstractVector may start anywhere: write Vector{{Int}}")
+            if inner[0] == "dec":
+                self.exact(x, told, q)
+                continue
             w = p.width([x_ for x_ in re.findall(r"[A-Za-z_]\w*", told) if p.fold(x_) != q])
             if p.native and lower.whole(inner):
                 if w is None:
@@ -376,12 +379,22 @@ class File:
             if len(got) != 1:
                 raise Refused(x, f"the type of the field {q}.{name} is not found in the files that were given" if not got else f"the field {q}.{name} is declared with more than one type")
             k = got.pop()
+            if ft[0] == "dec":
+                declared.exact(p, f"the field {q}.{name}", k, x)
             if lower.whole(ft):
                 if k is None or k[0] != "int":
                     raise Refused(x, f"the field {q}.{name} is declared as {k[1] if k and k[0] == 'odd' else 'a type'}, which is no whole number that is known here")
                 ft = ("must", *ft[1:3], *k[1:]) if ft[0] == "must" else k if ft[0] == "int" else ft
             out.append((name, ft))
         f.sig.params = [(a, ("record", tuple(out)) if a == q else b) for a, b in f.sig.params]
+
+    def exact(self, x, told, q=None):
+        """A decimal in the line has to be the language's exact one in its own declaration."""
+        want = decimals.TYPE.get(self.p.name)
+        if want is None:
+            raise Refused(x, f"exact decimals are not read in {self.p.title}: count in the smallest unit, such as cents")
+        if self.p.name not in ("python", "ruby") and want not in [w for w in declared.words_of(told) if w != q]:
+            raise Refused(x, f"{q or 'the result'} has decimals in the line, so its type has to be {want}")
 
     def receiver(self, n, name, method):
         """Is `name` the object that the method `n` is called on?"""
@@ -438,6 +451,12 @@ class File:
         if p.name == "pascal":
             f.result = "result"
         inner = r[1] if r[0] in ("opt", "list") else r
+        if inner[0] == "dec":
+            body = f.body.start_byte if f.body is not None else n.end_byte
+            head = n.text[:max(0, body - n.start_byte)].decode("utf-8", "replace")
+            if p.name == "powershell":                         # what it writes out has the type of the value
+                return
+            return self.exact(n, head[head.rfind(")"):] if p.name in ("kotlin", "scala") else head.split("(")[0])
         if not p.native or not lower.whole(inner) or p.name == "shell":
             return
         body = f.body.start_byte if f.body is not None else n.end_byte

@@ -217,6 +217,19 @@ def fits(x, k, t, n, lit, whole):
     return k
 
 
+def exact(p, x, k, n):
+    """Refuses a decimal for a name that is declared as something else than the language's exact decimal."""
+    if k is not None and not is_exact(p, k):
+        raise Refused(n, f"{x} is declared as {k[1] if k[0] == 'odd' else 'another type'}, and gets a decimal")
+
+
+def is_exact(p, k):
+    return k is not None and k[0] == "odd" and p.name in DECIMAL and k[1].split(".")[-1].strip() == DECIMAL[p.name]
+
+
+DECIMAL = {"csharp": "decimal", "java": "BigDecimal", "kotlin": "BigDecimal", "scala": "BigDecimal"}
+
+
 # ---------------------------------------------------------------- fields
 
 def bodies(p, source, name):

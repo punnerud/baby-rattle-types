@@ -91,7 +91,8 @@ def shows(known, conds):
             high.append(c - (op == "lt") + k)
     if not low and not high:
         return "finds no end of it, up or down" if known and {op for op, _ in conds} <= {"ge", "gt", "le", "lt"} else ""
-    return f"can show {f'{max(low)} <= ' if low else ''}self{f' <= {min(high)}' if high else ''}"
+    write = lambda v: type(conds[0][1])(v, conds[0][1].scale) if hasattr(conds[0][1], "scale") else v      # a decimal (anyport/decimals.py)
+    return f"can show {f'{write(max(low))} <= ' if low else ''}self{f' <= {write(min(high))}' if high else ''}"
 
 
 def broken(site, name, conds):

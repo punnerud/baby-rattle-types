@@ -40,21 +40,21 @@ The number is how much of the plan is done; each page says what is read and what
 
 <!-- languages: written by src/anyport/progress.py -->
 1. [JavaScript](lang/javascript/README.md) 85%
-2. [Python](lang/python/README.md) 90%
-3. [Java](lang/java/README.md) 85%
+2. [Python](lang/python/README.md) 95%
+3. [Java](lang/java/README.md) 90%
 4. [PHP](lang/php/README.md) 85%
-5. [C#](lang/csharp/README.md) 85%
+5. [C#](lang/csharp/README.md) 90%
 6. [TypeScript](lang/typescript/README.md) 85%
 7. [C++](lang/cpp/README.md) 85%
-8. [Ruby](lang/ruby/README.md) 80%
+8. [Ruby](lang/ruby/README.md) 85%
 9. [C](lang/c/README.md) 70%
 10. [Swift](lang/swift/README.md) 80%
 11. [Go](lang/go/README.md) 85%
 12. [R](lang/r/README.md) 65%
 13. [Shell](lang/shell/README.md) 65%
-14. [Kotlin](lang/kotlin/README.md) 85%
-15. [Scala](lang/scala/README.md) 75%
-16. [PowerShell](lang/powershell/README.md) 70%
+14. [Kotlin](lang/kotlin/README.md) 90%
+15. [Scala](lang/scala/README.md) 80%
+16. [PowerShell](lang/powershell/README.md) 75%
 17. [Dart](lang/dart/README.md) 80%
 18. [Objective-C](lang/objc/README.md) 70%
 19. [Rust](lang/rust/README.md) 80%
@@ -131,7 +131,7 @@ Run `rattle-types` after each change; 0 means proved, 1 means problems, 2 means 
 - Before you start on a function: `rattle-types claim FILE::FUNCTION --as NAME`. Before a merge: `rattle-types merge-check A B`.
 ```
 
-`switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md).
+`switch`, `match` and `when` are read in 23 languages, and `CASE` in SQL: [what a branch may say](lang/SWITCH.md). Maps are read in 16, written `[text: Money]`: [how](lang/MAPS.md). Exact decimals in 7, written `0.00 <= self <= 1000.00`: [how](lang/DECIMALS.md).
 
 ## Many people or agents at once
 

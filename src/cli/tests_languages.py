@@ -382,6 +382,25 @@ def check_found_by_agents():
     for file, code in declarations.KEPT:
         if got := problems({file: code.encode()}):
             out.append(f"declaration, {file}: {got}")
+    # exact decimals: what rounds by itself, and what is no exact decimal, is refused
+    line = "rattle: (a: 0.00 <= self <= 100.00, b: 0.00 <= self <= 100.00) -> 0.00 <= self <= 200.00"
+    java = "class A {\n  // " + line + "\n  static BigDecimal f(%s a, BigDecimal b) { %s }\n}\n"
+    python = lambda body: f"# {line}\ndef f(a, b):\n    {body}\n"
+    for file, code, says in (("a.py", python("return a + b"), None), ("a.py", python("return a - b"), "-100.00 <= self"), ("a.py", python("return a * b"), "round it"), ("a.py", python("return a / b"), "rounds a decimal"),
+                             ("a.py", python("return a + Decimal(0.1)"), "does not read"), ("a.py", python("return round(a)"), "gives an int"), ("a.py", python("return int(a)"), "does not know"),
+                             ("a.py", python("t = Decimal('1')\n    for i in range(3):\n        t = t * Decimal('1.5')\n    return a"), "round it"),
+                             ("a.py", python("t = 0\n    if a > b:\n        t = a - b\n    return t"), None), ("a.py", python("return round(a * b, 2)"), "0.00 <= self <= 10000.00"),
+                             ("a.py", "# rattle: (a: decimal(2), b: decimal(2)) -> decimal(2)\ndef f(a, b):\n    return a + b\n", "leave its range"),
+                             ("A.java", java % ("BigDecimal", "return a.add(b);"), None), ("A.java", java % ("double", "return b;"), "has to be BigDecimal"), ("A.java", java % ("BigDecimal", "if (a.equals(b)) { return a; } return b;"), "does not equal"),
+                             ("A.java", java % ("BigDecimal", "if (a == b) { return a; } return b;"), "not equal"), ("A.java", java % ("BigDecimal", "return a.divide(b, 2, RoundingMode.HALF_UP);"), "divisor may be 0"),
+                             ("A.java", java % ("BigDecimal", "if (b.compareTo(BigDecimal.ONE) < 0) { return a; } BigDecimal c = a.divide(b, 2, RoundingMode.HALF_UP); return b;"), None),
+                             ("A.java", java % ("BigDecimal", "return a.add(new BigDecimal(0.1));"), "does not read"), ("A.java", java % ("BigDecimal", "if (a.compareTo(b) == 1) { return a; } return b;"), "against 0"),
+                             ("a.kt", f"// {line}\nfun f(a: BigDecimal, b: BigDecimal): BigDecimal {{ return if (a == b) a else b }}\n", "not equal"),
+                             ("a.cs", f"class A {{\n  // {line}\n  static double F(decimal a, decimal b) {{ return 0; }}\n}}\n", "has to be decimal"), ("a.c", f"// {line}\ndouble f(double a, double b) {{ return a; }}\n", "smallest unit"),
+                             ("a.ps1", f"# {line}\nfunction Get-F([decimal]$a, [decimal]$b) {{\n    return $a + [decimal]0.1\n}}\n", "double first"), ("a.ps1", f"# {line}\nfunction Get-F([decimal]$a, [decimal]$b) {{\n    return $a + [decimal]0.5\n}}\n", None)):
+        got = problems({file: code.encode()})
+        if (says is None) != (not got) or says and not any(says in x[3] for x in got):
+            out.append(f"decimals, {file}, {code}: {got}")
     # maps: a value is read only where its key is there
     for args, body, says in (("m, k, j", "return m[k]", "the key may not be there"), ("m, k, j", "if k in m:\n        return m[j]\n    return 0", "the key may not be there"),
                              ("m, k, j", "if k in m:\n        k = j\n        return m[k]\n    return 0", "the key may not be there"), ("m, k, j", "if k not in m:\n        return 0\n    return m[k]", None),

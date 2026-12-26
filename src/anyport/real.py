@@ -14,12 +14,13 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from anyport import check, lower, meaning                        # noqa: E402
+from anyport import check, decimals, lower, meaning                        # noqa: E402
 from anyport.profiles import ALL, BY                             # noqa: E402
 
 LANG = ROOT.parent / "lang"
@@ -95,6 +96,33 @@ LOOKS = {
     "powershell": "function Get-Plook([hashtable]$m, [int]$a) {\n    if ($m.ContainsKey(\"a\") -and $a -gt 0) { return $m[\"a\"] }\n    if ($a -eq 0) { return $m.Count }\n    return 7\n}",
     "cpp": "int look_(const std::map<std::string, int>& m, int a) {\n  if (m.contains(\"a\") && a > 0) { return m.at(\"a\"); }\n  return 7;\n}",
 }
+
+
+# Exact decimals: sums, products, comparisons, and every way of rounding, also of negative numbers and of what lies halfway
+_RULE = "{c} rattle: (a: -100.00 <= self <= 100.00, b: 0.00 <= self <= 9.99) -> decimal(2)\n"
+_BIG = lambda new, kw: ("static java.math.BigDecimal cash%d(java.math.BigDecimal a, java.math.BigDecimal b) {\n" if new else "fun cash%d(a: java.math.BigDecimal, b: java.math.BigDecimal): java.math.BigDecimal {\n") + (
+    f"  if (a.compareTo(b) < 0) {{{{ return a.subtract(b).multiply({new}java.math.BigDecimal(\"0.5\")).setScale(2, java.math.RoundingMode.%s){kw} }}}}\n"
+    f"  return a.add({new}java.math.BigDecimal(\"0.05\")).multiply({new}java.math.BigDecimal(\"0.125\")).setScale(2, java.math.RoundingMode.%s){kw}\n}}}}").replace("{{", "{").replace("}}", "}")
+CASH = {
+    "python": ["def cash1(a, b):\n    if a < b:\n        return round((a - b) * Decimal(\"0.5\"), 2)\n    return round((a + Decimal(\"0.05\")) * Decimal(\"0.125\"), 2)"],
+    "csharp": ["public static decimal cash1(decimal a, decimal b) {\n  if (a < b) { return Math.Round((a - b) * 0.5m, 2); }\n  return Math.Round((a + 0.05m) * 0.125m, 2, MidpointRounding.AwayFromZero);\n}",
+               "public static decimal cash2(decimal a, decimal b) {\n  if (a < b) { return Math.Floor(a * b); }\n  return Math.Truncate(a - b * 3);\n}"],
+    "java": [_BIG("new ", ";") % (1, "HALF_UP", "HALF_EVEN"), _BIG("new ", ";") % (2, "FLOOR", "DOWN"), _BIG("new ", ";") % (3, "DOWN", "FLOOR"), _BIG("new ", ";") % (4, "HALF_EVEN", "HALF_UP")],
+    "kotlin": [_BIG("", "") % (1, "HALF_UP", "HALF_EVEN"), _BIG("", "") % (2, "FLOOR", "DOWN")],
+    "scala": ["def cash1(a: BigDecimal, b: BigDecimal): BigDecimal = {\n  if (a < b) ((a - b) * BigDecimal(\"0.5\")).setScale(2, BigDecimal.RoundingMode.HALF_UP) else ((a + BigDecimal(\"0.05\")) * BigDecimal(\"0.125\")).setScale(2, BigDecimal.RoundingMode.HALF_EVEN)\n}",
+              "def cash2(a: BigDecimal, b: BigDecimal): BigDecimal = {\n  if (a < b) (a * b).setScale(1, BigDecimal.RoundingMode.FLOOR) else (a * b).setScale(1, BigDecimal.RoundingMode.DOWN)\n}"],
+    "ruby": ["def cash1(a, b)\n  return ((a - b) * BigDecimal(\"0.5\")).round(2) if a < b\n  ((a + BigDecimal(\"0.05\")) * BigDecimal(\"0.125\")).floor(2)\nend",
+             "def cash2(a, b)\n  (a * b).truncate(1)\nend"],
+    "powershell": ["function cash1([decimal]$a, [decimal]$b) {\n    if ($a -lt $b) { return [math]::Round(($a - $b) * [decimal]0.5, 2) }\n    return [math]::Floor($a * $b)\n}"],
+}
+SPLIT = "static java.math.BigDecimal share(java.math.BigDecimal a, java.math.BigDecimal b) {\n  return a.divide(b, 2, java.math.RoundingMode.HALF_UP);\n}"
+IMPORTS = {"python": "from decimal import Decimal\n\n\n", "ruby": "require \"bigdecimal\"\n\n"}
+
+
+def coin(p, v):
+    """A decimal as an argument."""
+    s = str(v)
+    return {"csharp": f"{s}m", "java": f'new java.math.BigDecimal("{s}")', "python": f'Decimal("{s}")', "powershell": f"{s}d" if v >= 0 else f"(-{s[1:]}d)"}.get(p.name, f'{"java.math." if p.name == "kotlin" else ""}BigDecimal("{s}")')
 
 
 def table(p, m):
@@ -210,6 +238,10 @@ def probes(p):
     text = "\n\n".join(say + one.format(f=k, e=var(v) if n in ("php", "perl", "powershell") else v) for k, v in ex.items())
     if n in CHOICE:
         text += "\n\n" + say + CHOICE[n]
+    for one_ in CASH.get(n, ()):
+        text += "\n\n" + IMPORTS.get(n, "") * (one_ is CASH[n][0]) + _RULE.replace("{c}", c) + one_
+    if n == "java":
+        text += "\n\n" + _RULE.replace("{c}", c).replace("-100", "0").replace("b: 0.00", "b: 0.01") + SPLIT
     if n in LOOKS:
         text += f"\n\n{c} rattle: (m: [text: int], a: int) -> int\n" + LOOKS[n]
     names = [f"{k}_" for k in (*ex, *(['pick'] if n in CHOICE else []))]
@@ -224,6 +256,8 @@ def probes(p):
 # ---------------------------------------------------------------- the calls, as each language writes them
 
 def number(p, v):
+    if isinstance(v, decimals.Scaled):
+        return coin(p, v)
     if p.name == "r":
         return f"{v}L" if v >= 0 else f"(-{-v}L)"
     if p.name == "sql" and v == -2 ** 31:
@@ -272,7 +306,7 @@ def program(p, stem, text, calls, d):
     if n == "shell":
         return [tool("bash"), put("t.sh", text + "\n" + dot("{f} {a}", " "))]
     if n == "powershell":
-        return [tool("pwsh"), "-NoProfile", "-File", put("t.ps1", text + "\n" + dot("Write-Output ([long]({f} {a}))", " "))]
+        return [tool("pwsh"), "-NoProfile", "-File", put("t.ps1", text + "\n" + "\n".join(f"Write-Output ([{'decimal' if f.lower().startswith('cash') else 'long'}]({f} {' '.join(a)}))" for f, a in args))]
     if n == "lua":
         put("m.lua", text)
         return [tool("lua", "lua5.4"), put("t.lua", f"local M = dofile({str(d / 'm.lua')!r})\n" + dot("print(M.{f}({a}))"))]
@@ -398,6 +432,9 @@ def value(p, t, rnd):
         t = t[1]
     if t[0] == "text":
         return rnd.choice(("", "a", "group", "seat "))
+    if t[0] == "dec":
+        ends_ = [c for _, c in t[2]] or [-10 ** 6, 10 ** 6]
+        return decimals.Scaled(rnd.choice((min(ends_), max(ends_), max(min(ends_), 0), *(rnd.randint(min(ends_), max(ends_)) for _ in range(5)))), t[3])
     if t[0] == "map":
         return {k: value(p, t[2], rnd) for k in ("a", "b", "c") if rnd.random() < 0.5}
     if t[0] == "list":
@@ -438,16 +475,16 @@ def one(p, path, text, seed, many):
                 except meaning.Fault:
                     continue
                 calls.append((g.name, xs))
-                want.append(v)
+                want.append(decimals.Scaled(v, g.sig.result[3]) if g.sig.result[0] == "dec" else v)
     if len({f for f, _ in calls}) < len(trees):
         bad += [f"no input of {set(t.split('@')[0] for t in trees) - {f for f, _ in calls}} was without a fault"]
     with tempfile.TemporaryDirectory() as d:
         cmd = program(p, Path(path).stem, text, calls, Path(d))
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env={**os.environ, "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"})      # 12.5, and not 12,5
         got = r.stdout.replace("\u2212", "-").split()         # some locales write a minus of their own
     if r.returncode or len(got) != len(want):
         return 0, bad + [f"{Path(path).name}: status {r.returncode}, {len(got)} answers of {len(want)}: {(r.stderr or r.stdout)[-600:]}"]
-    wrong = [f"{Path(path).name}: {f}({', '.join(map(str, xs))}) is {g}, and the tree says {w}" for (f, xs), w, g in zip(calls, want, got) if str(w) != re.sub(r"^-0$", "0", re.sub(r"\.0$", "", g))]
+    wrong = [f"{Path(path).name}: {f}({', '.join(map(str, xs))}) is {g}, and the tree says {w}" for (f, xs), w, g in zip(calls, want, got) if (Decimal(g) != Decimal(str(w)) if isinstance(w, decimals.Scaled) else str(w) != re.sub(r"^-0$", "0", re.sub(r"\.0$", "", g)))]
     return len(want), bad + wrong[:5] + [f"... {len(wrong)} wrong"] * bool(wrong)
 
 
