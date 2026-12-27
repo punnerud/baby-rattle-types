@@ -10,6 +10,9 @@ A language agnostic Rattle Types system
 of those types, not just the ones you test, and through every function that it calls. What could crash, overflow or give a value outside its
 type is stopped before the program runs. Your code, your compiler and your build stay as they are.
 
+A green answer means proved. What Baby cannot read or cannot prove in such a function is an error, never a silent pass, so some code that is
+right is stopped too. [What it does not check](#what-it-does-not-check).
+
 ```python
 # baby: (price: 0 <= self <= 10000, off: 0 <= self <= 100) -> 0 <= self <= 10000
 def reduced(price, off):
@@ -142,8 +145,27 @@ In a function with a baby line, and in all that it calls:
 Everyday forms are read too: short functions (`=>`), methods with `self`, and in most of the languages values put into a text (f-strings,
 templates, `$"…"`, `+`), where a division inside is checked like any other.
 
-**Not covered:** whether the result is the one you meant, loops that never end, running out of memory or stack, two threads changing the same
-thing, what a text holds, `double` and `float`, and most objects. Code that the tool cannot read, in a covered function, is an error and not a silent pass.
+## What it does not check
+
+| Not checked | What that means |
+|---|---|
+| whether the result is the one you meant | a price of 40 is a valid `Price`, also when it should have been 50 |
+| that a loop ends | what is proved holds if the function comes to an end |
+| running out of memory or stack | |
+| two threads that change the same thing | |
+| `float` and `double` | refused in a covered function; whole numbers in all languages, exact decimals in 9 |
+| what a text holds | a text may be passed on, joined and compared, no more |
+| most objects | fields and simple methods are read in some languages; inheritance and shared state are not |
+| code without a baby line | a call from there is a warning, and an error in a strict file |
+| `baby:trust` and `baby:weak` | taken at their word, and listed or warned about in every run |
+
+**Who proves it.** `baby` uses a small prover of its own. With `--full`, Rattle's proof checker AnTT has to accept every proof too. Neither checks
+that the code was *read* correctly: the parsers, the reader and the table of each language's rules are trusted. They are tested against the
+languages' own compilers, and mistakes have been found there. If you find one, please open an issue.
+
+**How much it can prove.** Expect to be stopped at first, and to narrow a type or add a test. In ordinary Python without any baby lines, a random
+sample of the standard library, 28% of the divisions, indexes and shifts that are not trivial [could be proved](src/README.md). With lines the
+prover knows more, but how much of real code passes has not been measured yet. That and the rest is in the [to-do list](TODO.md).
 
 ## Install
 
@@ -248,6 +270,7 @@ function is written, and it is proved again as code of the new language. What ca
 |---|---|
 | [`lang/`](lang/README.md) | one folder per language: examples, and what is particular to it |
 | [`src/`](src/README.md) | the code, its tests, and what has been measured |
+| [`TODO.md`](TODO.md) | what is missing, and what comes next |
 
 A line in full: `baby: (total: int, xs: [Money], off: Percent?) -> Money`. `[ ]` is a list, `?` may be missing, `[Money; n]` has at least `n`
 items. A cache that several machines share: `RATTLE_TYPES_CACHE_URL` (off until you set it).
