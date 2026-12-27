@@ -4,7 +4,8 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 ## The shared prover
 
-- [ ] Measure how much real code with baby lines passes, per language, and publish the number whatever it is
+- [x] Measure how much real code with baby lines passes, and publish the number whatever it is: [6%](src/survey/PROVED.md) in four languages
+- [ ] The same for the other languages, and with lines written by a person
 - [ ] Products and quotients of two variables, such as the average of a list
 - [ ] Say why a proof failed with an example that breaks it, wherever there is one
 - [ ] Conditions between two parameters, such as `low <= high`
@@ -15,6 +16,9 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 - [ ] `float` and `double`: ranges, with what rounding may add
 - [ ] What a text holds: its length, and texts that are numbers
+- [ ] Fields that are named without `this`, and fields that a method sets: what stops most functions in the measurement
+- [ ] A word for a value that is only kept and handed on, such as an object of the project
+- [ ] Overloads that differ only in their types
 - [ ] Objects: more than fields and simple methods
 - [ ] Writing to maps, and loops over them
 - [ ] `map`, `filter` and `reduce` in Swift, Scala, Rust and more
@@ -24,6 +28,7 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 ## Trust
 
+- [ ] Imports in every language: Java, TypeScript, JavaScript, Python and Go look at classes and imports; elsewhere a free function is taken to be the one of its name in the files given
 - [ ] Compare more of each language's rules with its own compiler, with random programs
 - [ ] Let AnTT check more than the proofs: the step from the shared tree to what is proved
 - [ ] Two threads: refuse what is shared and changed, where the language shows it

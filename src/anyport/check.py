@@ -16,7 +16,7 @@ from shared import tree as T
 from shared.check import CAP, KEEP
 from shared.tree import Language, Sig
 
-from . import cobol, decimals, declared, lower, maps, own
+from . import cobol, decimals, declared, lower, maps, names, own
 from . import sqlw
 from .profiles import ALL, BY, DIALECTS, FUNCTIONS
 from .syntax import Refused, Syntax, place, short, text, walk
@@ -559,26 +559,36 @@ class Checked:
                 break
         return {self.p.fold(x) for x in out}
 
+    def promise(self, f, caller, name, n, here):
+        """(unit, line) of the one function that is meant."""
+        if not here:
+            raise Refused(n, f"{name}() is not in the files that were given, or the checker does not know what it does")
+        if len(here) > 1:
+            raise Refused(n, f"{name}() is there more than once, so nobody can tell which one is meant")
+        (h, g), = here
+        if g.sig is None or g.why:
+            raise Refused(n, f"{name}() has no baby line" if not g.why else f"the baby line of {name} is not understood")
+        if g.weak and not self.strict[h.path] and caller is not None and not (caller.weak and not self.strict[f.path]):
+            raise Refused(n, f"{name}() is marked baby:weak, so only another weak function may call it")
+        return self.unit(h, g), g.sig
+
     def resolver(self, f, caller=None):
         def resolve(name, n):
             *before, last = re.split(r"\.|::", name)
+            if self.p.name not in DIALECTS and self.p.name != "cobol" and own.module(self.p.name) is None:
+                got = names.find(self.p, self.by, f, caller, name, n)
+                if not got and before:
+                    raise Refused(n, f"{name}() is not in the files that were given: no {last} of theirs lies in a class, module or file called {before[-1]}")
+                if not got and self.by.get(last):
+                    raise Refused(n, f"{name}() is not in the files that were given: a function of that name is in another class or file, and nothing here says that it is meant")
+                return self.promise(f, caller, name, n, got)
             got = self.by.get(last, [])
             if before:                                          # `Rules.fare`: only the fare that lies in something called Rules
                 q = self.p.fold(before[-1])
                 got = [x for x in got if (x[0] is f if q in ("this", "self", "me") else q in self.places(*x))]
                 if not got:
                     raise Refused(n, f"{name}() is not in the files that were given: no {last} of theirs lies in a class, module or file called {before[-1]}")
-            here = [x for x in got if x[0] is f] or got
-            if not here:
-                raise Refused(n, f"{name}() is not in the files that were given, or the checker does not know what it does")
-            if len(here) > 1:
-                raise Refused(n, f"{name}() is there more than once, so nobody can tell which one is meant")
-            (h, g), = here
-            if g.sig is None or g.why:
-                raise Refused(n, f"{name}() has no baby line" if not g.why else f"the baby line of {name} is not understood")
-            if g.weak and not self.strict[h.path] and caller is not None and not (caller.weak and not self.strict[f.path]):
-                raise Refused(n, f"{name}() is marked baby:weak, so only another weak function may call it")
-            return self.unit(h, g), g.sig
+            return self.promise(f, caller, name, n, [x for x in got if x[0] is f] or got)
         resolve.function = lambda name, n: next((g for h, g in self.by.get(name, ()) if h is f), None) or next((g for _, g in self.by.get(name, ())), None)
         return resolve
 

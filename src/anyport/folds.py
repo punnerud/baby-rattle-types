@@ -234,7 +234,7 @@ def expand(low, body):
             return new[e[1]]
         if e[:1] == ("fold",):
             raise Refused(e[-1], "one inside another: put it in a variable, or in a function of its own")
-        return tuple(put(x, new) for x in e)
+        return type(e)(put(x, new) for x in e)
 
     def value(e, before, sure=True):
         if not isinstance(e, tuple):
@@ -245,7 +245,7 @@ def expand(low, body):
             return loop((*e[:3], value(e[3], before), *e[4:]), before)
         if e[:1] in (("and",), ("or",), ("if",)):
             return (e[0], value(e[1], before, sure), *(value(x, before, False) for x in e[2:]))
-        return tuple(value(x, before, sure) for x in e)
+        return type(e)(value(x, before, sure) for x in e)
 
     def go(stmts):
         out = []

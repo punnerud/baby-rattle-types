@@ -168,9 +168,10 @@ templates, `$"…"`, `+`), where a division inside is checked like any other.
 that the code was *read* correctly: the parsers, the reader and the table of each language's rules are trusted. They are tested against the
 languages' own compilers, and mistakes have been found there. If you find one, please open an issue.
 
-**How much it can prove.** Expect to be stopped at first, and to narrow a type or add a test. In ordinary Python without any baby lines, a random
-sample of the standard library, 28% of the divisions, indexes and shifts that are not trivial [could be proved](src/README.md). With lines the
-prover knows more, but how much of real code passes has not been measured yet. That and the rest is in the [to-do list](TODO.md).
+**How much it can prove.** Little of ordinary code, so far. We gave every function of 16 known open source projects in Java, TypeScript, Go and
+Python the baby line that its own types say, and changed nothing else. Of 13,017 functions, 2,322 have only types that baby has a word for, and
+**138 of those (6%) are proved** as they stand; that is 1% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
+is mostly objects and calls to libraries is refused, not guessed. [The numbers, and what stops the rest](src/survey/PROVED.md).
 
 ## Install
 

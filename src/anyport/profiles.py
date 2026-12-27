@@ -13,9 +13,9 @@ from dataclasses import dataclass, field
 
 from . import cobol, lisp, scratch, vb, words
 from .declared import FLOATS
-from .syntax import LEVEL, Refused, place, short, text, walk
+from .syntax import FIELD, LEVEL, Refused, place, short, text, walk
 
-I16, I32, I64, U8, U32, U64, DOUBLE, BIG = *(("int", b, True) for b in (16, 32, 64)), *(("int", b, False) for b in (8, 32, 64)), ("int", 54, True), ("int", None, True)
+I8, I16, I32, I64, U8, U16, U32, U64, DOUBLE, BIG = *(("int", b, True) for b in (8, 16, 32, 64)), *(("int", b, False) for b in (8, 16, 32, 64)), ("int", 54, True), ("int", None, True)
 C_LIKE = {"=": "=", "+=": "+", "-=": "-", "*=": "*", "/=": "/", "%=": "%", "<<=": "<<", ">>=": ">>"}
 TRUNC = {"/": "trunc", "%": "truncmod"}
 C_WIDTHS = {"int": I32, "long": I64, "short": I16, "int64_t": I64, "int32_t": I32, "uint32_t": U32, "uint64_t": U64, "uint8_t": U8, "size_t": U64, "unsigned": U32,
@@ -146,7 +146,7 @@ def swift_expression(s, n):
         return "bin", text(k[1]), s.expr(k[0]), ("none", n), n
     if n.type == "navigation_expression":
         k = s.kids(n)
-        return "method", s.expr(k[0]), text(k[1]).lstrip("."), (), n
+        return "method", s.expr(k[0]), text(k[1]).lstrip("."), FIELD, n
 
 
 def swift_callee(s, n):
@@ -218,7 +218,7 @@ def dart_chain(s, n, first, rest):
     if t == "!":
         return "sure", dart_chain(s, n, first, front), n
     if re.fullmatch(r"\.\w+", t):
-        return "method", dart_chain(s, n, first, front), t[1:], (), n
+        return "method", dart_chain(s, n, first, front), t[1:], FIELD, n
     raise Refused(n, short(n))
 
 
@@ -405,7 +405,7 @@ def zig_expression(s, n):
         elif c.type == "FieldOrFnCall" and re.sub(r"\s", "", text(c)) == ".len":
             e = "call", "len", (e,), n
         elif c.type == "FieldOrFnCall" and re.fullmatch(r"\.\w+", re.sub(r"\s", "", text(c))):
-            e = "method", e, re.sub(r"\W", "", text(c)), (), n           # a field: of a record, or refused
+            e = "method", e, re.sub(r"\W", "", text(c)), FIELD, n           # a field: of a record, or refused
         else:
             raise Refused(n, short(n))
     return e
@@ -583,7 +583,7 @@ def powershell_expression(s, n):
         args = [x for x in s.named(c[1]) if x.type != "command_argument_sep"] if len(c) > 1 else []
         return "call", s.p.fold(text(c[0])), tuple(s.expr(a) for a in args), n
     if n.type == "member_access":
-        return "method", s.expr(k[0]), text(k[-1]).lower().lstrip("."), (), n
+        return "method", s.expr(k[0]), text(k[-1]).lower().lstrip("."), FIELD, n
     if n.type == "invokation_expression" and len(k) == 4 and text(k[1]) == ".":
         args = next((c for c in walk(k[3]) if c.type == "argument_expression_list"), None)
         return "method", s.expr(k[0]), text(k[2]).lower(), tuple(s.expr(a) for a in s.named(args)) if args is not None else (), n
@@ -867,12 +867,12 @@ ALL = [
     P("python", "Python", (".py",), "python", "#", BIG, division={"/": "float", "//": "floor", "%": "floormod"}, index="from_end", ops={"//": "//"}, level=BITS,
       known={"len": "len", "min": "min", "max": "max", "abs": "abs", "int": "same"}, methods={}, pushes=("append",),
       assigns={**C_LIKE, "//=": "//"}, hooks={"statement": python_statement, "expression": python_expression, "range": python_range}),
-    P("java", "Java", (".java",), "java", "//", I32, shift="mask", promote=32, known={**MATH, "Math.floorDiv": "divfloor", "Math.floorMod": "floormod", **casts({"int": I32, "long": I64})},
-      native={"int": I32, "long": I64, "short": I16}, methods={"length": "len"}, text_equal=False, hooks={"expression": cast()}),
+    P("java", "Java", (".java",), "java", "//", I32, shift="mask", promote=32, known={**MATH, "Math.floorDiv": "divfloor", "Math.floorMod": "floormod", **casts({"int": I32, "long": I64, "short": I16, "byte": I8, "char": U16})},
+      native={"int": I32, "long": I64, "short": I16, "byte": I8, "char": U16}, methods={"length": "len"}, text_equal=False, hooks={"expression": cast()}),
     P("php", "PHP", (".php",), "php", "//", I64, "trap", division={"/": "float", "%": "truncmod"}, known={"count": "len", "intdiv": "divtrunc", "min": "min", "max": "max", "abs": "abs"},
       ops={"===": "==", "!==": "!="}, words={"null": ("none",)}, native={"int": I64}, shift="count", hooks={"statement": php_statement}),
-    P("csharp", "C#", (".cs",), "csharp", "//", I32, shift="mask", promote=32, known={"Math.Min": "min", "Math.Max": "max", "Math.Abs": "abs or stop", **casts({"int": I32, "long": I64})},
-      native={"int": I32, "long": I64, "short": I16, "byte": U8, "uint": U32, "ulong": U64}, methods={"Length": "len", "Count": "len"}, pushes=("Add",), hooks={"expression": cast()}),
+    P("csharp", "C#", (".cs",), "csharp", "//", I32, shift="mask", promote=32, known={"Math.Min": "min", "Math.Max": "max", "Math.Abs": "abs or stop", **casts({"int": I32, "long": I64, "short": I16, "ushort": U16, "byte": U8, "sbyte": I8, "char": U16})},
+      native={"int": I32, "long": I64, "short": I16, "ushort": U16, "byte": U8, "sbyte": I8, "char": U16, "uint": U32, "ulong": U64}, methods={"Length": "len", "Count": "len"}, pushes=("Add",), hooks={"expression": cast()}),
     P("typescript", "TypeScript", (".ts", ".mts", ".tsx"), "typescript", **JS),
     P("cpp", "C++", (".cpp", ".cc", ".cxx", ".hpp"), "cpp", known={**C_KNOWN, "std.min": "min", "std.max": "max", "std.abs": "abs"}, len=U64, methods={"size": "len"}, pushes=("push_back",),
       hooks={"expression": cpp_expression}, **C),
@@ -883,7 +883,7 @@ ALL = [
       methods={"count": "len"}, pushes=("append",), stops=("fatalError", "preconditionFailure"), last_value=True, words={"nil": ("none",)},
       hooks={"expression": swift_expression, "callee": swift_callee, "statement": swift_statement, "range": pair("...", "..<")}),
     P("go", "Go", (".go",), "go", "//", I64, shift="count", level={**FLAT, "<<": 10, ">>": 10, "&": 10, "|": 9, "^": 9}, known={"len": "len", "len of": "len", "min": "min", "max": "max", **{t: w for t, w in (("int", "i64"), ("int64", "i64"), ("int32", "i32"))}},
-      native={"int": I64, "int64": I64, "int32": I32, "int16": I16, "uint8": U8, "byte": U8, "uint32": U32, "uint64": U64, "uint": U64}, stops=("panic",),
+      native={"int": I64, "int64": I64, "int32": I32, "int16": I16, "int8": I8, "rune": I32, "uint8": U8, "byte": U8, "uint16": U16, "uint32": U32, "uint64": U64, "uint": U64}, stops=("panic",),
       assigns={**C_LIKE, ":=": "="}, words={"nil": ("none",)}, hooks={"statement": go_statement}),
     P("r", "R", (".r",), "r", "#", I32, "trap", least=-2 ** 31 + 1, division={"//": "floor", "%": "floormod", "/": "float"}, base=1, ops={"%/%": "//", "%%": "%"}, level={**FLAT, "//": 11, "%": 11}, integer=r"(-?\d+)L?", last_value=True,
       known={"length": "len", "min": "min", "max": "max", "abs": "abs", "floor": "floor", "trunc": "trunc"}, assigns={"<-": "=", "=": "="}, words={"TRUE": ("bool", True), "FALSE": ("bool", False), "NULL": ("none",)},

@@ -14,6 +14,13 @@ import re
 FITS_IN = ("go", "rust", "swift", "zig")      # a number that is written out takes its type from where it stands, and one that does not fit is no program
 
 
+class Field(tuple):
+    """The arguments of `x.name` that is written without parentheses: none, and it is no call where a field and a method may share a name."""
+
+
+FIELD = Field()
+
+
 class Refused(Exception):
     def __init__(self, n, why):
         self.at, self.why = place(n), why
@@ -73,6 +80,27 @@ PUNCTUATION = {"(", ")", "{", "}", ";", ",", "\n", ":", "$", "then", "do", "end"
 COMMENTS = ("comment", "line_comment", "block_comment", "multiline_comment", "documentation_comment", "pod", "marginalia", "doc_comment")
 
 
+ESCAPES = {"n": 10, "t": 9, "r": 13, "b": 8, "f": 12, "\\": 92, "'": 39, '"': 34}
+MORE = {"java": {"s": 32}, "csharp": {"a": 7, "v": 11, "0": 0}, "go": {"a": 7, "v": 11}}
+
+
+def character(n, language):
+    """The number of a character that is written out: what Java, C# and Go count with."""
+    s = text(n)[1:-1]
+    if s[:1] != "\\":
+        got = ord(s) if len(s) == 1 else None
+    else:
+        known = {**ESCAPES, **MORE[language]}
+        got = known.get(s[1:])
+        if got is None and (m := re.fullmatch(r"\\(?:u([0-9a-fA-F]{4})" + (r"|x([0-9a-fA-F]{2})|U([0-9a-fA-F]{8})" if language == "go" else "") + ")", s)):
+            got = int(next(x for x in m.groups() if x), 16)
+        if got is None and language in ("java", "go") and re.fullmatch(r"\\[0-3][0-7]{2}" + (r"|\\[0-7]{1,2}" if language == "java" else ""), s):
+            got = int(s[1:], 8)
+    if got is None or got > 0xFFFF and language != "go":
+        raise Refused(n, f"the character {short(n)}")
+    return got
+
+
 class Syntax:
     def __init__(self, profile):
         self.p = profile
@@ -121,6 +149,8 @@ class Syntax:
             return got
         if (got := maps.expression(self, n)) is not None:
             return got
+        if n.type in ("character_literal", "rune_literal") and self.p.name in ("java", "csharp", "go"):
+            return "int", character(n, self.p.name), n
         if cases.is_one(self, n):
             return cases.value(self, n)
         role, k = self.what(n), self.kids(n)
@@ -347,7 +377,7 @@ class Syntax:
         whole = text(n).replace("::", ".").replace(" ", "")
         if whole in self.p.known:
             return "call", whole, (), n
-        return "method", self.expr(k[0]), self.p.fold(re.sub(r"^\W+", "", text(k[1]))), (), n
+        return "method", self.expr(k[0]), self.p.fold(re.sub(r"^\W+", "", text(k[1]))), FIELD, n
 
     # ---- statements
     def block(self, n):

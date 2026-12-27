@@ -15,10 +15,11 @@ from shared import tree as T
 from shared.types import Ty
 
 from . import decimals, declared, folds, maps
-from .syntax import FITS_IN, Refused, place, short, text
+from .syntax import FITS_IN, Field, Refused, place, short, text, walk
 
 BOOL, TEXT, FLOAT, NONE, LIT = ("bool",), ("text",), ("float",), ("none",), ("lit",)
 PLAIN = ("int", "must", "lit", "bool", "text", "dec")            # what no call can change
+BARE = ("ruby", "scala", "pascal", "perl")                       # x.name is a call of name there
 JOINS = ("javascript", "typescript", "java", "csharp", "kotlin", "scala")      # "a" + 1 is a text there
 KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map", "dec": "int"}
 WIDTHS = {f"{c}{b}": ("int", b, c == "i") for c in "iu" for b in (8, 16, 32, 64)}
@@ -408,8 +409,8 @@ class Lower:
                 if t[0] == "lit" and not limits(kind)[0] <= self.constant(e, limits(kind)[0]) <= limits(kind)[1] or t[0] != "lit" and not self.wide(t, kind):
                     raise Refused(n, f"{x} is narrower than what it gets")
                 t = kind if t[0] != "must" else (*t[:3], *kind[1:])
-            elif t == LIT:
-                t = self.p.int if not self.p.infers else ("int", None, True)
+            elif t == LIT:                                     # r := 'a' + 1 is a rune in Go
+                t = ("int", 32, True) if self.p.name == "go" and any(c.type == "rune_literal" for c in walk(e[-1])) else self.p.int if not self.p.infers else ("int", None, True)
             old = env.get(x)
             if old and whole(old) and whole(t) and old[-2] is not None and not kind:
                 if t[-2] is not None and not self.wide(t, old):
@@ -643,6 +644,8 @@ class Lower:
 
     def literal(self, e):
         """The type of a number that is written out: LIT where it takes the one that it is put in."""
+        if self.p.name in ("java", "csharp") and hasattr(e[-1], "type") and e[-1].type == "character_literal":
+            return ("int", 16, False)
         if self.p.name in FITS_IN or self.p.int[1] != 32:
             return LIT
         said = re.fullmatch(r"-?\s*(0[xX][0-9a-fA-F_']+|[0-9_']+)([uUlL]*)", text(e[-1]).strip()) if hasattr(e[-1], "start_byte") else None
@@ -673,10 +676,16 @@ class Lower:
         parts = []
         for x in e[1]:
             v, t = self.ex(x, env)
+            self.no_character(t, e[-1])
             if not (whole(t) or t in (BOOL, TEXT)):            # an object's own way of being written may fail
                 raise Refused(e[-1], f"{short(e[-1])}: {say(t)} put into a text")
             parts.append(v)
         return T.Make("text", tuple(parts), at=self.at(e[-1])), TEXT
+
+    def no_character(self, t, n):
+        """'a' in a text is an a, and as a number it is 97: the shared tree does not tell them apart, and a translation would write 97."""
+        if self.p.name in ("java", "csharp") and whole(t) and t[-2:] == (16, False):
+            raise Refused(n, f"{short(n)}: a character put into a text")
 
     def e_none(self, e, env):
         return T.Const(None, at=self.at(e[-1])), NONE
@@ -703,6 +712,10 @@ class Lower:
         (a, s), (b, t) = self.ex(e[2], yes), self.ex(e[3], no)
         if whole(s) and whole(t):
             r = self.widen(s, t, e[-1])
+            if self.p.name in ("java", "csharp"):              # c ? 'a' : 'b' is a character, and c ? 'a' : 0 is one too
+                if LIT in (s, t) and s != t and (s if t == LIT else t)[-2] < 32:
+                    raise Refused(e[-1], f"{short(e[-1])}: how wide this is depends on the number that stands there: use an if")
+                r = base(s) if base(s) == base(t) else r
         elif "dec" in (s[0], t[0]):
             (a, i), (b, j) = decimals.value(self, e[2], yes), decimals.value(self, e[3], no)
             a, b, r = decimals.raised(self, a, i, max(i, j), e[-1]), decimals.raised(self, b, j, max(i, j), e[-1]), decimals.plain(max(i, j))
@@ -833,6 +846,8 @@ class Lower:
             return T.Cmp(a, (BACK[op],), (b,), at=at), BOOL
         if op == "+":
             (a, s), (b, t) = self.ex(l, env), self.ex(r, env)
+            if TEXT in (s, t):
+                self.no_character(t if s == TEXT else s, n)
             if TEXT in (s, t):                                 # joined; with a number too, where the language writes it out by itself
                 other = t if s == TEXT else s
                 if other != TEXT and not (self.p.name in JOINS and (whole(other) or other == BOOL)):
@@ -931,6 +946,8 @@ class Lower:
         how = self.p.methods.get(name)
         if how is None and x[0] == "var" and x[1] in env:
             raise Refused(n, f"{short(n)}: the checker does not know .{name}")
+        if how is None and self.p.name not in BARE and (isinstance(args, Field) or not args and not text(n).rstrip().endswith((")", "]"))):
+            raise Refused(n, f"{short(n)}: a field. Name it in the line, as in `{x[1]}: {{{name}: int}}`" if x[0] == "var" and x[1] in ("this", "self") else f"{short(n)}: a field")
         if how is None:                                        # a module or a class before a function's name
             def path(y):                                        # which module or class: the resolver sees that the function lies there
                 if y[0] == "var":

@@ -292,6 +292,82 @@ def check_methods():
     return out
 
 
+def check_names():
+    """A name in the wrong place promises nothing: a field is no method, and a function is meant only where the code says so."""
+    out, line = [], "BABY () -> 1 <= self <= 100\n"
+    fields = {"A.java": "class A { int part = 0;\nLINEint part() { return this.part; }\n}\n", "a.cs": "class A { int part = 0;\nLINEint part() { return this.part; }\n}\n",
+              "a.kt": "class A(private val part: Int) {\nLINEfun part(): Int { return this.part }\n}\n", "a.ts": "class A { part = 0;\nLINEpart(): number { return this.part; }\n}\n",
+              "a.js": "class A {\nLINEpart() { return this.part; }\n}\n", "b.ts": "class A { #part = 0;\nLINEget part(): number { return this.#part; }\n}\n",
+              "a.py": "class A:\n    LINE    def part(self):\n        return self.part\n", "a.php": "<?php\nclass A { public $part = 0;\nLINEfunction part(): int { return $this->part; }\n}\n",
+              "a.go": "package a\n\ntype A struct{ Part int }\n\nLINEfunc (a A) Part() int { return a.Part }\n", "a.rs": "struct A { part: i32 }\nimpl A {\nLINEfn part(&self) -> i32 { return self.part; }\n}\n",
+              "a.cpp": "struct A { int part;\nLINEint part_() { return this->part_; }\n};\n", "a.swift": "class A { var part = 0\nLINEfunc part() -> Int { return self.part }\n}\n"}
+    for name, source in fields.items():
+        if not problems({name: source.replace("LINE", line.replace("BABY", "# baby:" if name.endswith("py") else "// baby:")).encode()}):
+            out.append(f"{name}: a field was taken for the method of its name")
+    seven, all_, call = b"// baby: () -> 1 <= self <= 100\n", b"// baby: () -> int\n", b" { return 100 / queue.size(); }\n"
+    java = lambda head, body: b"package queue;\n" + head + b" {\n" + body + b"}\n"
+    tickets = java(b"class Tickets", seven + b"int size() { return 7; }\n")
+    py = b"class T:\n    # baby: () -> 1 <= self <= 100\n    def size(self):\n        return 7\n"
+    plain = b"# baby: () -> 1 <= self <= 100\ndef size():\n    return 7\n"
+    ask = lambda head, what: head + b"\n# baby: () -> int\ndef share():\n    return 100 // " + what + b"\n"
+    ts, share = seven + b"export function size(): number { return 7; }\n", lambda head, what: head + b"\n" + all_ + b"export function share(): number { return Math.floor(100 / " + what + b"); }\n"
+    go = b"package queue\n\n" + seven + b"func Size() int { return 7 }\n"
+    asks = lambda head: b"package app\n\n" + head + b"\n\n" + all_ + b"func Share() int { return 100 / queue.Size() }\n"
+    more = b"// baby: (a: int) -> int\nstatic int size(int a) { return 0; }\n"
+    for what, files, fine in (
+            ("a list in a field called as the package", {"queue/T.java": tickets, "queue/S.java": java(b"class S", b"static java.util.List<String> queue;\n" + all_ + b"int f()" + call)}, False),
+            ("a method that is inherited from elsewhere", {"queue/T.java": tickets, "queue/S.java": java(b"class S extends Other", all_ + b"int f() { return 100 / size(); }\n")}, False),
+            ("a method that is inherited from the one with the line", {"queue/T.java": tickets, "queue/S.java": java(b"class S extends Tickets", all_ + b"int f() { return 100 / size(); }\n")}, True),
+            ("the method of the class beside it", {"S.java": tickets + java(b"class S extends Other", all_ + b"int f() { return 100 / this.size(); }\n").replace(b"package queue;\n", b"")}, False),
+            ("an overload, by its number of arguments", {"T.java": tickets.replace(b"class Tickets {\n", b"class Tickets {\n" + more + all_ + b"int f() { return 100 / size(); }\n")}, True),
+            ("the other overload", {"T.java": tickets.replace(b"class Tickets {\n", b"class Tickets {\n" + more + all_ + b"int f() { return 100 / size(1); }\n")}, False),
+            ("a global called as a file", {"rows.py": py, "s.py": ask(b"import other\nrows = other.make()", b"rows.size()")}, False),
+            ("a module that is not imported", {"rows.py": plain, "s.py": ask(b"rows = make()", b"rows.size()")}, False),
+            ("a module that is imported", {"rows.py": plain, "s.py": ask(b"import rows", b"rows.size()")}, True),
+            ("a name from another package", {"rows.py": plain, "s.py": ask(b"from os.path import size", b"size()")}, False),
+            ("a name from the module", {"rows.py": plain, "s.py": ask(b"from rows import (\n    size,\n)", b"size()")}, True),
+            ("a relative import", {"p/rows.py": plain, "p/s.py": ask(b"from .rows import size", b"size()")}, True),
+            ("another name for it", {"rows.py": plain, "s.py": ask(b"from rows import other as size", b"size()")}, False),
+            ("no import in TypeScript", {"queue.ts": ts, "s.ts": share(b"declare const queue: any;", b"queue.size()")}, False),
+            ("an import from a package", {"queue.ts": ts, "s.ts": share(b'import { size } from "queue";', b"size()")}, False),
+            ("an import from the file", {"queue.ts": ts, "s.ts": share(b'import { size } from "./queue";', b"size()")}, True),
+            ("an import from another file", {"queue.ts": ts, "s.ts": share(b'import { size } from "./other";', b"size()")}, False),
+            ("two of one name, and one is imported", {"queue.ts": ts, "b/queue.ts": ts.replace(b"1 <= self <= 100", b"int").replace(b"7", b"0"), "s.ts": share(b'import { size } from "./queue";', b"size()")}, True),
+            ("the other of the two", {"queue.ts": ts, "b/queue.ts": ts.replace(b"1 <= self <= 100", b"int").replace(b"7", b"0"), "s.ts": share(b'import { size } from "./b/queue";', b"size()")}, False),
+            ("a variable called as a package in Go", {"queue/q.go": go, "app/a.go": asks(b"var queue Q")}, False),
+            ("a package in Go", {"queue/q.go": go, "app/a.go": asks(b'import "x/queue"')}, True)):
+        got = problems(files)
+        if bool(got) == fine:
+            out.append(f"{what}: {got or 'accepted'}")
+    return out
+
+
+def check_characters():
+    """byte, char and 'a' in Java, C# and Go: their widths, and that a character in a text is no number."""
+    out = []
+    java = lambda line, code: {"A.java": f"class A {{\n// baby: {line}\n{code}\n}}\n".encode()}
+    go = lambda line, code: {"a.go": f"package a\n\n// baby: {line}\n{code}\n".encode()}
+    for what, files, fine in (
+            ("a char is never below 0", java("(c: int) -> 0 <= self <= 65535", "static int f(char c) { return c; }"), True),
+            ("a byte may be below 0 in Java", java("(b: int) -> 0 <= self", "static int f(byte b) { return b; }"), False),
+            ("a byte is never below 0 in C#", {"a.cs": b"class A {\n// baby: (b: int) -> 0 <= self <= 255\nstatic int f(byte b) { return b; }\n}\n"}, True),
+            ("a digit", java("(c: int) -> -1 <= self <= 9", "static int f(char c) { if (c >= '0' && c <= '9') { return c - '0'; } return -1; }"), True),
+            ("a digit, one too few", java("(c: int) -> -1 <= self <= 8", "static int f(char c) { if (c >= '0' && c <= '9') { return c - '0'; } return -1; }"), False),
+            ("division by a char", java("(c: int) -> int", "static int f(char c) { return 100 / c; }"), False),
+            ("'\\0' is 0", java("() -> int", "static int f() { char c = '\\0'; return 100 / c; }"), False),
+            ("a number cut to a byte", java("(a: int) -> int", "static byte f(int a) { return (byte) a; }"), False),
+            ("a number that fits a byte", java("(a: 0 <= self <= 99) -> int", "static byte f(int a) { return (byte) a; }"), True),
+            ("a character in a text", java("(c: int) -> text", "static String f(char c) { return \"x\" + c; }"), False),
+            ("one of two characters in a text", java("(b: bool) -> text", "static String f(boolean b) { return \"x\" + (b ? 'a' : 'b'); }"), False),
+            ("one of two in a var", java("(b: bool) -> int", "static int f(boolean b) { var x = b ? 'a' : 0; return x; }"), False),
+            ("a byte in Go", go("(c: int) -> bool", "func f(c byte) bool { return c >= '0' && c <= '9' }"), True),
+            ("a rune in Go has 32 bits", go("(n: 0 <= self <= 9) -> 0 <= self", "func f(n int) rune {\n\tr := 'a'\n\tfor i := 0; i < n; i++ {\n\t\tr = r * 1000\n\t}\n\treturn r\n}"), False)):
+        got = problems(files)
+        if bool(got) == fine:
+            out.append(f"{what}: {got or 'accepted'}")
+    return out
+
+
 def check_caught():
     """After a try that was cut short, nothing that it sets is known; and what is not read of catching is refused."""
     head = b"# baby: (x: int) -> 1 <= self <= 9\n# baby:trust it reads a file\ndef g(x):\n    raise ValueError\n\n"
@@ -489,7 +565,7 @@ def main(argv):
         bad = check_qualified()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  a function called by the name of another module" + "".join("\n    " + x for x in bad))
-        bad = check_methods()
+        bad = check_methods() + check_names() + check_characters()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  methods that read fields of their object" + "".join("\n    " + x for x in bad))
         bad = check_caught()
