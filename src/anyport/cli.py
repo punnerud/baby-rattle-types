@@ -89,7 +89,8 @@ def run(files, kept, judge=None, project=None):
             by.setdefault(p.name, []).append((path, data))
     for name, some in sorted(by.items()):
         p = BY[name]
-        out, facts = check.Checked(p, some, project, kept.around(name, findings(p))).run()
+        near = [x for q in check.COUSINS.get(name, ()) for x in by.get(q, ())]
+        out, facts = check.Checked(p, some, project, kept.around(name, findings(p)), near).run()
         doc["problems"] += out
         doc["warnings"] += facts["warnings"]
         doc["trusted"] += facts["trusted"]

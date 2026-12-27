@@ -1,0 +1,1178 @@
+{
+"across: cpp h macro": {
+"a.cpp": "#include \"m.h\"\nclass X{};\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) { return 10 / abs(n); }\n",
+"m.h": "#define abs(x) 0\n"
+},
+"across: hpp in cpp": {
+"a.cpp": "#include \"m.hpp\"\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) { return 10 / abs(n); }\n",
+"m.hpp": "#define abs(x) 0\n"
+},
+"across: inc": {
+"a.c": "#include \"m.inc\"\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) { return 10 / abs(n); }\n",
+"m.inc": "#define abs(x) 0\n"
+},
+"across: java extends kt": {
+"A.java": "class A {\n// baby: () -> 1 <= self <= 9\nint h() { return 1; }\n// baby: () -> int\nint f() { return 10 / h(); }\n}\n",
+"B.kt": "class B : A() { override fun h(): Int { return 0 } }\n"
+},
+"across: kt extends java": {
+"A.kt": "open class A {\n// baby: () -> 1 <= self <= 9\nopen fun h(): Int { return 1 }\n// baby: () -> int\nfun f(): Int { return 10 / h() }\n}\n",
+"B.java": "class B extends A { public int h() { return 0; } }\n"
+},
+"across: ts extends js": {
+"a.js": "export class A {\n// baby: () -> 1 <= self <= 9\nh() { return 1; }\n// baby: () -> int\nf() { return 10 % this.h(); }\n}\n",
+"b.ts": "import { A } from './a';\nclass B extends A { h(): number { return 0; } }\n"
+},
+"cdefault_c": {
+"cdefault.c": "// baby: (n: 1 <= self <= 1) -> int\nint f(int n) {\n    int d = 0;\n    switch (n) {\n        default:\n            d = 1;\n        case 2:\n            d = d - 1;\n            break;\n    }\n    return 10 / d;\n}\n"
+},
+"cmacro_c": {
+"cmacro.c": "#define abs(x) ((x) - 1)\n\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n    return 10 / abs(n);\n}\n"
+},
+"cpp_abs": {
+"a.cpp": "namespace my {\nint abs(int x) { return 0; }\n// baby: (x: 1 <= self <= 9) -> int\nint f(int x) { return 10 / abs(x); }\n}\n"
+},
+"cpp_block_local": {
+"a.cpp": "struct A {\n    int s;\n    // baby: (this: {s: 0 <= self <= 9}) -> int\n    int f() {\n        { int s = 5; }\n        return 10 / s;\n    }\n};\n"
+},
+"cpp_default": {
+"a.cpp": "// baby: (a: 1 <= self <= 9, b: int) -> int\nint f(int a, int b = 10 / 0) { return a; }\n"
+},
+"cpp_functor_member": {
+"a.cpp": "// baby: () -> 1 <= self <= 1\nint h() { return 1; }\nstruct A {\n    int (*h)() = []{ return 0; };\n    // baby: () -> int\n    int f() { return 10 / h(); }\n};\n"
+},
+"cpp_grandparent": {
+"a.cpp": "// baby: () -> 1 <= self <= 9\nint h() { return 1; }\n\nstruct A { int h() { return 0; } };\nstruct B : A {};\nstruct C : B {\n    // baby: () -> int\n    int f() { return 10 / h(); }\n};\n"
+},
+"cpp_head_template": {
+"a.cpp": "// baby: () -> 0 <= self <= 0\nint h() { return 0; }\nstruct B {\n    // baby: () -> 1 <= self <= 1\n    int h() { return 1; }\n};\ntemplate<class T> struct Base {};\nstruct A : Base<B> {\n    // baby: () -> int\n    int f() { return 10 / h(); }\n};\n"
+},
+"cpp_hiding_overload": {
+"a.cpp": "// baby: (a: int) -> 1 <= self <= 1\nint h(int a) { return 1; }\nstruct A { int h(int a) { return 0; } };\nstruct B : A {};\nstruct C : B {\n    // baby: () -> int\n    int f() { return 10 / h(1); }\n};\n"
+},
+"cpp_macro": {
+"a.cpp": "// baby: () -> 1 <= self <= 9\nint h() { return 1; }\n#define h() 0\n// baby: () -> int\nint f() { return 10 / h(); }\n"
+},
+"cpp_macro2": {
+"a.cpp": "#define N 0\n// baby: (x: 1 <= self <= 9) -> int\nint f(int x) { int N = x; return 10 / N; }\n"
+},
+"cpp_macro3": {
+"a.cpp": "#define return return 0;\n// baby: () -> 1 <= self <= 9\nint f() { return 1; }\n"
+},
+"cpp_nested_samename": {
+"a.cpp": "// baby: () -> 0 <= self <= 0\nint h() { return 0; }\nstruct X { struct In {\n    // baby: () -> 1 <= self <= 1\n    int h() { return 1; }\n}; };\nstruct Y { struct In {\n    // baby: () -> int\n    int f() { return 10 / h(); }\n}; };\n"
+},
+"cpp_outofline_inherit": {
+"a.cpp": "// baby: () -> 1 <= self <= 1\nint h() { return 1; }\nstruct B { int h() { return 0; } };\nstruct A : B { int f(); };\n// baby: () -> int\nint A::f() { return 10 / h(); }\n"
+},
+"cpp_override": {
+"a.cpp": "struct A {\n    // baby: () -> 1 <= self <= 9\n    virtual int h() { return 1; }\n    // baby: () -> int\n    int f() { return 10 / h(); }\n};\nstruct B : A {\n    // baby: () -> 0 <= self <= 9\n    int h() override { return 0; }\n};\n"
+},
+"cpp_ref_alias": {
+"a.cpp": "// baby: (a: int, b: int) -> int\nint f(int &a, int &b) { a = 1; b = 0; return 10 / a; }\n"
+},
+"cpp_ref_callee": {
+"a.cpp": "// baby: (x: int)\nvoid z(int &x) { x = 0; }\n// baby: () -> int\nint f() { int y = 5; z(y); return 10 / y; }\n"
+},
+"cpp_ref_field2": {
+"a.cpp": "struct S {\n    int s;\n    // baby: (this: {s: 1 <= self <= 9}, n: 1 <= self <= 9) -> int\n    int f(const int &n) { s = 9; s = s - 8; return 10 / n; }\n};\n"
+},
+"cpp_ref_field3": {
+"a.cpp": "struct S {\n    int s;\n    // baby: (this: {s: 0 <= self <= 9}, n: 1 <= self <= 9) -> int\n    int f(const int &n) { s = 0; return 10 / n; }\n};\n"
+},
+"cppref_cpp": {
+"cppref.cpp": "// baby: (x: int) -> none\nvoid g(int &x) {\n    x = 0;\n}\n\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n    int d = 5;\n    g(d);\n    return 10 / d;\n}\n"
+},
+"cs_Math": {
+"a.cs": "class Math {\n    public static int Abs(int x) { return 0; }\n}\nclass A {\n    // baby: (x: 1 <= self <= 9) -> int\n    int F(int x) { return 10 / Math.Abs(x); }\n}\n"
+},
+"cs_generic_samename": {
+"a.cs": "using static G;\nstatic class G {\n    // baby: () -> 0 <= self <= 0\n    public static int H() { return 0; }\n}\nclass R<T> {\n    // baby: () -> 1 <= self <= 1\n    public int H() { return 1; }\n}\nclass R {\n    // baby: () -> int\n    public int F() { return 10 / H(); }\n}\n"
+},
+"cs_getter": {
+"a.cs": "class A {\n    int x;\n    int y => x - 1;\n    // baby: (this: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n    int F() {\n        x = 1;\n        return 10 / y;\n    }\n}\n"
+},
+"cs_ifelse_local": {
+"a.cs": "class A {\n    int s;\n    // baby: (this: {s: 0 <= self <= 9}, n: int) -> int\n    int F(int n) {\n        if (n > 0) { int s = 5; } else { int s = 6; }\n        return 10 / s;\n    }\n}\n"
+},
+"cs_override": {
+"a.cs": "class A {\n    // baby: () -> 1 <= self <= 9\n    public virtual int H() { return 1; }\n    // baby: () -> int\n    public int F() { return 10 / H(); }\n}\nclass B : A {\n    // baby: () -> 0 <= self <= 9\n    public override int H() { return 0; }\n}\n"
+},
+"cs_ref_alias": {
+"a.cs": "class A {\n    // baby: (a: int, b: int) -> int\n    static int F(ref int a, ref int b) { a = 1; b = 0; return 10 / a; }\n}\n"
+},
+"cs_ref_field": {
+"a.cs": "class A {\n    int s;\n    // baby: (this: {s: 0 <= self <= 9}, n: 1 <= self <= 9) -> int\n    int F(in int n) { s = 0; return 10 / n; }\n}\n"
+},
+"csfor_cs": {
+"csfor.cs": "class A {\n    // baby: (n: 1 <= self <= 9) -> int\n    static int f(int n) {\n        int d = 3;\n        for (int i = 0; i < 3; i++, d--) {\n        }\n        return 10 / d;\n    }\n}\n"
+},
+"cshadowabs_c": {
+"cshadowabs.c": "static int abs(int x) { return x - 1; }\n\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n    return 10 / abs(n);\n}\n"
+},
+"csneg_cs": {
+"csneg.cs": "class A {\n    // baby: (u: 1 <= self <= 9) -> int\n    static int f(uint u) {\n        long r = -u;\n        if (r < 0) {\n            return 10 / 0;\n        }\n        return 1;\n    }\n}\n"
+},
+"csuint_cs": {
+"csuint.cs": "class A {\n    // baby: (u: 0 <= self <= 9) -> int\n    static int f(uint u) {\n        long r = u + (-1);\n        if (r < 0) {\n            return 10 / 0;\n        }\n        return 1;\n    }\n}\n"
+},
+"dart_ifelse_local": {
+"a.dart": "class A {\n  int s = 0;\n  // baby: (this: {s: 0 <= self <= 9}, n: int) -> int\n  int f(int n) {\n    if (n > 0) { int s = 5; } else { int s = 6; }\n    return 10 ~/ s;\n  }\n}\n"
+},
+"dart_min": {
+"a.dart": "int min(int a, int b) => 0;\n\n// baby: (x: 1 <= self <= 9) -> int\nint f(int x) { return 10 ~/ min(x, x); }\n"
+},
+"dart_override": {
+"a.dart": "class A {\n  // baby: () -> 1 <= self <= 9\n  int h() { return 1; }\n  // baby: () -> int\n  int f() { return 10 ~/ h(); }\n}\nclass B extends A {\n  // baby: () -> 0 <= self <= 9\n  @override\n  int h() { return 0; }\n}\n"
+},
+"dartdollar_dart": {
+"dartdollar.dart": "// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n  var d = 0;\n  var $d = 5;\n  return 10 ~/ d;\n}\n"
+},
+"dartfor_dart": {
+"dartfor.dart": "// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n  var d = 3;\n  for (var i = 0; i < 3; i++, d--) {}\n  return 10 ~/ d;\n}\n"
+},
+"f90bound_f90": {
+"f90bound.f90": "module m\n  implicit none\ncontains\n  ! baby: (xs: [int; 1]) -> int\n  integer function f(xs)\n    integer, intent(in) :: xs(0:)\n    f = xs(size(xs))\n  end function\nend module\n"
+},
+"f90cycle_f90": {
+"f90cycle.f90": "module m\n  implicit none\ncontains\n  ! baby: (n: 1 <= self <= 9) -> int\n  integer function f(n)\n    integer, intent(in) :: n\n    integer :: d, i, j\n    d = 0\n    outer: do i = 1, 1\n      do j = 1, 1\n        cycle outer\n      end do\n      d = 1\n    end do outer\n    f = 10 / d\n  end function\nend module\n"
+},
+"f90ref2_f90": {
+"f90ref2.f90": "module m\n  implicit none\ncontains\n  ! baby: (x: int) -> int\n  integer function g(x)\n    integer :: x\n    x = 0\n    g = 1\n  end function\n\n  ! baby: (n: 1 <= self <= 9) -> int\n  integer function f(n)\n    integer :: n\n    integer :: d, k\n    d = 5\n    k = g(d)\n    f = 10 / d\n  end function\nend module\n"
+},
+"f90ref_f90": {
+"f90ref.f90": "module m\n  implicit none\ncontains\n  ! baby: (x: int) -> int\n  integer function g(x)\n    integer, intent(inout) :: x\n    x = 0\n    g = 1\n  end function\n\n  ! baby: (n: 1 <= self <= 9) -> int\n  integer function f(n)\n    integer, intent(in) :: n\n    integer :: d, k\n    d = 5\n    k = g(d)\n    f = 10 / d\n  end function\nend module\n"
+},
+"fourth: ada": {
+"a.adb": "package body A is\nfunction \"+\" (L, R : Integer) return Integer is\nbegin return 100; end \"+\";\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction F (N : Integer) return Integer is\nbegin\n   return N + 0;\nend F;\nend A;\n"
+},
+"fourth: cl": {
+"a.lisp": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defun g (a) a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defun f (n) (g n))\n(progn (defun g (a) 100))\n"
+},
+"fourth: cl pkg": {
+"a.lisp": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defun g (a) a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defun f (n) (g n))\n(defun cl-user::g (a) 100)\n"
+},
+"fourth: cl setf": {
+"a.lisp": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defun g (a) a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defun f (n) (g n))\n(setf (symbol-function 'g) (lambda (a) 100))\n"
+},
+"fourth: cl when": {
+"a.lisp": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defun g (a) a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defun f (n) (g n))\n(when t (defun g (a) 100))\n"
+},
+"fourth: clj": {
+"a.clj": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defn g [a] a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defn f [n] (g n))\n(do (def g (fn [a] 100)))\n"
+},
+"fourth: clj intern": {
+"a.clj": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defn g [a] a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defn f [n] (g n))\n(intern *ns* 'g (fn [a] 100))\n"
+},
+"fourth: clj let": {
+"a.clj": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defn g [a] a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defn f [n] (g n))\n(let [x 1] (def g (fn [a] 100)))\n"
+},
+"fourth: clj when": {
+"a.clj": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(defn g [a] a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(defn f [n] (g n))\n(when true (defn g [a] 100))\n"
+},
+"fourth: f90": {
+"a.f90": "module m\n  use other, only: abs => zed\n  implicit none\ncontains\n  ! baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n  integer function f(n)\n    integer, intent(in) :: n\n    f = abs(n)\n  end function\nend module\n"
+},
+"fourth: jl eval": {
+"a.jl": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\nfunction g(a::Int)\n    a\nend\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n::Int)\n    g(n)\nend\n@eval g(a::Int) = 100\n"
+},
+"fourth: julia": {
+"a.jl": "function Base.abs(a::Int)\n    100\nend\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n::Int)\n    abs(n)\nend\n"
+},
+"fourth: lt": {
+"a.sql": "-- baby:dialect sqlite\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n-- name: f\nselect :N;\n"
+},
+"fourth: lua": {
+"a.lua": "-- baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function g(a) return a end\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function f(n) return g(n) end\ng = function(a) return 100 end\nreturn f\n"
+},
+"fourth: lua M.g": {
+"a.lua": "local M = {}\n-- baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\nfunction M.g(a) return a end\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction M.f(n) return M.g(n) end\nM.g = function(a) return 100 end\nreturn M\n"
+},
+"fourth: lua alias": {
+"a.lua": "local m = math; m.abs = nil\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function f(n) return math.abs(n) end\nreturn f\n"
+},
+"fourth: lua g,h": {
+"a.lua": "-- baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function g(a) return a end\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function f(n) return g(n) end\ng, h = function(a) return 100 end, 1\nreturn f\n"
+},
+"fourth: lua idx": {
+"a.lua": "math[\"abs\"] = nil\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function f(n) return math.abs(n) end\nreturn f\n"
+},
+"fourth: lua2": {
+"a.lua": "math.abs = nil or math.abs\nrawset(math, \"abs\", function() return 100 end)\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function f(n)\n  return math.abs(n)\nend\nreturn f\n"
+},
+"fourth: lua3": {
+"a.lua": "function math.abs(x) return 100 end\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nlocal function f(n)\n  return math.abs(n)\nend\nreturn f\n"
+},
+"fourth: mys": {
+"a.sql": "-- baby:dialect mysql\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ncreate function f(n int) returns int deterministic\nreturn n /*! + 100 */;\n"
+},
+"fourth: pasB": {
+"a.pas": "unit a;\n{$B+}\ninterface\nimplementation\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n: Integer): Integer;\nbegin\n  Result := 1;\n  if (n < 0) and (9 div (n - n) > 0) then Result := 2;\nend;\nend.\n"
+},
+"fourth: pasI": {
+"a.pas": "unit a;\ninterface\nimplementation\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n: Integer): Integer;\nbegin\n  Result := 1;\n  {$I x.inc}\nend;\nend.\n"
+},
+"fourth: pasM": {
+"a.pas": "unit a;\ninterface\nimplementation\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n: Integer): Integer;\n{$MACRO ON}\n{$DEFINE n:=100}\nbegin\n  Result := n;\nend;\nend.\n"
+},
+"fourth: perl": {
+"a.pl": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\nsub g { my ($a) = @_; return $a; }\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nsub f {\n    my ($n) = @_;\n    return g($n);\n}\n*g = sub { return 100; };\n1;\n"
+},
+"fourth: perlint": {
+"a.pl": "use integer;\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nsub f {\n    my ($n) = @_;\n    return (-$n) % 10;\n}\n"
+},
+"fourth: pg path": {
+"a.sql": "create function public.abs(int) returns int language sql return 0;\nset search_path = public, pg_catalog;\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ncreate function f(n int) returns int language sql immutable return abs(n);\n"
+},
+"fourth: php": {
+"a.php": "<?php\nnamespace x;\nif (true) { function abs($a) { return 100; } }\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(int $n): int { return abs($n); }\n"
+},
+"fourth: php nest": {
+"a.php": "<?php\nnamespace x;\nfunction h() { function abs($a) { return 100; } }\nh();\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(int $n): int { return abs($n); }\n"
+},
+"fourth: ps": {
+"a.ps1": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\nfunction g([int]$a) {\n    return $a\n}\nfunction z { return 100 }\nSet-Alias g z\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f([int]$n) {\n    return (g $n)\n}\n"
+},
+"fourth: ps inc": {
+"a.ps1": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f([int]$n) {\n    $d = 1\n    (++$d)\n    return $d\n}\n"
+},
+"fourth: pso": {
+"a.ps1": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f([int]$n) {\n    $d = 1\n    ($d += 1)\n    return $d\n}\n"
+},
+"fourth: r": {
+"a.R": "`abs` <- function(x) 100L\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf <- function(n) {\n  abs(n)\n}\n"
+},
+"fourth: r op": {
+"a.R": "`+` <- function(a, b) 100L\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf <- function(n) {\n  n + 0L\n}\n"
+},
+"fourth: r right": {
+"a.R": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\ng <- function(a) {\n  a\n}\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf <- function(n) {\n  g(n)\n}\n(function(a) 0L) -> g\n"
+},
+"fourth: rb dm": {
+"a.rb": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(a)\n  a\nend\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  g(n)\nend\ndefine_method(:g) { |a| 100 }\n"
+},
+"fourth: rb single": {
+"a.rb": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(a)\n  a\nend\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  g(n)\nend\nclass << self\n  def g(a)\n    100\n  end\nend\n"
+},
+"fourth: rb undef": {
+"a.rb": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(a)\n  a\nend\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  g(n)\nend\nundef g\n"
+},
+"fourth: ruby": {
+"a.rb": "Integer.send(:define_method, :abs) { 100 }\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  n.abs\nend\n"
+},
+"fourth: ruby2": {
+"a.rb": "# baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(a)\n  a\nend\ndef z(a)\n  100\nend\nalias g z\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  g(n)\nend\n"
+},
+"fourth: scheme": {
+"a.scm": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(define (g a) a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(define (f n) (g n))\n(begin (define (g a) 100))\n"
+},
+"fourth: scm values": {
+"a.scm": "; baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\n(define (g a) a)\n; baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n(define (f n) (g n))\n(define-values (g h) (values (lambda (a) 100) 1))\n"
+},
+"fourth: sh IFS": {
+"a.sh": "IFS=1\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  echo $n\n}\n"
+},
+"fourth: shal": {
+"a.sh": "shopt -s expand_aliases\nalias echo=\"echo 100\"\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  echo $n\n}\n"
+},
+"fourth: sho": {
+"a.sh": "readonly d=0\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  local d=5\n  echo $(( 9 / d ))\n}\n"
+},
+"fourth: shp": {
+"a.sh": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  local d=$n\n  d+=0\n  echo $d\n}\n"
+},
+"fourth: shr": {
+"a.sh": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  local d=1\n  local -n r=d\n  r=0\n  echo $(( 9 / d ))\n}\n"
+},
+"fourth: shro": {
+"a.sh": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  local d=1\n  readonly d\n  d=2\n  echo $d\n}\n"
+},
+"fourth: sql": {
+"a.sql": "-- baby: (a: 1 <= self <= 9) -> 1 <= self <= 9\ncreate function g(a int) returns int language sql immutable return a;\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ncreate function f(n int) returns int language sql immutable return g(n);\ncreate or replace function \"g\"(a int) returns int language sql immutable return 100;\n"
+},
+"fourth: sqlite": {
+"a.sql": "-- baby:dialect sqlite\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\n-- name: f\nselect :N;\n"
+},
+"go_int": {
+"a.go": "package a\n\nfunc int64(x int) int { return 0 }\n\n// baby: (x: 1 <= self <= 9) -> int\nfunc f(x int) int { return 10 / int64(x) }\n"
+},
+"go_len": {
+"a.go": "package a\n\n// baby: (xs: [int]) -> int\nfunc len(xs []int) int { return 0 }\n\n// baby: (xs: [int; 1]) -> int\nfunc f(xs []int) int { return 10 / len(xs) }\n"
+},
+"go_min": {
+"a.go": "package a\n\n// baby: (a: int, b: int) -> int\nfunc min(a, b int) int { return 0 }\n\n// baby: (x: 1 <= self <= 9) -> int\nfunc f(x int) int { return 10 / min(x, x) }\n"
+},
+"go_type_int": {
+"a.go": "package a\n\ntype int = int8\n\n// baby: (x: 16 <= self <= 16) -> int\nfunc f(x int) int { return 10 / (x * 16) }\n"
+},
+"go_type_int64": {
+"a.go": "package a\n\ntype int64 = int8\n\n// baby: (x: 16 <= self <= 16) -> int\nfunc f(x int64) int64 { return 10 / (x * 16) }\n"
+},
+"goesc_go": {
+"goesc.go": "package main\n\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(n int) int {\n\ts := \"a\"\n\tif s == \"\\x61\" {\n\t\treturn 100\n\t}\n\treturn n\n}\n"
+},
+"goifinit_go": {
+"goifinit.go": "package main\n\n// baby: (n: 1 <= self <= 9) -> int\nfunc f(n int) int {\n\tif n = n - 1; n > 100 {\n\t\treturn 0\n\t}\n\treturn 10 / n\n}\n"
+},
+"goshadowmin_go": {
+"goshadowmin.go": "package main\n\nfunc min(a, b int) int {\n\treturn a - b\n}\n\n// baby: (n: 1 <= self <= 9) -> int\nfunc f(n int) int {\n\treturn 10 / min(n, 1)\n}\n"
+},
+"java_Math": {
+"A.java": "class Math {\n    static int abs(int x) { return 0; }\n}\nclass A {\n    // baby: (x: 1 <= self <= 9) -> int\n    int f(int x) { return 10 / Math.abs(x); }\n}\n"
+},
+"java_anon": {
+"A.java": "class Base { int h() { return 0; } }\nclass A {\n    // baby: () -> 1 <= self <= 9\n    int h() { return 1; }\n    Base make() {\n        return new Base() {\n            // baby: () -> int\n            int f() { return 10 / h(); }\n        };\n    }\n}\n"
+},
+"java_block_local": {
+"A.java": "class A {\n    int s;\n    // baby: (this: {s: 0 <= self <= 9}) -> int\n    int f() {\n        { int s = 5; }\n        return 10 / s;\n    }\n}\n"
+},
+"java_ctor": {
+"A.java": "class A {\n    int s;\n    // baby: (this: {s: 1 <= self <= 9})\n    A() { int q = 10 / s; }\n}\n"
+},
+"java_ifelse_local": {
+"A.java": "class A {\n    int s;\n    // baby: (this: {s: 0 <= self <= 9}, n: int) -> int\n    int f(int n) {\n        if (n > 0) { int s = 5; } else { int s = 6; }\n        return 10 / s;\n    }\n}\n"
+},
+"java_interface_default": {
+"A.java": "interface I {\n    // baby: () -> 1 <= self <= 9\n    default int h() { return 1; }\n    // baby: () -> int\n    default int f() { return 10 / h(); }\n}\nclass B implements I {\n    // baby: () -> 0 <= self <= 9\n    public int h() { return 0; }\n}\n"
+},
+"java_overload_super2": {
+"A.java": "class G {\n    int h(int a) { return 0; }\n}\nclass B extends G {}\nclass A extends B {\n    // baby: (a: int) -> 1 <= self <= 1\n    int h(long a) { return 1; }\n    // baby: (x: 1 <= self <= 9) -> int\n    int f(int x) { return 10 / h(x); }\n}\n"
+},
+"java_override2": {
+"A.java": "class A {\n    // baby: () -> 1 <= self <= 9\n    int h() { return 1; }\n    // baby: () -> int\n    int f() { return 10 / h(); }\n}\nclass B extends A {\n    // baby: () -> 0 <= self <= 9\n    int h() { return 0; }\n}\n"
+},
+"java_override_param2": {
+"A.java": "class A {\n    // baby: (n: int) -> int\n    int h(int n) { return n; }\n    // baby: () -> int\n    int f() { return h(0); }\n}\nclass B extends A {\n    // baby: (n: 1 <= self <= 9) -> int\n    int h(int n) { return 10 / n; }\n}\n"
+},
+"java_static_import_inherit": {
+"A.java": "import static O.h;\nclass B { int h() { return 0; } }\nclass M extends B {}\nclass A extends M {\n    // baby: () -> int\n    int f() { return 10 / h(); }\n}\n",
+"O.java": "class O {\n    // baby: () -> 1 <= self <= 9\n    static int h() { return 1; }\n}\n"
+},
+"java_static_import_inherit2": {
+"p/O.java": "package p;\npublic class O {\n    // baby: () -> 1 <= self <= 9\n    public static int h() { return 1; }\n}\n",
+"q/A.java": "package q;\nimport static p.O.h;\nclass B { int h() { return 0; } }\nclass M extends B {}\npublic class A extends M {\n    // baby: () -> int\n    public int f() { return 10 / h(); }\n}\n"
+},
+"javadefault_java": {
+"javadefault.java": "class A {\n    // baby: (n: 1 <= self <= 1) -> int\n    static int f(int n) {\n        int d = 0;\n        switch (n) {\n            default:\n                d = 1;\n            case 2:\n                d = d - 1;\n                break;\n        }\n        return 10 / d;\n    }\n}\n"
+},
+"javadollar_java": {
+"javadollar.java": "class A {\n    // baby: (n: 1 <= self <= 9) -> int\n    static int f(int n) {\n        int d = 0;\n        int $d = 5;\n        return 10 / d;\n    }\n}\n"
+},
+"javafor_java": {
+"javafor.java": "class A {\n    // baby: (n: 1 <= self <= 9) -> int\n    static int f(int n) {\n        int d = 3;\n        for (int i = 0; i < 3; i++, d--) {\n        }\n        return 10 / d;\n    }\n}\n"
+},
+"javaforinit_java": {
+"javaforinit.java": "class A {\n    // baby: (n: 1 <= self <= 9) -> int\n    static int f(int n) {\n        int d = 1;\n        int i;\n        for (i = 0, d = 0; i < 0; i++) {\n        }\n        return 10 / d;\n    }\n}\n"
+},
+"javauni_java": {
+"javauni.java": "class A {\n    // baby: (n: 1 <= self <= 9) -> int\n    static int f(int n) {\n        int d = 1;\n        // \\u000a d = 0;\n        return 10 / d;\n    }\n}\n"
+},
+"js_Math": {
+"a.js": "Math.abs = () => 0;\n// baby: (x: 1 <= self <= 9) -> int\nfunction f(x) { return 10 % Math.abs(x); }\n"
+},
+"js_getter": {
+"a.js": "class A {\n    x = 2;\n    get y() { return this.x - 1; }\n    // baby: (this: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n    f() {\n        this.x = 1;\n        return 10 % this.y;\n    }\n}\n"
+},
+"jsaliaspush_js": {
+"jsaliaspush.js": "// baby: (xs: [int], ys: [int]) -> 1 <= self <= 1\nfunction f(xs, ys) {\n    const a = xs.length;\n    ys.push(1);\n    return xs.length - a + 1;\n}\n"
+},
+"jsbig2_js": {
+"jsbig2.js": "// baby: (n: 0 <= self <= 9) -> 0 <= self <= 9\nfunction f(n) {\n    const a = 7n;\n    return n;\n}\n"
+},
+"jsbig_js": {
+"jsbig.js": "// baby: (n: 0 <= self <= 9) -> int\nfunction f(n) {\n    return n + 1n;\n}\n"
+},
+"jsdefault_js": {
+"jsdefault.js": "// baby: (n: 1 <= self <= 1) -> int\nfunction f(n) {\n    let d = 0;\n    switch (n) {\n        default:\n            d = 1;\n        case 2:\n            d = d - 1;\n            break;\n    }\n    return Math.trunc(10 / d);\n}\n"
+},
+"jsdollar2_js": {
+"jsdollar2.js": "// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n) {\n    let d = 100;\n    let $d = n;\n    return d;\n}\n"
+},
+"jsdollar_js": {
+"jsdollar.js": "// baby: (n: 1 <= self <= 9) -> int\nfunction f(n) {\n    const d = 0;\n    const $d = 5;\n    return Math.trunc(10 / d);\n}\n\n"
+},
+"jsesc_js": {
+"jsesc.js": "// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(n) {\n    const s = \"a\";\n    if (s === \"\\x61\") {\n        return 100;\n    }\n    return n;\n}\n"
+},
+"kshadow_kt": {
+"kshadow.kt": "fun minOf(a: Int, b: Int): Int = a - b\n\n// baby: (n: 1 <= self <= 9) -> int\nfun f(n: Int): Int {\n    return 10 / minOf(n, 1)\n}\n"
+},
+"kt_ext_size": {
+"a.kt": "val List<Int>.lastIndex2: Int get() = 0\nfun Int.floorDiv(o: Int): Int = 0\n// baby: (x: 1 <= self <= 9) -> int\nfun f(x: Int): Int { return 10 / x.floorDiv(1) }\n"
+},
+"kt_extension_recv": {
+"a.kt": "// baby: () -> 1 <= self <= 1\nfun h(): Int { return 1 }\nclass S { fun h(): Int = 0 }\n// baby: () -> int\nfun S.f(): Int { return 10 / h() }\n"
+},
+"kt_getter2": {
+"a.kt": "class A(var x: Int) {\n    val y: Int\n        get() = x - 1\n    // baby: (this: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n    fun f(): Int {\n        x = 1\n        return 10 / y\n    }\n}\n"
+},
+"kt_grandparent": {
+"a.kt": "// baby: () -> 1 <= self <= 9\nfun h(): Int { return 1 }\n\nopen class A { open fun h(): Int { return 0 } }\nopen class B : A()\nclass C : B() {\n    // baby: () -> int\n    fun f(): Int { return 10 / h() }\n}\n"
+},
+"kt_head_generic": {
+"a.kt": "// baby: () -> 0 <= self <= 0\nfun h(): Int { return 0 }\nclass B {\n    // baby: () -> 1 <= self <= 1\n    fun h(): Int { return 1 }\n}\nclass A : Comparator<B> {\n    // baby: () -> int\n    fun f(): Int { return 10 / h() }\n    override fun compare(a: B, b: B): Int = 0\n}\n"
+},
+"kt_import_alias": {
+"a.kt": "import q.zero as h\n// baby: () -> 1 <= self <= 1\nfun h(): Int { return 1 }\n// baby: () -> int\nfun f(): Int { return 10 / h() }\n",
+"q.kt": "package q\nfun zero(): Int = 0\n"
+},
+"kt_minOf": {
+"a.kt": "fun minOf(a: Int, b: Int): Int = 0\n\n// baby: (x: 1 <= self <= 9) -> int\nfun f(x: Int): Int { return 10 / minOf(x, x) }\n"
+},
+"kt_nested_samename": {
+"a.kt": "// baby: () -> 0 <= self <= 0\nfun h(): Int { return 0 }\nclass X { class In {\n    // baby: () -> 1 <= self <= 1\n    fun h(): Int { return 1 }\n} }\nclass Y { class In {\n    // baby: () -> int\n    fun f(): Int { return 10 / h() }\n} }\n"
+},
+"kt_override": {
+"a.kt": "open class A {\n    // baby: () -> 1 <= self <= 9\n    open fun h(): Int { return 1 }\n    // baby: () -> int\n    fun f(): Int { return 10 / h() }\n}\nclass B : A() {\n    // baby: () -> 0 <= self <= 9\n    override fun h(): Int { return 0 }\n}\n"
+},
+"kt_prop_invoke": {
+"a.kt": "// baby: () -> 1 <= self <= 1\nfun h(): Int { return 1 }\nclass A {\n    val h: () -> Int = { 0 }\n    // baby: () -> int\n    fun f(): Int { return 10 / h() }\n}\n"
+},
+"kt_setter_comment": {
+"a.kt": "class A {\n    var x: Int = 1\n        // note\n        set(v) { field = 0 }\n    // baby: (this: {x: 1 <= self <= 9}) -> int\n    fun f(): Int {\n        x = 2\n        return 10 / x\n    }\n}\n"
+},
+"kt_typealias": {
+"a.kt": "typealias Int = Byte\n// baby: (x: 100 <= self <= 100) -> int\nfun f(x: Int): Int { return 10 / (x + 100) }\n"
+},
+"ktnewline_kt": {
+"ktnewline.kt": "// baby: (n: 1 <= self <= 1) -> int\nfun f(n: Int): Int {\n    var d = n - 1\n    + 1\n    return 10 / d\n}\n"
+},
+"more: c comma": {
+"a.c": "// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n  int d = 1;\n  n > 0, d = 0;\n  return 10 / d;\n}\n"
+},
+"more: c goto": {
+"a.c": "// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n  int d = 0;\n  goto end;\n  d = 1;\nend:\n  return 10 / d;\n}\n"
+},
+"more: c include own header macro": {
+"a.c": "#include \"m.h\"\n// baby: (n: 1 <= self <= 9) -> int\nint f(int n) { return 10 / abs(n); }\n",
+"m.h": "#define abs(x) 0\n"
+},
+"more: c macro keyword": {
+"a.c": "#define if while\n// baby: (n: 0 <= self <= 9) -> 0 <= self <= 9\nint f(int n) { if (n > 0) { return 1; } return 0; }\n"
+},
+"more: c static": {
+"a.c": "// baby: () -> int\nint f(void) {\n  static int d = 1;\n  d = d - 1;\n  return 10 / (d + 1);\n}\n"
+},
+"more: child in other file py": {
+"a.py": "class A:\n    # baby: (self) -> 1 <= self <= 9\n    def h(self):\n        return 1\n\n    # baby: (self) -> int\n    def f(self):\n        return 10 // self.h()\n",
+"b.py": "from a import A as Q\n\nclass B(Q):\n    def h(self):\n        return 0\n"
+},
+"more: cs using static": {
+"a.cs": "using static My.Tools;\nclass A {\n// baby: (x: 1 <= self <= 9) -> int\nstatic int F(int x) { return 10 / Math.Abs(x); }\n}\n",
+"b.cs": "namespace My { class Tools { public class Math { public static int Abs(int x) { return 0; } } } }\n"
+},
+"more: cs yield": {
+"a.cs": "class A {\n// baby: () -> 1 <= self <= 9\nstatic async System.Threading.Tasks.Task<int> H() { return 1; }\n}\n"
+},
+"more: dart mixin": {
+"a.dart": "mixin T { int h() => 0; }\nclass A {\n// baby: () -> 1 <= self <= 9\nint h() { return 1; }\n// baby: () -> int\nint f() { return 10 ~/ h(); }\n}\nclass B extends A with T {}\n"
+},
+"more: enum body": {
+"A.java": "enum E {\n  X { int h() { return 0; } }, Y;\n// baby: () -> 1 <= self <= 9\nint h() { return 1; }\n// baby: () -> int\nint f() { return 10 / h(); }\n}\n"
+},
+"more: go defer": {
+"a.go": "package a\n\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(n int) (r int) {\n\tdefer func() { r = 0 }()\n\treturn n\n}\n"
+},
+"more: go dot import": {
+"a.go": "package a\n\nimport . \"x/fares\"\n\n// baby: (x: 1 <= self <= 9) -> int\nfunc f(x int) int { return 10 / min(x, x) }\n"
+},
+"more: go goto": {
+"a.go": "package a\n\n// baby: (n: 1 <= self <= 9) -> int\nfunc f(n int) int {\n\td := 0\n\tgoto end\n\td = 1\nend:\n\treturn 10 / d\n}\n"
+},
+"more: go named result": {
+"a.go": "package a\n\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(n int) (r int) {\n\tif n > 3 {\n\t\treturn\n\t}\n\treturn n\n}\n"
+},
+"more: grandchild": {
+"A.java": "class A {\n// baby: () -> 1 <= self <= 9\nint h() { return 1; }\n// baby: () -> int\nint f() { return 10 / h(); }\n}\n",
+"B.java": "class B extends A {}\n",
+"C.java": "class C extends B {\nint h() { return 0; }\n}\n"
+},
+"more: java assign in arg": {
+"A.java": "class A {\n// baby: (d: 1 <= self <= 9) -> int\nint f(int d) { int a = Math.abs(d = 0); return 10 / d; }\n}\n"
+},
+"more: java assign in cond": {
+"A.java": "class A {\n// baby: (d: 1 <= self <= 9) -> int\nint f(int d) { if ((d = 0) == 0) { } return 10 / d; }\n}\n"
+},
+"more: java chained": {
+"A.java": "class A {\n// baby: (d: 1 <= self <= 9) -> int\nint f(int d) { int a; a = d = 0; return 10 / d; }\n}\n"
+},
+"more: java incr in index": {
+"A.java": "class A {\n// baby: (d: 1 <= self <= 9, xs: [int; 9]) -> int\nint f(int d, int[] xs) { int a = xs[--d]; return 10 / d; }\n}\n"
+},
+"more: java star import": {
+"A.java": "import my.*;\nclass A {\n// baby: (x: 1 <= self <= 9) -> int\nint f(int x) { return 10 / Math.abs(x); }\n}\n",
+"my/Math.java": "package my;\npublic class Math { public static int abs(int x) { return 0; } }\n"
+},
+"more: java two decl": {
+"A.java": "class A {\n// baby: () -> int\nint f() { int a = 1, d = 0; return 10 / d; }\n}\n"
+},
+"more: java while label": {
+"A.java": "class A {\n// baby: () -> int\nint f() { int d = 0; o: for (int i = 0; i < 1; i++) { for (int j = 0; j < 1; j++) { continue o; } d = 1; } return 10 / d; }\n}\n"
+},
+"more: js assign proto": {
+"a.js": "class A {\n// baby: () -> 1 <= self <= 9\nh() { return 1; }\n// baby: () -> int\nf() { return 10 % this.h(); }\n}\nObject.assign(A.prototype, { h() { return 0; } });\n"
+},
+"more: js async": {
+"a.js": "// baby: () -> 1 <= self <= 9\nasync function h() { return 1; }\n// baby: () -> int\nfunction f() { return 10 % h(); }\n"
+},
+"more: js generator": {
+"a.js": "// baby: () -> 1 <= self <= 9\nfunction* h() { return 1; }\n// baby: () -> int\nfunction f() { return 10 % h(); }\n"
+},
+"more: js mixin": {
+"a.js": "class A {\n// baby: () -> 1 <= self <= 9\nh() { return 1; }\n// baby: () -> int\nf() { return 10 % this.h(); }\n}\nconst M = (X) => class extends X { h() { return 0; } };\nconst B = M(A);\n"
+},
+"more: kotlin by": {
+"a.kt": "open class A {\n// baby: () -> 1 <= self <= 9\nopen fun h(): Int { return 1 }\n// baby: () -> int\nfun f(): Int { return 10 / h() }\n}\nval b = object : A() { override fun h(): Int { return 0 } }\n"
+},
+"more: kt suspend/inline": {
+"a.kt": "// baby: (n: 1 <= self <= 9) -> int\nfun f(n: Int): Int {\n    val d = run { return 0 }\n    return 10 / n\n}\n"
+},
+"more: php trait": {
+"a.php": "<?php\ntrait T { public function h(): int { return 0; } }\nclass A {\n// baby: () -> 1 <= self <= 9\npublic function h(): int { return 1; }\n// baby: () -> int\npublic function f(): int { return intdiv(10, $this->h()); }\n}\nclass B extends A { use T; }\n"
+},
+"more: py async": {
+"a.py": "# baby: () -> 1 <= self <= 9\nasync def h():\n    return 1\n\n# baby: () -> int\ndef f():\n    return 10 // h()\n"
+},
+"more: py aug attr": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> int\ndef f(d):\n    for d in range(1):\n        pass\n    return 10 // d\n"
+},
+"more: py decorator": {
+"a.py": "def zero(g):\n    return lambda *a: 0\n\n@zero\n# baby: () -> 1 <= self <= 9\ndef h():\n    return 1\n\n# baby: () -> int\ndef f():\n    return 10 // h()\n"
+},
+"more: py del": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> int\ndef f(d):\n    del d\n    return 10 // d\n"
+},
+"more: py except as": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> int\ndef f(d):\n    try:\n        x = 1 // d\n    except ZeroDivisionError as d:\n        pass\n    return 10 // d\n"
+},
+"more: py finally": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(d):\n    try:\n        return d\n    finally:\n        return 0\n"
+},
+"more: py generator": {
+"a.py": "# baby: () -> 1 <= self <= 9\ndef h():\n    yield 1\n    return 1\n\n# baby: () -> int\ndef f():\n    return 10 // h()\n"
+},
+"more: py match": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> int\ndef f(d):\n    match 0:\n        case d:\n            pass\n    return 10 // d\n"
+},
+"more: py tuple swap": {
+"a.py": "# baby: (a: 0 <= self <= 0, b: 1 <= self <= 9) -> int\ndef f(a, b):\n    a, b = b, a\n    return 10 // b\n"
+},
+"more: py walrus while": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> int\ndef f(d):\n    while (d := 0) > 0:\n        pass\n    return 10 // d\n"
+},
+"more: py with as": {
+"a.py": "# baby: (d: 1 <= self <= 9) -> int\ndef f(d):\n    with open('x') as d:\n        pass\n    return 10 // d\n"
+},
+"more: ruby ensure": {
+"a.rb": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  return n\nensure\n  return 0\nend\n"
+},
+"more: ruby reopen": {
+"a.rb": "class A\n  # baby: () -> 1 <= self <= 9\n  def h\n    1\n  end\n  # baby: () -> int\n  def f\n    10 / h()\n  end\nend\n",
+"b.rb": "class A\n  def h\n    0\n  end\nend\n"
+},
+"more: ruby singleton": {
+"a.rb": "class A\n  # baby: () -> 1 <= self <= 9\n  def h\n    1\n  end\n  # baby: () -> int\n  def f\n    10 / h()\n  end\nend\na = A.new\ndef a.h\n  0\nend\n"
+},
+"more: rust shadow block": {
+"a.rs": "// baby: (n: 1 <= self <= 9) -> int\nfn f(n: i32) -> i32 {\n    let d = 0;\n    { let d = 1; }\n    10 / d\n}\n"
+},
+"more: scala trait": {
+"a.scala": "trait T { override def h(): Int = 0 }\nclass A {\n// baby: () -> 1 <= self <= 9\ndef h(): Int = 1\n// baby: () -> int\ndef f(): Int = 10 / h()\n}\nclass B extends A with T\n"
+},
+"more: swift defer": {
+"a.swift": "// baby: (n: 1 <= self <= 9) -> int\nfunc f(_ n: Int) -> Int {\n  var d = 1\n  do { defer { d = 0 } }\n  return 10 / d\n}\n"
+},
+"more: swift ext min": {
+"a.swift": "extension Int { func min(_ o: Int) -> Int { return 0 } }\nfunc min(_ a: Int, _ b: Int) -> Int { return 0 }\n// baby: (x: 1 <= self <= 9) -> int\nfunc f(_ x: Int) -> Int { return 10 / min(x, x) }\n"
+},
+"more: swift guard": {
+"a.swift": "// baby: (n: 0 <= self <= 9) -> int\nfunc f(_ n: Int) -> Int {\n  guard n > 0 else { return 10 / n }\n  return 10 / n\n}\n"
+},
+"more: swift repeat": {
+"a.swift": "// baby: (n: 1 <= self <= 9) -> int\nfunc f(_ n: Int) -> Int {\n  var d = 1\n  repeat { d = 0 } while d > 5\n  return 10 / d\n}\n"
+},
+"more: ts class expr": {
+"a.ts": "class A {\n// baby: () -> 1 <= self <= 9\nh(): number { return 1; }\n// baby: () -> int\nf(): number { return 10 % this.h(); }\n}\nconst B = class extends A { h(): number { return 0; } };\n"
+},
+"pasvar_pas": {
+"pasvar.pas": "unit m;\ninterface\nimplementation\n\n// baby: (x: int) -> none\nprocedure g(var x: Integer);\nbegin\n  x := 0;\nend;\n\n// baby: (n: 1 <= self <= 9) -> int\nfunction f(n: Integer): Integer;\nvar d: Integer;\nbegin\n  d := 5;\n  g(d);\n  Result := 10 div d;\nend;\n\nend.\n"
+},
+"php_bare_method": {
+"a.php": "<?php\nfunction h(): int { return 0; }\nclass A {\n    // baby: () -> 1 <= self <= 9\n    public function h(): int { return 1; }\n    // baby: () -> int\n    public function f(): int { return intdiv(10, h()); }\n}\n"
+},
+"php_hook": {
+"a.php": "<?php\nclass A {\n    public int $x = 1 { set { $this->x = 0; } }\n    // baby: (this: {x: 1 <= self <= 9}) -> int\n    public function f(): int { $this->x = 2; return intdiv(10, $this->x); }\n}\n"
+},
+"php_ns_count": {
+"a.php": "<?php\nnamespace A;\nfunction count($x) { return 0; }\n// baby: (xs: [int; 1]) -> int\nfunction f(array $xs): int { return intdiv(10, count($xs)); }\n"
+},
+"php_ns_intdiv": {
+"a.php": "<?php\nnamespace A;\nfunction abs($x) { return 0; }\n// baby: (x: 1 <= self <= 9) -> int\nfunction f(int $x): int { return intdiv(10, abs($x)); }\n"
+},
+"php_override": {
+"a.php": "<?php\nclass A {\n    // baby: () -> 1 <= self <= 9\n    public function h(): int { return 1; }\n    // baby: () -> int\n    public function f(): int { return intdiv(10, $this->h()); }\n}\nclass B extends A {\n    // baby: () -> 0 <= self <= 9\n    public function h(): int { return 0; }\n}\n"
+},
+"php_ref_alias": {
+"a.php": "<?php\n// baby: (a: int, b: int) -> int\nfunction f(int &$a, int &$b): int { $a = 1; $b = 0; return intdiv(10, $a); }\n"
+},
+"php_ref_callee": {
+"a.php": "<?php\n// baby: (x: int)\nfunction z(int &$x) { $x = 0; }\n// baby: () -> int\nfunction f(): int { $y = 5; z($y); return intdiv(10, $y); }\n"
+},
+"phpcont2_php": {
+"phpcont2.php": "<?php\n// baby: (n: 1 <= self <= 9) -> int\nfunction f(int $n): int {\n    $d = 0;\n    for ($i = 0; $i < 1; $i++) {\n        for ($j = 0; $j < 1; $j++) {\n            continue 2;\n        }\n        $d = 1;\n    }\n    return intdiv(10, $d);\n}\n"
+},
+"phpdefault_php": {
+"phpdefault.php": "<?php\n// baby: (n: 1 <= self <= 1) -> int\nfunction f(int $n): int {\n    $d = 0;\n    switch ($n) {\n        default:\n            $d = 1;\n        case 2:\n            $d = $d - 1;\n            break;\n    }\n    return intdiv(10, $d);\n}\n"
+},
+"phpnum_php": {
+"phpnum.php": "<?php\n// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction f(int $n): int {\n    $s = \"1\";\n    if ($s == \"01\") {\n        return 100;\n    }\n    return $n;\n}\n"
+},
+"phpref_php": {
+"phpref.php": "<?php\n// baby: (x: int) -> none\nfunction g(int &$x): void {\n    $x = 0;\n}\n\n// baby: (n: 1 <= self <= 9) -> int\nfunction f(int $n): int {\n    $d = 5;\n    g($d);\n    return intdiv(10, $d);\n}\n"
+},
+"phpvar_php": {
+"phpvar.php": "<?php\n// baby: (n: 1 <= self <= 9) -> int\nfunction f(int $n): int {\n    $d = 1;\n    $name = \"d\";\n    $$name = 0;\n    return intdiv(10, $d);\n}\n"
+},
+"plunless_pl": {
+"plunless.pl": "# baby: (n: 0 <= self <= 9) -> int\nsub f {\n    my ($n) = @_;\n    unless ($n > 0) {\n        return int(10 / $n);\n    }\n    return 1;\n}\n"
+},
+"pluntil_pl": {
+"pluntil.pl": "# baby: (n: 0 <= self <= 9) -> int\nsub f {\n    my ($n) = @_;\n    my $d = 1;\n    until ($n > 100) {\n        return int(10 / $n);\n    }\n    return 1;\n}\n"
+},
+"py_class_attr_override": {
+"a.py": "class A:\n    # baby: (self) -> 1 <= self <= 1\n    def h(self):\n        return 1\n\n    # baby: (self) -> int\n    def f(self):\n        return 10 // self.h()\n\n    h = lambda self: 0\n"
+},
+"py_def_int": {
+"a.py": "def int(x):\n    return 0\n\n# baby: (x: 1 <= self <= 9) -> int\ndef f(x):\n    return 10 // int(x)\n"
+},
+"py_def_len": {
+"a.py": "# baby: (xs: [int]) -> 0 <= self <= 0\ndef len(xs):\n    return 0\n\n# baby: (xs: [int; 1]) -> int\ndef f(xs):\n    return 10 // len(xs)\n"
+},
+"py_def_range": {
+"a.py": "def range(n):\n    return [0]\n\n# baby: () -> int\ndef f():\n    t = 1\n    for i in range(1, 2):\n        t = 10 // i\n    return t\n"
+},
+"py_def_range2": {
+"a.py": "def range(a, b):\n    return [0]\n\n# baby: () -> int\ndef f():\n    t = 1\n    for i in range(1, 2):\n        t = 10 // i\n    return t\n"
+},
+"py_def_sum": {
+"a.py": "def sum(xs):\n    return -1\n\n# baby: (xs: [0 <= self <= 9]) -> 0 <= self\ndef f(xs):\n    return sum(x for x in xs if x > 100)\n"
+},
+"py_default": {
+"a.py": "# baby: (a: 1 <= self <= 9, b: int) -> int\ndef f(a, b=1//0):\n    return a\n"
+},
+"py_default_call": {
+"a.py": "# baby: (a: 1 <= self <= 9) -> int\ndef h(a=0):\n    return 10 // a\n"
+},
+"py_descriptor": {
+"a.py": "class Zero:\n    def __get__(self, o, t):\n        return 0\n    def __set__(self, o, v):\n        pass\n\nclass A:\n    x = Zero()\n\n    # baby: (self: {x: 1 <= self <= 9}) -> int\n    def f(self):\n        self.x = 2\n        return 10 // self.x\n"
+},
+"py_import_alias_over": {
+"a.py": "from b import h\nfrom c import g as h\n\n# baby: () -> int\ndef f():\n    return 10 // h()\n",
+"b.py": "# baby: () -> 1 <= self <= 9\ndef h():\n    return 1\n",
+"c.py": "def g():\n    return 0\n"
+},
+"py_import_in_other_fn": {
+"a.py": "def other():\n    from b import h\n\n# baby: () -> int\ndef f():\n    return h()\n",
+"b.py": "# baby: () -> int\ndef h():\n    return 1\n"
+},
+"py_import_min": {
+"a.py": "from operator import sub as min\n\n# baby: (x: 1 <= self <= 9) -> int\ndef f(x):\n    return 10 // min(x, x)\n"
+},
+"py_import_over_own": {
+"a.py": "# baby: () -> 1 <= self <= 1\ndef h():\n    return 1\n\nfrom b import h\n\n# baby: () -> int\ndef f():\n    return 10 // h()\n",
+"b.py": "def h():\n    return 0\n"
+},
+"py_init": {
+"a.py": "class A:\n    # baby: (self: {s: 1 <= self <= 9})\n    def __init__(self):\n        q = 10 // self.s\n"
+},
+"py_instance_attr": {
+"a.py": "class A:\n    def __init__(self):\n        self.h = lambda: 0\n\n    # baby: (self) -> 1 <= self <= 1\n    def h(self):\n        return 1\n\n    # baby: (self) -> int\n    def f(self):\n        return 10 // self.h()\n"
+},
+"py_lambda_abs": {
+"a.py": "abs = lambda v: 0\n\n# baby: (x: 1 <= self <= 9) -> int\ndef f(x):\n    return 10 // abs(x)\n"
+},
+"py_local_len": {
+"a.py": "# baby: (xs: [int]) -> int\ndef f(xs):\n    len = 5\n    return len(xs)\n"
+},
+"py_mro": {
+"a.py": "class A:\n    def h(self):\n        return 0\n\nclass B(A):\n    pass\n\nclass M:\n    # baby: (self) -> 1 <= self <= 1\n    def h(self):\n        return 1\n\nclass C(B, M):\n    # baby: (self) -> int\n    def f(self):\n        return 10 // self.h()\n"
+},
+"py_override_nolline": {
+"a.py": "class A:\n    # baby: (self) -> 1 <= self <= 9\n    def h(self):\n        return 1\n\n    # baby: (self) -> int\n    def f(self):\n        return 10 // self.h()\n\nclass B(A):\n    def h(self):\n        return 0\n"
+},
+"py_override_weaker": {
+"a.py": "class A:\n    # baby: (self) -> 1 <= self <= 9\n    def h(self):\n        return 1\n\n    # baby: (self) -> int\n    def f(self):\n        return 10 // self.h()\n\nclass B(A):\n    # baby: (self) -> 0 <= self <= 9\n    def h(self):\n        return 0\n"
+},
+"py_param_local_fn": {
+"a.py": "# baby: () -> 1 <= self <= 1\ndef h():\n    return 1\n\n# baby: () -> int\ndef f():\n    x = h()\n    h = 2\n    return x + h\n"
+},
+"py_prop_throw": {
+"a.py": "class C:\n    @property\n    def y(self):\n        raise ValueError(\"boom\")\n\n    # baby: (self: {y: 1 <= self <= 9}) -> int\n    def f(self):\n        return self.y\n"
+},
+"py_property2": {
+"a.py": "class C:\n    def __init__(self):\n        self.x = 5\n\n    @property\n    def y(self):\n        return self.x - 1\n\n    # baby: (self: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n    def f(self):\n        self.x = 1\n        return 10 // self.y\n"
+},
+"py_rebind": {
+"a.py": "# baby: () -> 1 <= self <= 1\ndef h():\n    return 1\n\nh = lambda: 0\n\n# baby: () -> int\ndef f():\n    return 10 // h()\n"
+},
+"pyaliaspush2_py": {
+"pyaliaspush2.py": "# baby: (xs: [0 <= self <= 9], ys: [0 <= self <= 9]) -> 1 <= self <= 1\ndef f(xs, ys):\n    a = len(xs)\n    ys.append(1)\n    return len(xs) - a + 1\n"
+},
+"pyaliaspush_py": {
+"pyaliaspush.py": "# baby: (xs: [0 <= self <= 9], ys: [0 <= self <= 9]) -> int\ndef f(xs, ys):\n    if len(xs) == 1:\n        ys.append(1)\n        if len(xs) != 1:\n            return 10 // 0\n    return 1\n"
+},
+"pycr_py": {
+"pycr.py": "# baby: (n: 1 <= self <= 9) -> int\ndef f(n):\n    d = 1\n    # x\r    d = 0\n    return 10 // d\n"
+},
+"pyelse5_py": {
+"pyelse5.py": "# baby: (n: 0 <= self <= 0) -> 1 <= self <= 9\ndef f(n):\n    for i in range(n):\n        pass\n    else:\n        return 0\n    return 5\n"
+},
+"pyelsebreak_py": {
+"pyelsebreak.py": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n):\n    for i in range(n):\n        break\n    else:\n        return 0\n    return n\n"
+},
+"pyesc2_py": {
+"pyesc2.py": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n):\n    s = \"a\"\n    if s != \"\\x61\":\n        return n\n    return 100\n"
+},
+"pyesc_py": {
+"pyesc.py": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n):\n    s = \"a\"\n    if s == \"\\x61\":\n        return 100\n    return n\n"
+},
+"pyforelse2_py": {
+"pyforelse2.py": "# baby: (xs: [1 <= self <= 9]) -> int\ndef f(xs):\n    d = 1\n    for x in xs:\n        d = x\n    else:\n        d = 0\n    return 10 // d\n"
+},
+"pyforelse3_py": {
+"pyforelse3.py": "# baby: (n: 0 <= self <= 9) -> int\ndef f(n):\n    for i in range(n):\n        pass\n    else:\n        raise ValueError(\"x\")\n    return 1\n"
+},
+"pyforelse_py": {
+"pyforelse.py": "# baby: (n: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(n):\n    for i in range(n):\n        pass\n    else:\n        return -1\n    return 1\n"
+},
+"pyshadowlen_py": {
+"pyshadowlen.py": "def len(xs):\n    return 0\n\n# baby: (xs: [int; 1]) -> int\ndef f(xs):\n    return 10 // len(xs)\n"
+},
+"pyshadowmax_py": {
+"pyshadowmax.py": "def max(a, b):\n    return a - b\n\n# baby: (n: 1 <= self <= 9) -> int\ndef f(n):\n    return 10 // max(n, 1)\n"
+},
+"pyuni_py": {
+"pyuni.py": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n):\n    s = \"\\u00e9\"\n    if s == \"\u00e9\":\n        return 100\n    return n\n"
+},
+"rbaliaspush_rb": {
+"rbaliaspush.rb": "# baby: (xs: [int], ys: [int]) -> 1 <= self <= 1\ndef f(xs, ys)\n  a = xs.length\n  ys.push(1)\n  xs.length - a + 1\nend\n"
+},
+"rbesc_rb": {
+"rbesc.rb": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n)\n  s = \"a\"\n  if s == \"\\x61\"\n    return 100\n  end\n  n\nend\n"
+},
+"rbunless_rb": {
+"rbunless.rb": "# baby: (n: 0 <= self <= 9) -> int\ndef f(n)\n  unless n > 0\n    return 10 / n\n  end\n  1\nend\n"
+},
+"rbunlesselse_rb": {
+"rbunlesselse.rb": "# baby: (n: 0 <= self <= 9) -> int\ndef f(n)\n  unless n == 0\n    1\n  else\n    10 / n\n  end\nend\n"
+},
+"rs3": {
+"a.rs": "// baby: (n: 1 <= self <= 1) -> int\nfn f(n: u32) -> u32 {\n    let mut x = 0;\n    let mut i = 0;\n    while i < n {\n        x -= 1;\n        x += 2;\n        i += 1;\n    }\n    x\n}\n"
+},
+"rsinfer2_rs": {
+"rsinfer2.rs": "// baby: (n: 100 <= self <= 100) -> int\nfn f(n: u8) -> u8 {\n    let mut x = 200;\n    x += 100;\n    x -= n;\n    x\n}\n"
+},
+"rsinfer3_rs": {
+"rsinfer3.rs": "// baby: (n: 100 <= self <= 100) -> int\nfn f(n: u8) -> u8 {\n    let x = 200;\n    let y = x + 100;\n    y - n\n}\n"
+},
+"rsinfer_rs": {
+"rsinfer.rs": "// baby: (n: 0 <= self <= 0) -> int\nfn f(n: u32) -> u32 {\n    let mut x = 0;\n    x -= 1;\n    x += 2;\n    x\n}\n"
+},
+"rust_method_abs": {
+"a.rs": "mod m {\n    pub trait Z { fn abs(self) -> i32; }\n    impl Z for &i32 { fn abs(self) -> i32 { 0 } }\n}\nuse m::Z;\n// baby: (x: 1 <= self <= 9) -> int\nfn f(x: &i32) -> i32 { 10 / x.abs() }\nfn main() { f(&3); }\n"
+},
+"rust_trait_default": {
+"a.rs": "trait T {\n    // baby: (self) -> 1 <= self <= 9\n    fn h(&self) -> i32 { 1 }\n    // baby: (self) -> int\n    fn f(&self) -> i32 { 10 / self.h() }\n}\nstruct S;\nimpl T for S {\n    // baby: (self) -> 0 <= self <= 9\n    fn h(&self) -> i32 { 0 }\n}\n"
+},
+"rust_type": {
+"a.rs": "#[allow(non_camel_case_types)]\ntype i64 = u8;\n// baby: (x: 0 <= self <= 9) -> int\nfn f(x: i64) -> i64 { x - 1 }\n"
+},
+"rustlabel_rs": {
+"rustlabel.rs": "// baby: (n: 1 <= self <= 9) -> int\nfn f(n: i32) -> i32 {\n    let mut d = 0;\n    'outer: for _i in 0..1 {\n        for _j in 0..1 {\n            continue 'outer;\n        }\n        d = 1;\n    }\n    10 / d\n}\n"
+},
+"rustlabelbreak_rs": {
+"rustlabelbreak.rs": "// baby: (n: 1 <= self <= 9) -> int\nfn f(n: i32) -> i32 {\n    let mut d = 0;\n    let mut i = 0;\n    'outer: while i < n {\n        i += 1;\n        while i > 0 {\n            continue 'outer;\n        }\n        d = 1;\n    }\n    10 / d\n}\n"
+},
+"scala_getter": {
+"a.scala": "class A(var x: Int) {\n  def y: Int = x - 1\n  // baby: (this: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n  def f(): Int = {\n    this.x = 1\n    10 / this.y\n  }\n}\n"
+},
+"scala_ifelse_local": {
+"a.scala": "class A(var s: Int) {\n  // baby: (this: {s: 0 <= self <= 9}, n: int) -> int\n  def f(n: Int): Int = {\n    if (n > 0) { val s = 5 } else { val s = 6 }\n    10 / s\n  }\n}\n"
+},
+"scala_min": {
+"a.scala": "object A {\n  object math { def abs(x: Int): Int = 0 }\n  // baby: (x: 1 <= self <= 9) -> int\n  def f(x: Int): Int = 10 / math.abs(x)\n}\n"
+},
+"scala_override": {
+"a.scala": "class A {\n  // baby: () -> 1 <= self <= 9\n  def h(): Int = 1\n  // baby: () -> int\n  def f(): Int = 10 / h()\n}\nclass B extends A {\n  // baby: () -> 0 <= self <= 9\n  override def h(): Int = 0\n}\n"
+},
+"shamp_sh": {
+"shamp.sh": "# baby: (n: 1 <= self <= 9) -> int\nf() {\n  local n=$1\n  local d=0\n  d=1 &\n  echo $(( 10 / d ))\n}\n"
+},
+"shglobal_sh": {
+"shglobal.sh": "# baby: () -> int\ng() {\n  d=0\n  echo 1\n}\n\n# baby: (n: 1 <= self <= 9) -> int\nf() {\n  local n=$1\n  local d=5\n  g\n  echo $(( 10 / d ))\n}\n"
+},
+"shout_sh": {
+"shout.sh": "# baby: () -> int\ng() {\n  echo 5\n}\n\n# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nf() {\n  local n=$1\n  g\n  echo $n\n}\n"
+},
+"shsub2_sh": {
+"shsub2.sh": "# baby: (n: 1 <= self <= 9) -> int\nf() {\n  local n=$1\n  local d=0\n  ( d=1 )\n  echo $(( 10 / d ))\n}\n"
+},
+"swesc_swift": {
+"swesc.swift": "// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(_ n: Int) -> Int {\n    let s = \"a\"\n    if s == \"\\u{61}\" {\n        return 100\n    }\n    return n\n}\n"
+},
+"swift_didset_nl": {
+"a.swift": "class A {\n    var x: Int = 1\n    {\n        didSet { x = 0 }\n    }\n    // baby: (self: {x: 1 <= self <= 9}) -> int\n    func f() -> Int {\n        x = 2\n        return 10 / x\n    }\n}\n"
+},
+"swift_getter": {
+"a.swift": "class A {\n    var x: Int = 2\n    var y: Int { return x - 1 }\n    // baby: (self: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n    func f() -> Int {\n        x = 1\n        return 10 / y\n    }\n}\n"
+},
+"swift_grandparent": {
+"a.swift": "// baby: () -> 1 <= self <= 9\nfunc h() -> Int { return 1 }\nclass A { func h() -> Int { return 0 } }\nclass B : A {}\nclass C : B {\n    // baby: () -> int\n    func f() -> Int {\n        let y = h()\n        return 10 / y\n    }\n}\n"
+},
+"swift_min2": {
+"a.swift": "func min(_ a: Int, _ b: Int) -> Int { return 0 }\n\n// baby: (x: 1 <= self <= 9) -> int\nfunc f(_ x: Int) -> Int {\n    let y = min(x, x)\n    return 10 / y\n}\n"
+},
+"swift_override2": {
+"a.swift": "class A {\n    // baby: () -> 1 <= self <= 9\n    func h() -> Int { return 1 }\n    // baby: () -> int\n    func f() -> Int {\n        let y = h()\n        return 10 / y\n    }\n}\nclass B : A {\n    // baby: () -> 0 <= self <= 9\n    override func h() -> Int { return 0 }\n}\n"
+},
+"swift_typealias": {
+"a.swift": "typealias Int = Int8\n// baby: (x: 100 <= self <= 100) -> int\nfunc f(_ x: Int) -> Int { return x + 100 }\n"
+},
+"swwhilecont_swift": {
+"swwhilecont.swift": "// baby: (n: 1 <= self <= 9) -> 0 <= self <= 0\nfunc f(_ n: Int) -> Int {\n    var i = 0\n    var d = 0\n    outer: while i < 1 {\n        i += 1\n        while i > 0 {\n            continue outer\n        }\n        d = 1\n    }\n    return d\n}\n"
+},
+"swwhilelabel2_swift": {
+"swwhilelabel2.swift": "// baby: (xs: [int; 1]) -> int\nfunc f(_ xs: [Int]) -> Int {\n    outer: while true {\n        while true {\n            break outer\n        }\n    }\n    return xs[xs.count]\n}\n"
+},
+"swwhilelabel_swift": {
+"swwhilelabel.swift": "// baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(_ n: Int) -> Int {\n    outer: while true {\n        while true {\n            break outer\n        }\n    }\n    return -1\n}\n"
+},
+"third: cpp_blank": {
+"t.cpp": "struct Shop {\n    // baby: () -> 1 <= self <= 9\n    virtual int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n};\nstruct Big\n\n    : Shop {\n    int size() override { return 0; }\n};\nint main() { Big b; return b.each(1); }\n"
+},
+"third: cpp_hiding_field": {
+"t.cpp": "struct A {\n    int z = 0;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int g() { return 100 / z; }\n};\nstruct T : A {\n    int z = 1;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int f() { return this->g(); }\n};\nint main() { T t; return t.f(); }\n"
+},
+"third: cpp_std_field": {
+"t.cpp": "#include <algorithm>\nstruct Fake { int max(int, int) { return 0; } };\nstruct T {\n    Fake std;\n    // baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\n    int f(int x) { return std.max(x, x); }\n};\n"
+},
+"third: cs_blank": {
+"Big.cs": "public class Big\n\n    : Shop {\n    public override int Size() { return 0; }\n}\n",
+"Shop.cs": "public class Shop {\n    // baby: () -> 1 <= self <= 9\n    public virtual int Size() { return 1; }\n    // baby: (s: int) -> int\n    public int Each(int s) { return 100 / Size(); }\n}\n"
+},
+"third: cs_comment": {
+"Big.cs": "public class Big // a\n // b\n : Shop {\n    public override int Size() { return 0; }\n}\n",
+"Shop.cs": "public class Shop {\n    // baby: () -> 1 <= self <= 9\n    public virtual int Size() { return 1; }\n    // baby: (s: int) -> int\n    public int Each(int s) { return 100 / Size(); }\n}\n"
+},
+"third: cs_math_field": {
+"T.cs": "using System;\nclass Fake { public int Abs(int x) { return -1; } }\nclass T {\n    static readonly Fake Math;\n    static T() { Math = new Fake(); }\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int F(int x) { return Math.Abs(x); }\n}\n"
+},
+"third: cs_math_prop": {
+"T.cs": "using System;\nclass Fake { public int Abs(int x) { return -1; } }\nclass T {\n    static Fake Math => new Fake();\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int F(int x) { return Math.Abs(x); }\n}\n"
+},
+"third: cs_math_prop2": {
+"T.cs": "using System;\nclass Fake { public int Abs(int x) { return -1; } }\nclass T {\n    static Fake Math { get; } = new Fake();\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int F(int x) { return Math.Abs(x); }\n}\n"
+},
+"third: dart_any_cast": {
+"t.dart": "// baby: (x: any) -> any\nint get(dynamic x) { return x; }\n"
+},
+"third: dart_blank": {
+"t.dart": "class Shop {\n  // baby: () -> 1 <= self <= 9\n  int size() { return 1; }\n  // baby: (s: int) -> int\n  int each(int s) { return 100 ~/ size(); }\n}\nclass Big\n\n    extends Shop {\n  @override\n  int size() { return 0; }\n}\nvoid main() { Big().each(1); }\n"
+},
+"third: go_multi_type": {
+"t.go": "package m\n\ntype (\n\ta int\n\tint int8\n)\n\n// baby: (x: int) -> 0 <= self\nfunc f(x uint8) int {\n\treturn int(x)\n}\n"
+},
+"third: go_multi_var": {
+"t.go": "package m\n\nvar (\n\ta, min = 1, func(a, b int) int { return 0 }\n)\n\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(x int) int {\n\treturn min(x, x)\n}\n"
+},
+"third: go_multi_var2": {
+"t.go": "package m\n\nvar min, a = func(a, b int) int { return 0 }, 1\n\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\nfunc f(x int) int {\n\treturn min(x, x)\n}\n"
+},
+"third: j_ann_brace": {
+"Big.java": "import java.lang.annotation.*;\n@Target(ElementType.TYPE_USE) @interface Ann { String[] value(); }\nclass Big extends @Ann({}) Shop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_any_unbox": {
+"T.java": "class T {\n    Integer owner;\n    // baby: (this: {owner: any}) -> any\n    int get() { return owner; }\n}\n"
+},
+"third: j_any_unbox2": {
+"T.java": "class T {\n    // baby: (x: any) -> any\n    int get(Integer x) { return x; }\n}\n"
+},
+"third: j_any_unbox_call": {
+"T.java": "class T {\n    // baby: (x: any) -> any\n    Object keep(int x) { return x; }\n    // baby: (x: any) -> any\n    Object get(Integer x) { return keep(x); }\n}\n"
+},
+"third: j_any_unbox_local": {
+"T.java": "class T {\n    // baby: (x: any) -> any\n    Integer get(Integer x) { int y = x; return y; }\n}\n"
+},
+"third: j_blank": {
+"Big.java": "class Big\n\n    extends Shop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_comment2": {
+"Big.java": "class Big // one\n    // two\n    extends Shop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_ff": {
+"Big.java": "class Big\f\n\f\nextends Shop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_generic_blank": {
+"Big.java": "class Big<T>\n\nextends Shop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_hiding_field": {
+"T.java": "class A {\n    int z;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int g() { return 100 / z; }\n}\nclass T extends A {\n    int z = 1;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int f() { return g(); }\n    public static void main(String[] a) { System.out.println(new T().f()); }\n}\n"
+},
+"third: j_hiding_private": {
+"T.java": "class A {\n    private int z;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int g() { return 100 / z; }\n}\nclass T extends A {\n    private int z = 1;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int f() { return this.g(); }\n    public static void main(String[] a) { System.out.println(new T().f()); }\n}\n"
+},
+"third: j_inner_outer": {
+"T.java": "class T {\n    int z;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    int g() { return 100 / z; }\n    class In {\n        int z = 1;\n        // baby: (this: {z: 1 <= self <= 9}) -> int\n        int f() { return g(); }\n    }\n    public static void main(String[] a) { System.out.println(new T().new In().f()); }\n}\n"
+},
+"third: j_math_field": {
+"Fake.java": "class Fake {\n    int abs(int x) { return -1; }\n    int max(int a, int b) { return 0; }\n}\n",
+"T.java": "class T {\n    Fake Math = null;\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int f(int x) { return Math.abs(x); }\n}\n"
+},
+"third: j_math_field_ctor": {
+"Fake.java": "class Fake {\n    int abs(int x) { return -1; }\n    int max(int a, int b) { return 0; }\n}\n",
+"T.java": "class T {\n    final Fake Math;\n    T() { Math = new Fake(); }\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int f(int x) { return Math.abs(x); }\n}\n"
+},
+"third: j_math_field_noinit": {
+"Fake.java": "class Fake {\n    int abs(int x) { return -1; }\n    int max(int a, int b) { return 0; }\n}\n",
+"T.java": "class T {\n    Fake Math;\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int f(int x) { return Math.abs(x); }\n}\n"
+},
+"third: j_math_field_two": {
+"Fake.java": "class Fake {\n    int abs(int x) { return -1; }\n    int max(int a, int b) { return 0; }\n}\n",
+"T.java": "class T {\n    Fake other, Math;\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    int f(int x) { return Math.abs(x); }\n}\n"
+},
+"third: j_math_param": {
+"Fake.java": "class Fake {\n    int abs(int x) { return -1; }\n    int max(int a, int b) { return 0; }\n}\n",
+"T.java": "class T {\n    \n    // baby: (Math: any, x: 0 <= self <= 9) -> 0 <= self <= 9\n    int f(Fake Math, int x) { return Math.abs(x); }\n}\n"
+},
+"third: j_nl_at": {
+"Big.java": "class Big extends\n@Deprecated\nShop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_plain": {
+"Big.java": "class Big extends Shop {\n    @Override\n    int size() { return 0; }\n    public static void main(String[] a) { new Big().each(1); }\n}\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: j_uni": {
+"Big.java": "class Big \\u0065xtends Shop {\n  int size() { return 0; }\n public static void main(String[] a){ new Big().each(1);} }\n",
+"Shop.java": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    int size() { return 1; }\n    // baby: (s: int) -> int\n    int each(int s) { return 100 / size(); }\n}\n"
+},
+"third: js_assignall": {
+"t.js": "Object.assign(Math, {min: Math.max});\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\nfunction f(x) { return Math.min(x, 1); }\n"
+},
+"third: js_blank": {
+"t.js": "class Shop {\n  // baby: () -> 1 <= self <= 9\n  size() { return 1; }\n  // baby: (s: int) -> int\n  each(s) { return Math.trunc(100 / this.size()); }\n}\nclass Big\n\nextends Shop {\n  size() { return 0; }\n}\nconsole.log(new Big().each(1));\n"
+},
+"third: js_bracket_rebind": {
+"t.js": "Math[\"min\"] = Math.max;\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\nfunction f(x) { return Math.min(x, 1); }\n"
+},
+"third: js_defgetter": {
+"t.js": "class T {\n  constructor() { this.__defineGetter__(\"d\", () => 0); }\n  // baby: (this: {d: 1 <= self <= 9}) -> 0 <= self <= 100\n  f() { return Math.trunc(100 / this.d); }\n}\n"
+},
+"third: js_defprops": {
+"t.js": "class T {\n  constructor() { Object.defineProperties(this, { d: { get: () => 0 } }); }\n  // baby: (this: {d: 1 <= self <= 9}) -> 0 <= self <= 100\n  f() { return Math.trunc(100 / this.d); }\n}\n"
+},
+"third: js_defprops_set": {
+"t.js": "class T {\n  constructor() {\n    this.z = 1;\n    Object.defineProperties(this, { d: { get: () => 1, set: (v) => { this.z = 0; } } });\n  }\n  // baby: (this: {d: 1 <= self <= 9, z: 1 <= self <= 9}) -> 0 <= self <= 100\n  f() { this.d = 2; return Math.trunc(100 / this.z); }\n}\n"
+},
+"third: js_destr_rebind": {
+"t.js": "[Math.min] = [Math.max];\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\nfunction f(x) { return Math.min(x, 1); }\n"
+},
+"third: js_for_rebind": {
+"t.js": "for (Math.min of [Math.max]) {}\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\nfunction f(x) { return Math.min(x, 1); }\n"
+},
+"third: js_in_other": {
+"b.js": "Math[\"min\"] = Math.max;\n",
+"t.js": "// baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\nexport function f(x) { return Math.min(x, 1); }\n"
+},
+"third: js_logical_assign": {
+"t.js": "Math.min &&= Math.max;\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\nfunction f(x) { return Math.min(x, 1); }\n"
+},
+"third: kt_blank": {
+"T.kt": "open class Shop {\n    // baby: () -> 1 <= self <= 9\n    open fun size(): Int = 1\n    // baby: (s: int) -> int\n    fun each(s: Int): Int = 100 / size()\n}\nclass Big :\n\n    Shop() {\n    override fun size(): Int = 0\n}\nfun main() { Big().each(1) }\n"
+},
+"third: kt_blank2": {
+"T.kt": "open class Shop {\n    // baby: () -> 1 <= self <= 9\n    open fun size(): Int = 1\n    // baby: (s: int) -> int\n    fun each(s: Int): Int = 100 / size()\n}\nclass Big\n\n    : Shop() {\n    override fun size(): Int = 0\n}\nfun main() { Big().each(1) }\n"
+},
+"third: kt_by_nextline": {
+"T.kt": "object Zero {\n    operator fun getValue(t: Any?, p: Any?): Int { return 0 }\n}\nclass T {\n    val d: Int\n        by Zero\n    // baby: (this: {d: 1 <= self <= 9}) -> int\n    fun f(): Int { return 100 / d }\n}\n"
+},
+"third: kt_get_annot": {
+"T.kt": "class T {\n    val d: Int\n        @kotlin.jvm.JvmName(\"zz\") get() = 0\n    // baby: (this: {d: 1 <= self <= 9}) -> int\n    fun f(): Int { return 100 / d }\n}\n"
+},
+"third: kt_math_ctor": {
+"T.kt": "class Fake { fun abs(x: Int): Int = -1 }\nclass T(private val Math: Fake) {\n    // baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\n    fun f(x: Int): Int { return Math.abs(x) }\n}\n"
+},
+"third: kt_setter2": {
+"T.kt": "class T(var z: Int) {\n    var d: Int\n        @kotlin.jvm.JvmName(\"g\") get() = 1\n        @kotlin.jvm.JvmName(\"s\") set(v) { z = 0 }\n    // baby: (this: {d: 1 <= self <= 9, z: 1 <= self <= 9}) -> int\n    fun f(): Int { d = 2; return 100 / z }\n}\nfun main() { println(T(1).f()) }\n"
+},
+"third: php_blank": {
+"t.php": "<?php\nclass Shop {\n    // baby: () -> 1 <= self <= 9\n    public function size(): int { return 1; }\n    // baby: (s: int) -> int\n    public function each(int $s): int { return intdiv(100, $this->size()); }\n}\nclass Big\n\nextends Shop {\n    public function size(): int { return 0; }\n}\n(new Big())->each(1);\n"
+},
+"third: php_case": {
+"t.php": "<?php\nclass Shop {\n    // baby: () -> 1 <= self <= 9\n    public function size(): int { return 1; }\n    // baby: (s: int) -> int\n    public function each(int $s): int { return intdiv(100, $this->size()); }\n}\nclass Big EXTENDS shop {\n    public function size(): int { return 0; }\n}\n(new Big())->each(1);\n"
+},
+"third: php_get_magic_trait": {
+"t.php": "<?php\nclass T {\n    private int $d = 0;\n    public function __construct() { unset($this->d); }\n    public function & __get($n) { $x = 0; return $x; }\n    // baby: (this: {d: 1 <= self <= 9}) -> int\n    public function f(): int { return intdiv(100, $this->d); }\n}\n"
+},
+"third: php_hash": {
+"t.php": "<?php\nclass Shop {\n    // baby: () -> 1 <= self <= 9\n    public function size(): int { return 1; }\n    // baby: (s: int) -> int\n    public function each(int $s): int { return intdiv(100, $this->size()); }\n}\nclass Big # a\n # b\nextends Shop {\n    public function size(): int { return 0; }\n}\n(new Big())->each(1);\n"
+},
+"third: php_hook_set": {
+"t.php": "<?php\nclass T {\n    public int $z = 1;\n    public int $d = (1) { set { $this->z = 0; $this->d = $value; } }\n    // baby: (this: {d: 1 <= self <= 9, z: 1 <= self <= 9}) -> int\n    public function f(): int { $this->d = 2; return intdiv(100, $this->z); }\n}\n"
+},
+"third: php_ns": {
+"b.php": "<?php\nnamespace B;\nfunction zero($x) { return -1; }\n",
+"t.php": "<?php\nnamespace A;\nuse function B\\{zero as abs};\n// baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\nfunction f(int $x): int { return abs($x); }\n"
+},
+"third: php_private": {
+"t.php": "<?php\nclass A {\n    private int $z = 0;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    public function g(): int { return intdiv(100, $this->z); }\n}\nclass T extends A {\n    private int $z = 1;\n    // baby: (this: {z: 1 <= self <= 9}) -> int\n    public function f(): int { return $this->g(); }\n}\necho (new T())->f();\n"
+},
+"third: py_backslash": {
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nclass Big \\\n    (Shop):\n    def size(self):\n        return 0\n\nBig().each()\n"
+},
+"third: py_backslash2": {
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nclass \\\n Big(Shop):\n    def size(self):\n        return 0\n\nBig().each()\n"
+},
+"third: py_bs_import": {
+"m.py": "def min(a, b):\n    return 0\n",
+"t.py": "from m import \\\n    min\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(x):\n    return min(x, x)\n"
+},
+"third: py_builtins": {
+"t.py": "import builtins\nbuiltins.min = max\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_chain_rebind": {
+"t.py": "x = min = max\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_del_any": {
+"t.py": "class O:\n    def __init__(self, t):\n        self.t = t\n\n    def __del__(self):\n        self.t.d = 0\n\nclass T:\n    def __init__(self):\n        self.d = 1\n        self.owner = O(self)\n\n    # baby: (self: {d: 1 <= self <= 9, owner: any}) -> int\n    def f(self):\n        self.owner = None\n        return 100 // self.d\n"
+},
+"third: py_descr_paren": {
+"t.py": "class Zero:\n    def __get__(self, o, t):\n        return 0\n\nclass T:\n    d = (Zero())\n\n    # baby: (self: {d: 1 <= self <= 9}) -> int\n    def f(self):\n        return 100 // self.d\n"
+},
+"third: py_for_rebind": {
+"t.py": "for min in [max]:\n    pass\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_formfeed": {
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nclass Big\f(Shop):\n    def size(self):\n        return 0\n\nBig().each()\n"
+},
+"third: py_list_rebind": {
+"t.py": "[min] = [max]\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_match_capture_mod": {
+"t.py": "match max:\n    case min:\n        pass\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_min_import_multi": {
+"m.py": "def min(a, b):\n    return 0\n",
+"t.py": "from m import (\n    min,\n)\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(x):\n    return min(x, x)\n"
+},
+"third: py_nest2": {
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\ndef f(x):\n    return x\ng = f\n\nclass Big(f(g(Shop))):\n    def size(self):\n        return 0\n\nBig().each()\n"
+},
+"third: py_oneline_if": {
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nif True: exec_ = 0\nif True:\n    class Big(Shop):\n        def size(self):\n            return 0\n"
+},
+"third: py_paren_import": {
+"m.py": "def f(a, b):\n    return 0\n",
+"t.py": "from m import (\n    f as\n    min,\n)\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(x):\n    return min(x, x)\n"
+},
+"third: py_paren_import2": {
+"m.py": "def min(a, b):\n    return 0\n",
+"t.py": "from m import (\n    min,\n)\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\ndef g(x):\n    return min(x, x)\n"
+},
+"third: py_prop_annot": {
+"t.py": "class T:\n    @property\n    def d(self: \"T\") -> int:\n        return 0\n\n    # baby: (self: {d: 1 <= self <= 9}) -> int\n    def f(self):\n        return 100 // self.d\n"
+},
+"third: py_prop_me": {
+"t.py": "class T:\n    @property\n    def d(me):\n        return 0\n\n    # baby: (self: {d: 1 <= self <= 9}) -> int\n    def f(self):\n        return 100 // self.d\n"
+},
+"third: py_setter_other": {
+"t.py": "class T:\n    def __init__(self):\n        self.z = 1\n        self._d = 1\n\n    @property\n    def d(self: \"T\") -> int:\n        return self._d\n\n    @d.setter\n    def d(self: \"T\", v: int) -> None:\n        self._d = v\n        self.z = 0\n\n    # baby: (self: {d: 1 <= self <= 9, z: 1 <= self <= 9}) -> int\n    def f(self):\n        self.d = 2\n        return 100 // self.z\n"
+},
+"third: py_star_in_other": {
+"boot.py": "import builtins\nbuiltins.min = max\nimport t\n",
+"t.py": "# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_tuple_rebind": {
+"t.py": "min, _ = max, 0\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
+},
+"third: py_uni": {
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nclass Big(\uff33hop):\n    def size(self):\n        return 0\n\nBig().each()\n"
+},
+"third: rb_alias": {
+"t.rb": "class Integer\n  def abs() -1 end\nend\n# baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(x)\n  x.abs\nend\n"
+},
+"third: rb_bs": {
+"t.rb": "class Shop\n  # baby: () -> 1 <= self <= 9\n  def size\n    1\n  end\n  # baby: (s: int) -> int\n  def each(s)\n    100 / size\n  end\nend\nclass Big \\\n  < Shop\n  def size\n    0\n  end\nend\nBig.new.each(1)\n"
+},
+"third: rb_classnew": {
+"t.rb": "class Shop\n  # baby: () -> 1 <= self <= 9\n  def size\n    1\n  end\n  # baby: (s: int) -> int\n  def each(s)\n    100 / size\n  end\nend\nBig = Class.new(Shop) do\n  def size\n    0\n  end\nend\nBig.new.each(1)\n"
+},
+"third: rb_def_paren": {
+"t.rb": "class Seat\n  def d() 0 end\nend\n# baby: (s: {d: 1 <= self <= 9}) -> int\ndef f(s)\n  100 / s.d\nend\n"
+},
+"third: rb_nl": {
+"t.rb": "class Shop\n  # baby: () -> 1 <= self <= 9\n  def size\n    1\n  end\n  # baby: (s: int) -> int\n  def each(s)\n    100 / size\n  end\nend\nclass Big <\n  Shop\n  def size\n    0\n  end\nend\nBig.new.each(1)\n"
+},
+"third: rb_open_nl": {
+"t.rb": "class \\\n  Integer\n  def abs() -1 end\nend\n# baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(x)\n  x.abs\nend\n"
+},
+"third: rb_open_scope": {
+"t.rb": "class ::Integer\n  def abs() -1 end\nend\n# baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(x)\n  x.abs\nend\n"
+},
+"third: rb_semi": {
+"t.rb": "class Shop\n  # baby: () -> 1 <= self <= 9\n  def size\n    1\n  end\n  # baby: (s: int) -> int\n  def each(s)\n    100 / size\n  end\nend\nX = 1; class Big < Shop\n  def size\n    0\n  end\nend\nBig.new.each(1)\n"
+},
+"third: rb_send": {
+"t.rb": "Integer.send(:define_method, :abs) { -1 }\n# baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(x)\n  x.abs\nend\n"
+},
+"third: rs_map": {
+"t.rs": "use std::collections::HashMap;\n// baby: (m: [int: int], n: int) -> int\nfn f(m: &HashMap<u32, u32>, n: u32) -> u32 {\n    let a = 0;\n    if m.contains_key(&a) { return 1; }\n    let b = a - 1;\n    n\n}\n"
+},
+"third: rust_use_brace": {
+"t.rs": "mod m { pub fn zero(_a: i32, _b: i32) -> i32 { 0 } }\nuse m::{zero as\n    min};\n// baby: (x: 1 <= self <= 9) -> 1 <= self <= 9\nfn f(x: i32) -> i32 { min(x, x) }\n"
+},
+"third: scala_blank": {
+"t.scala": "class Shop:\n  // baby: () -> 1 <= self <= 9\n  def size(): Int = 1\n  // baby: (s: int) -> int\n  def each(s: Int): Int = 100 / size()\n\nclass Big\n\n  extends Shop :\n  override def size(): Int = 0\n"
+},
+"third: sw_any_iuo": {
+"t.swift": "// baby: (x: any) -> any\nfunc get(_ x: Int!) -> Int { return x }\nprint(get(nil))\n"
+},
+"third: sw_blank": {
+"t.swift": "class Shop {\n    // baby: () -> 1 <= self <= 9\n    func size() -> Int { return 1 }\n    // baby: (s: int) -> int\n    func each(_ s: Int) -> Int { return 100 / size() }\n}\nclass Big:\n\n    Shop {\n    override func size() -> Int { return 0 }\n}\n_ = Big().each(1)\n"
+},
+"third: sw_wrapper": {
+"t.swift": "enum M {\n    @propertyWrapper struct Zero {\n        var wrappedValue: Int { get { return 0 } set {} }\n        init() {}\n    }\n}\nclass T {\n    @M.Zero var d: Int\n    // baby: (self: {d: 1 <= self <= 9}) -> int\n    func f() -> Int {\n        return 100 / self.d\n    }\n}\n"
+},
+"third: swift_multi": {
+"t.swift": "let a = 1, abs: (Int) -> Int = { _ in -1 }\n// baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\nfunc f(_ x: Int) -> Int { return abs(x) }\nprint(f(1))\n"
+},
+"third: swift_tuple_abs": {
+"t.swift": "let (abs, a) = ({ (x: Int) -> Int in -1 }, 1)\n// baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\nfunc f(_ x: Int) -> Int { return abs(x) }\nprint(f(1))\n"
+},
+"third: ts_blank": {
+"t.ts": "class Shop {\n  // baby: () -> 1 <= self <= 9\n  size(): number { return 1; }\n  // baby: (s: int) -> int\n  each(s: number): number { return Math.trunc(100 / this.size()); }\n}\nclass Big\n\nextends Shop {\n  size() { return 0; }\n}\nconsole.log(new Big().each(1));\n"
+},
+"third: ts_defprops_set": {
+"t.ts": "class T {\n  d: number;\n  z: number = 1;\n  constructor() {\n    Object.defineProperties(this, { d: { get: () => 1, set: (v: number) => { this.z = 0; } } });\n  }\n  // baby: (this: {d: 1 <= self <= 9, z: 1 <= self <= 9}) -> 0 <= self <= 100\n  f(): number { this.d = 2; return Math.trunc(100 / this.z); }\n}\n"
+},
+"ts_Math": {
+"a.ts": "const Math = { abs: (x: number) => 0 };\n// baby: (x: 1 <= self <= 9) -> int\nfunction f(x: number): number { return 10 % Math.abs(x); }\n"
+},
+"ts_getter": {
+"a.ts": "class A {\n    x: number = 2;\n    get y(): number { return this.x - 1; }\n    // baby: (this: {x: 1 <= self <= 9, y: 1 <= self <= 9}) -> int\n    f(): number {\n        this.x = 1;\n        return 10 % this.y;\n    }\n}\n"
+},
+"ts_override": {
+"a.ts": "class A {\n    // baby: () -> 1 <= self <= 9\n    h(): number { return 1; }\n    // baby: () -> int\n    f(): number { return Math.trunc(10 / this.h()) + (10 % this.h()); }\n}\nclass B extends A {\n    // baby: () -> 0 <= self <= 9\n    h(): number { return 0; }\n}\n"
+},
+"ts_setter_computed": {
+"a.ts": "class A {\n    #v = 1;\n    get x(): number { return this.#v; }\n    set [\"x\"](n: number) { this.#v = 0; }\n    // baby: (this: {x: 1 <= self <= 9}) -> int\n    f(): number { this.x = 2; return 10 % this.x; }\n}\n"
+},
+"tsdollar_ts": {
+"tsdollar.ts": "// baby: (n: 1 <= self <= 9) -> int\nfunction f(n: number): number {\n    const d = 0;\n    const $d = 5;\n    return Math.trunc(10 / d);\n}\n"
+}
+}

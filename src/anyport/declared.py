@@ -28,7 +28,7 @@ FLOATS = {"double", "float", "real", "decimal", "float64", "float32", "float16",
 class Var:
     def __init__(self, name, type_, node, valued):
         self.name, self.type, self.node, self.valued = name, type_, node, valued
-        while (node := node.parent) is not None and not SCOPE.search(node.type):
+        while (node := node.parent) is not None and (not SCOPE.search(node.type) or node.type in ("for_clause", "for_loop_parts", "for_range_clause", "range_clause")):
             pass
         self.scope = (node.start_byte, node.end_byte) if node is not None else (0, 1 << 60)
 
@@ -196,7 +196,29 @@ def check(p, parts, params):
             bad.append(Refused(some[-1].node, f"{x} is declared with more than one type: give each a name of its own"))
         elif got:
             kinds[x] = got.pop()
+    bad += unseen(p, parts, vs, params)
     return kinds, bad
+
+
+LETS = ("java", "csharp", "cpp", "c", "objc", "kotlin", "swift", "scala", "dart", "go", "rust", "zig", "javascript", "typescript", "perl", "lua")      # what is declared in a block is gone after it
+
+
+def unseen(p, parts, vs, params):
+    """A name where no declaration of it is in force: there it is a field, or a variable of the file, and not the one of the block."""
+    by = {}
+    for v in vs if p.name in LETS else ():
+        if not (p.name in ("javascript", "typescript") and v.node.type == "variable_declaration") and v.name != "_" and v.name not in params:
+            by.setdefault(v.name, []).append(v)
+    late = {x for x, some in by.items() if any(p.name in ("javascript", "typescript") and w.name == x and w.node.type == "variable_declaration" for w in vs)}
+    for part in parts:
+        for n in walk(part):
+            if n.children or (x := p.fold(text(n).lstrip("$@%"))) not in by or x in late or not re.search(r"(?i)identifier|scalar|varname|^name$", n.type) or re.search(r"field|property|type", n.type):
+                continue
+            before, after = n.prev_sibling, n.next_sibling
+            if before is not None and text(before) in (".", "->", "::", "?.", "goto") or after is not None and text(after) == ":" or n.parent.type in ("call_expression", "method_invocation", "labeled_statement") and after is not None and text(after)[:1] == "(":
+                continue
+            if not any(v.scope[0] <= n.start_byte < v.scope[1] and v.node.start_byte <= n.start_byte for v in by[x]):
+                yield Refused(n, f"{x} is not the variable of that name that is declared in a block here: give each a name of its own")
 
 
 def fits(x, k, t, n, lit, whole):
@@ -213,8 +235,8 @@ def fits(x, k, t, n, lit, whole):
         if t[0] == "list" and inner != lit and number and tuple(inner[-2:]) != tuple(k[1][-2:]) or number and t[0] != "list":
             raise Refused(n, f"{x} is declared as another type than what it gets")
         return None
-    if inner[0] == "bool":
-        raise Refused(n, f"{x} is a number and gets a bool")
+    if inner[0] in ("bool", "any"):
+        raise Refused(n, f"{x} is a number and gets {'a bool' if inner[0] == 'bool' else 'a value that is any'}")
     return k
 
 
@@ -268,17 +290,69 @@ def bodies(p, source, name):
 
 
 def accessor(p, sources, f):
-    """Code of the project that runs when the field f is set, as it is written; or None. After such a store nobody knows what the field holds."""
-    x = re.escape(f)
-    looks = {"csharp": rf"\b{x}\s*\{{(?!\s*get;\s*(?:(?:private|protected|internal)\s+)?(?:set|init);\s*\}})[^\n]*|\b{x}\s*=>[^\n]*",
-             "kotlin": rf"\bva[lr]\s+{x}\b[^\n]*\bby\b[^\n]*|\bva[lr]\s+{x}\b[^\n]*\n(?:\s*(?:private\s+|protected\s+)?(?:get|set)\b[^\n]*)", "swift": rf"\bvar\s+{x}\b[^\n{{=]*(?:=[^\n{{]*)?\{{[^\n]*",
-             "python": rf"@{x}\.setter|def\s+{x}\b|\b{x}\s*=\s*property\b|__setattr__", "php": r"function\s+__set\b", "ruby": rf"def\s+{x}=", "scala": rf"def\s+{x}_=", "dart": rf"\bset\s+{x}\s*\(",
-             "javascript": rf"\bset\s+{x}\s*\(|defineProperty|new\s+Proxy|@\w+[^\n]*\n?\s*{x}\b"}
-    looks["typescript"] = looks["javascript"]
-    for data in sources if p.name in looks else ():
-        if m := re.search(looks[p.name], data.decode("utf-8", "replace")):
+    """Code of the project that runs when the field f is read or set, as it is written; or None. Then nobody knows what the field holds."""
+    from .shapes import plain
+    x, more = re.escape(f), r"(?:(?:private|protected|internal|fileprivate|public|override|inline|final|open|@\w+)(?:\([^)]*\))?\s+)*"
+    script = rf"\b(?:get|set|accessor)\s+{x}\b|\b(?:get|set)\s*(?:\[|['\"]{x}['\"])|\bdefinePropert(?:y|ies)\b|__define[GS]etter__|\bnew\s+Proxy\b|@\w+[^\n]*\n?\s*{x}\b"
+    looks = {"csharp": rf"[\w>\]?]\s+(?<!return )(?:\w+\s*\.\s*)*{x}\s*(?:=>|\{{(?!\s*{more}get;\s*(?:{more}(?:set|init);)?\s*\}}))[^\n]*",
+             "swift": rf"@[\w.]+(?:<[^\n]*?>)?(?:\([^)]*\))?\s+(?:[\w()]+\s+)*var\s+{x}\b|\blazy\s+(?:\w+\s+)*var\s+{x}\b",
+             "python": rf"(?m)^[ \t]+(?:async\s+)?def\s+{x}\s*\(|\b{x}\s*=\s*\(*\s*(?:property|cached_property)\b|__setattr__|__getattribute__|\bsetattr\(\s*(?!self\b)[^,\n]+,\s*['\"]{x}['\"]",
+             "php": r"(?i)function\s*&?\s*__[sg]et\b", "ruby": rf"\bdef\s+(?:self\.)?{x}(?:[ \t]*=|\b(?![?!])[ \t]*(?:$|[\n;]|\(\s*(?:\)|[*&]|\w+\s*=)))|\bdefine_method\b[ (]*:?['\"]?{x}\b", "scala": rf"\bdef\s+`?{x}`?(?:_=|\s*(?:\[|\(\s*\))|\b(?!\s*[(\[]))|\blazy\s+val\s+{x}\b",
+             "dart": rf"\b(?:get|set)\s+{x}\b|\blate\b[^;\n]*\b{x}\s*=", "javascript": script, "typescript": script}
+    for data in sources if p.name in looks or p.name == "kotlin" else ():
+        s = plain(p, data)
+        if m := re.search(looks.get(p.name, r"(?!)"), s):
             return " ".join(m[0].split())[:50]
+        for m in re.finditer({"kotlin": rf"\bva[lr]\s+(?:<[^>\n]*>\s*)?`?{x}\b", "swift": rf"\bvar\s+(?:[^\n=;]*,\s*)?{x}\b", "php": rf"(?i)\b(?:public|protected|private|var|readonly|static)\s[^;{{}}$()]*\${x}\b"}.get(p.name, r"(?!)"), s):
+            if part := after(p, s, m.end()):
+                return " ".join((m[0] + part).split())[:50]
+        if p.name == "python" and (m := next((l for l in class_lines(s) if re.match(rf"\s*{x}\s*(?::[^=]+)?=(?!=)", l) and not re.match(rf"\s*{x}\s*(?::[^=]+)?=\s*(?:[-+\d.'\"\[{{]|(?:None|True|False)\b|\(\s*\)|(?:dataclasses\.)?field\(|(?:int|bool|str|len|min|max|abs)\()", l)), None)):
+            return m.strip()[:50]
     return None
+
+
+def after(p, s, i):
+    """The code that belongs to the property whose name ends at i: what gives it, and what looks on when it is set. Or None."""
+    depth, start = 0, i
+    words = re.compile(r"[A-Za-z_]\w*")
+    while i < len(s):
+        c = s[i]
+        if c == "{" and not depth and p.name in ("swift", "php"):
+            return s[start:i + 1] + s[i + 1:i + 30]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth < 0:
+                return None
+        elif not depth and (c == ";" and p.name != "kotlin" or c == "," or c == "\n" and p.name == "swift" and not re.match(r"\s*(?:\{|=)", s[i:]) and s[start:i].rstrip()[-1:] not in ("=", ":")):
+            return None
+        elif not depth and p.name == "kotlin" and (m := words.match(s, i)):
+            if m[0] in ("by", "get", "set"):
+                return s[start:m.end()]
+            if m[0] in ("fun", "val", "var", "class", "object", "interface", "init", "constructor", "companion", "typealias"):
+                return None
+            i = m.end()
+            continue
+        i += 1
+    return None
+
+
+@lru_cache(maxsize=None)
+def class_lines(s):
+    """The lines that stand in a class of Python itself, and not in a function of it."""
+    out, open_ = [], []
+    for line in s.split("\n"):
+        if line.strip()[:1] in ("", ")", "]", "}"):          # the last line of a head over several lines ends no class
+            continue
+        deep = len(line) - len(line.lstrip())
+        while open_ and deep <= open_[-1][0]:
+            open_.pop()
+        if open_ and open_[-1][1] == "class":
+            out.append(line)
+        if m := re.match(r"\s*(?:async\s+)?(class|def)\b", line):
+            open_.append((deep, m[1]))
+    return tuple(out)
 
 
 def own(s):

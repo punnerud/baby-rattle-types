@@ -13,6 +13,7 @@ at() {
 best() {
   local xs=("${@:1}")
   local most=0
+  local x
   for x in "${xs[@]}"; do
     if (( x > most )); then
       most=$x
@@ -25,6 +26,7 @@ best() {
 capped() {
   local xs=("${@:1}")
   local sum=0
+  local i
   for (( i = 0; i < ${#xs[@]}; i++ )); do
     if (( sum <= 1000000 )); then
       (( sum += xs[i] ))

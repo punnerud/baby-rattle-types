@@ -32,5 +32,6 @@ line can say: [the front page](../../README.md).
 ## In Shell
 
 - Bash. `int` has 64 bits and goes round when it is full. The check follows it round, so a value that may go round does not meet a type by luck.
+- Every variable is `local`, also the one of a loop: `local x`. Without it a function changes the variables of whoever calls it.
 - The first line of a function names its arguments: `local total=$1 seats=$2`, and a list comes last: `xs=("${@:2}")`.
 - The result is what the function writes with `echo`, followed by `return` or the end. Whole numbers only.

@@ -133,7 +133,11 @@ class Syntax:
     def name(self, n):
         """The bare name that a node is, or None: `$x`, `x`, a wrapper around it."""
         for _ in range(40):
+            if text(n).startswith("$$"):
+                return None
             if self.what(n) == "name" or n.type == "variable":
+                if "$" in text(n) and self.p.name in ("java", "javascript", "typescript", "dart", "scala", "groovy") or text(n).startswith("$$"):
+                    return None                                # $d is another name than d there; and $$d in PHP is the variable whose name d holds
                 s = re.sub(r"^[$@%]+\{?|\}$", "", text(n).strip())
                 return self.p.fold(s) if re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*[?!]?", s) else None
             k = self.kids(n)
@@ -144,6 +148,8 @@ class Syntax:
 
     # ---- expressions
     def expr(self, n):
+        if n.type == "dynamic_variable_name":
+            raise Refused(n, f"{short(n)}: the variable whose name another one holds")
         got = decimals.expression(self, n) or folds.expression(self, n) or self.p.expression(self, n)
         if got is not None:
             return got
@@ -206,7 +212,19 @@ class Syntax:
         if len(k) != 3 or self.what(n) in ("choose", "if", "assign", "decl") or n.type == "derived_type_member_expression":
             return None
         t = text(k[1]).strip()
+        if self.p.name in ("kotlin", "swift", "scala") and k[1].start_point[0] > k[0].end_point[0] and t not in ("&&", "||", "?:", "??"):
+            if not any(self.wrapped(x) for x in self.up(n)):
+                raise Refused(n, f"{short(n)}: a line that begins with {t} may be a statement of its own: end the line before with it")
         return self.ops.get(t.lower() if t[:1].isalpha() or t[:1] in "-." and len(t) > 1 else t)
+
+    def up(self, n):
+        while n is not None and self.what(n) != "block" and "body" not in n.type:
+            yield n
+            n = n.parent
+
+    def wrapped(self, n):
+        """Do parentheses stand around it?"""
+        return "parenthes" in n.type or n.parent is not None and n.prev_sibling is not None and text(n.prev_sibling)[:1] == "("
 
     def grouped(self, n):
         """`a op b op c`, grouped here by the language's own table and not as the parser did. The two must agree: a wrong reading of
@@ -268,6 +286,8 @@ class Syntax:
 
     def number(self, n):
         s = re.sub(r"[_']", "", text(n).strip())
+        if s.endswith("n") and self.p.name in ("javascript", "typescript"):
+            raise Refused(n, f"{s} is a BigInt, which does not go together with other numbers")
         m = re.fullmatch(self.p.integer, s)
         if not m:
             raise Refused(n, f"the number {s[:30]}: only whole numbers are read")
@@ -307,6 +327,8 @@ class Syntax:
         return k
 
     def if_value(self, n):
+        if n.children and text(n.children[0]) == "unless":
+            raise Refused(n, "an unless that gives a value")
         c, then, other = self.if_parts(n)
         one = lambda b: self.expr(b[0]) if len(b) == 1 else None
         a, b = one(then), one(other)
@@ -400,6 +422,15 @@ class Syntax:
         return out
 
     def stmt(self, n):
+        out = self.stmt_(n)
+        for s in out:
+            if s[0] in ("break", "continue") and len(re.findall(r"\w+", text(s[-1]))) != 1:
+                raise Refused(s[-1], f"`{short(s[-1])}`: only the innermost loop is left or gone on with, without a name or a number")
+            if s[0] in ("while", "range", "each") and any("else" in c.type for c in s[-1].children):
+                raise Refused(s[-1], "a loop with an else")
+        return out
+
+    def stmt_(self, n):
         if cases.is_one(self, n):
             return cases.statement(self, n)
         got = self.p.statement(self, n)
@@ -414,10 +445,14 @@ class Syntax:
             return self.block(n)
         if role == "if":
             c, then, other = self.if_parts(n)
+            if n.children and text(n.children[0]) == "unless":
+                return [("if", ("un", "!", self.expr(c), n), self.body(then), self.body(other), n)]
             return [("if", self.expr(c), self.body(then), self.body(other), n)]
         if role == "while":
             c = self.field(n, "condition") or self.named(n)[0]
             rest = [x for x in self.named(n) if x.start_byte >= c.end_byte]
+            if n.children and text(n.children[0]) == "until":
+                return [("while", ("un", "!", self.expr(c), n), self.body(rest), [], n)]
             return [("while", self.expr(c), self.body(rest), [], n)]
         if role == "for":
             return self.loop(n)
@@ -505,6 +540,8 @@ class Syntax:
             c = k[0]
         before = [x for x in k if x.end_byte <= c.start_byte]
         after = [x for x in self.kids(n) if x.start_byte >= c.end_byte]
+        if before:
+            raise Refused(n, f"{short(before[0])}: a statement in the head of an if: write it before the if")
         then, other, seen = [], [], False
         for i, x in enumerate(after):
             if not x.is_named:
@@ -521,8 +558,8 @@ class Syntax:
     def others(self, clauses):
         """else and `else if` clauses, the second holding the ones after it."""
         x = clauses[0]
-        if self.what(x) == "else":
-            return [c for c in self.kids(x) if c.is_named]
+        if self.what(x) == "else" or not x.children and x.type == "else":
+            return [c for c in self.kids(x) if c.is_named] or [c for c in clauses[1:] if c.is_named]      # Swift: the word stands beside its branch
         return [Chain(x, clauses[1:])]
 
     def loop(self, n):

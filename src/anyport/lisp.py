@@ -158,7 +158,28 @@ def meddles(f, p):
             return n, "with *unchecked-math* a number that grows too large goes round"
         if p.name == "commonlisp" and w in ("declaim", "declare", "proclaim", "locally") and re.search(r"(?i)\(\s*safety\s+0\s*\)", text(n)):
             return n, "with (safety 0) nothing stops a wrong index"
+    said = {}
+    for n in f.tree.children:                                  # the functions of the file, each defined once
+        k = hinted(kids(n)) if n.type == "list" else ()
+        if len(k) > 2 and word(k[0], p) in (*DEFINES[p.name], "def", "defn", "defn-", "define"):
+            names = [k[1]] if k[1].type == "atom" else kids(k[1])[:1]
+            if names and said.setdefault(word(names[0], p), n) is not n:
+                return n, f"{text(names[0])} is defined twice in this file"
+    for n in own_forms(f.tree):
+        k = hinted(kids(n))
+        if len(k) > 1 and word(k[0], p) in ("set!", "setf", "setq", "intern") and any(word(x, p) in said and is_function(said[word(x, p)], p) for x in (k[1], *own_atoms(k[1]))):
+            return n, f"{short(n)}: a function of this file gets another meaning"
     return None
+
+
+def own_atoms(n):
+    """(setf (symbol-function 'fare) ...)"""
+    return kids(n)[1:] if n.type == "list" and len(kids(n)) > 1 and text(kids(n)[0]).lower() in ("symbol-function", "fdefinition") else []
+
+
+def is_function(n, p):
+    k = hinted(kids(n))
+    return word(k[0], p) in ("defun", "defn", "defn-") or k[1].type != "atom" or k[2].type == "list" and bool(kids(k[2])) and word(kids(k[2])[0], p) in ("lambda", "fn")
 
 
 def own_forms(n):
@@ -290,6 +311,8 @@ class Reader:
         w, a = word(k[0], p), k[1:]
         if w is None:
             raise Refused(n, f"{short(n)} is not read")
+        if l != "commonlisp" and symbol(k[0], p) in scope and not isinstance(scope[symbol(k[0], p)], Loop):      # one space of names
+            raise Refused(n, f"{w} is a variable here, and is called as a function")
         v = lambda x: self.value(x, scope)
         one = lambda count: len(a) == count or self.wrong(n, w, count)
         if w in ARITH:

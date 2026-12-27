@@ -33,7 +33,7 @@ NAMES = {                                       # (name, number of arguments) ->
 NAMES["typescript"] = NAMES["javascript"]
 CALLS = {"php": {"array_key_exists": ("has", 1, 0)}, "julia": {"haskey": ("has", 0, 1), "get": ("or", 0, 1)}}      # name -> what, which argument is the map, which the key
 INSIDE = {"python": ("in", "not in"), "kotlin": ("in", "!in")}
-MAYBE = {"kotlin": "?:", **dict.fromkeys(("swift", "dart", "javascript", "typescript", "php"), "??")}
+MAYBE = {"kotlin": "?:", **dict.fromkeys(("swift", "dart", "javascript", "typescript", "php", "csharp"), "??")}
 SURE = {"kotlin": "!!", **dict.fromkeys(("swift", "dart", "typescript"), "!")}
 
 
@@ -135,16 +135,35 @@ def ask(low, how, m, k, rest, env, n):
     return T.Choose(there, item, other, at=at), vt
 
 
+def missing(low, x, env):
+    """(the variable, its type) where x is one, or a field that the line names; or None"""
+    if low.of_record(x) and env.get(f"{x[1][1]}__{x[2]}"):
+        x = ("var", f"{x[1][1]}__{x[2]}", x[-1])
+    return (x, env[x[1]]) if x[0] == "var" and env.get(x[1], ("map",))[0] != "map" else None
+
+
 def maybe(low, e, env):
-    """m[k] ?? d"""
+    """m[k] ?? d, and x ?? d of a value that may be missing"""
+    if (one := missing(low, e[1], env)) is not None:
+        x, t = one
+        if t[0] != "opt":
+            raise Refused(e[-1], f"{short(e[-1])}: it is never missing here")
+        return low.e_if(("if", ("bin", "!=", x, ("none", e[-1]), e[-1]), x, e[2], e[-1]), env)
     found = lookup(low, e[1], env)
+    if low.p.name == "csharp":
+        raise Refused(e[-1], f"{short(e[-1])}: this is read only for a variable that may be missing")
     if found is None or found[0] not in ("may", "at"):
         raise Refused(e[-1], f"{short(e[-1])}: this is read only for a value of a map")
     return ask(low, "or", found[1], found[2], (e[2],), env, e[-1])
 
 
 def sure(low, e, env):
-    """m[k]!"""
+    """m[k]!, and x! of a value that was tested"""
+    if (one := missing(low, e[1], env)) is not None:
+        x, t = one
+        if t[0] == "opt" or t[0] == "any" and low.p.name != "typescript":      # where it does nothing when the program runs
+            raise Refused(e[-1], f"{short(e[-1])} may be missing: test it first")
+        return low.ex(x, env)
     found = lookup(low, e[1], env)
     if found is None or found[0] not in ("may", "at"):
         raise Refused(e[-1], f"{short(e[-1])}: this is read only for a value of a map")

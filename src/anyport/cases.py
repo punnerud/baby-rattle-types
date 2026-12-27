@@ -201,7 +201,9 @@ def statement(s, n):
     out, rest = parts(s, n)
     end = [] if rest is not None or s.p.name not in FAILS and not (s.p.name == "php" and n.type == "match_expression") else [("stop", n)]
     if rest is not None:
-        end = body_of(s, rest, n, True)
+        # `default` need not stand last: then it runs on like the others
+        word = next((c for c in walk_range(n) if not c.children and text(c).lower() == "default"), None)
+        end = body_of(s, rest, n, word is None or not any(at.start_byte > word.start_byte for _, _, at in out))
     last = out[-1][2] if out else None
     for c, body, at in reversed(out):
         end = [("if", c, body_of(s, body, at, at is last and rest is None), end, n)]

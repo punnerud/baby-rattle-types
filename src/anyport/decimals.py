@@ -128,7 +128,7 @@ def is_dec(low, e, env):
         t = env.get(e[1][1], ("",)) if e[1][0] == "var" else ("",)
         return t[0] == "list" and t[1][0] == "dec"
     if k == "method":
-        if e[1][0] == "var" and e[1][1] in low.sig.records and not e[3]:
+        if low.of_record(e):
             return dict(low.sig.records[e[1][1]]).get(e[2], ("",))[0] == "dec"
         if is_dec(low, e[1], env):
             return True

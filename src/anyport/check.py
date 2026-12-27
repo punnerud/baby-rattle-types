@@ -16,7 +16,7 @@ from shared import tree as T
 from shared.check import CAP, KEEP
 from shared.tree import Language, Sig
 
-from . import cobol, decimals, declared, lower, maps, names, own
+from . import cobol, decimals, declared, lower, cases, maps, names, own, rebound, shapes
 from . import sqlw
 from .profiles import ALL, BY, DIALECTS, FUNCTIONS
 from .syntax import Refused, Syntax, place, short, text, walk
@@ -78,7 +78,7 @@ def read_types(source, where, types, known=None):
 
 
 def one_type(name, condition, at, types):
-    if name in ("int", "bool", "text", "none", "list") or name in lower.WIDTHS:
+    if name in ("int", "bool", "text", "none", "list", "any") or name in lower.WIDTHS:
         return [(*at, f"{name} is a type already")]
     if name in types and types[name] != condition:
         return [(*at, f"the type {name} is declared twice")]
@@ -227,7 +227,7 @@ class File:
             if self.p.name in ("go", "python", "java", "kotlin") and re.fullmatch(r"safe|type\b.*", words):
                 continue                                       # said to the older reader of this language (cli/app)
             line = at + 1
-            while line <= len(source) and (line in above or self.quiet(source[line - 1])):
+            while line <= len(source) and line not in first and (line in above or self.quiet(source[line - 1])):
                 line += 1
             f = first.get(line)
             if f is None:
@@ -325,8 +325,11 @@ class File:
             f.sig.sizes = {p.fold(k): p.fold(v) if type(v) is str else v for k, v in f.sig.sizes.items()}
         for (q, t), x in zip(list(f.sig.params)[skip:], params):
             told = text(x)
+            self.handed(f, q, t, x, told)
             if p.name == "fortran":
                 told = next((text(c) for c in walk(n) if c.type == "variable_declaration" and re.search(rf"\b{q}\b", text(c).split("::")[-1], re.I)), "")
+                if t[0] == "list" and re.search(rf"\b{q}\s*\([^)]*(?:\w\s*:|:\s*\w)", told, re.I):
+                    raise Refused(x, f"{q} says itself where it begins or ends: write {q}(:)")
                 if f.sig.sizes.get(q) is None and lower.whole(t) is False and t[0] == "list" and re.search(rf"\b{q}\s*\(\s*\w+\s*\)", told, re.I):
                     raise Refused(x, f"{q} has a size in its declaration: write [int; n] in its line")
             if t[0] == "record":
@@ -338,6 +341,8 @@ class File:
                 k = declared.kind(p, re.split(r",|::", re.sub(r"(?i)\binteger\s*,", "integer ::", told))[0].strip())
                 if k is None or k[0] != "int":
                     raise Refused(x, f"the type of the parameter {short(x)} is no whole number that is known here")
+            if p.name == "java" and t[0] == "opt" and lower.whole(inner):
+                told = re.sub(r"\bInteger\b", "int", re.sub(r"\bLong\b", "long", told))      # lower.py knows that it is an object
             if t[0] == "map":                                  # the type of the values stands behind the one of the keys
                 if p.name not in maps.NAMES:
                     raise Refused(x, f"maps are not read in {p.title}")
@@ -396,6 +401,23 @@ class File:
                 ft = ("must", *ft[1:3], *k[1:]) if ft[0] == "must" else k if ft[0] == "int" else ft
             out.append((name, ft))
         f.sig.params = [(a, ("record", tuple(out)) if a == q else b) for a, b in f.sig.params]
+
+    def handed(self, f, q, t, x, told):
+        """A parameter that is the caller's own variable, and what a parameter is when nobody gives it."""
+        p = self.p
+        head, mark, given = re.sub(r"=>|[<>=!]=", "  ", told).partition("=")
+        if p.name == "php" and "&" in head or p.name == "csharp" and re.search(r"\b(ref|out|in)\b", head) or p.name == "vb" and re.search(r"(?i)\bbyref\b", head) or p.name == "ada" and re.search(r"(?i)\bout\b", head) \
+                or p.name == "pascal" and re.match(r"(?i)\s*(var|out)\b", getattr(x, "said", head)):
+            raise Refused(x, f"{q} is a variable of the caller, and may be changed under its other name: hand it over as a value")
+        if p.name == "cpp" and "&" in head and t[0] not in ("list", "map", "record"):
+            if t[0] != "text" or not re.search(r"\bconst\b", head):
+                raise Refused(x, f"{q} is a variable of the caller, and may be changed under its other name: hand it over as a value")
+            f.lent = q
+        if mark:
+            if re.search(r"[(/%\[*]|\bnew\b", re.sub(r"\"[^\"]*\"|'[^']*'|\(\)|\[\]", "", given)):
+                raise Refused(x, f"{q} is computed when nobody gives it: only a plain value is read there")
+            if t[0] == "must" and re.fullmatch(r"\s*-?\d+\s*", given) and not refine.holds(t[2], int(given)):
+                raise Refused(x, f"{q} is {given.strip()} when nobody gives it, and that does not fit its line")
 
     def exact(self, x, told, q=None):
         """A decimal in the line has to be the language's exact one in its own declaration."""
@@ -500,6 +522,7 @@ class One:
         colon = next((c.start_byte for c in whole.children if c.type == ":"), whole.end_byte)
         self.children, self.start_point, self.end_point = [name, *[c for c in whole.children if c.type not in ("identifier", ",") or c.type == "identifier" and c.start_byte > colon]], name.start_point, name.end_point
         self.start_byte, self.end_byte = whole.start_byte, whole.end_byte
+        self.said = text(whole)
         self.text = name.text + b" " + b" ".join(c.text for c in self.children[1:])
 
 
@@ -510,11 +533,17 @@ WORDS = lambda p: cover.Words(trust=f"{p.comment} baby:trust REASON", safe="baby
     "index": "the index may be out of range"})
 
 
+COUSINS = {}                                                   # languages whose classes and macros reach into each other
+for some in (("java", "kotlin", "scala"), ("javascript", "typescript"), ("c", "cpp", "objc")):
+    COUSINS.update({x: tuple(y for y in some if y != x) for x in some})
+
+
 class Checked:
     """The files of one language, and what is wrong in them."""
 
-    def __init__(self, p, files, project, findings):
+    def __init__(self, p, files, project, findings, near=()):
         self.p, self.out, self.warnings, self.files, self.findings = p, [], [], [], findings
+        self.below = {}                                        # {function: what it calls, or None if it may change a field}
         self.strict, quiet = {}, []                            # quiet: files that say nothing of types, but may call a function that does
         for path, data in files:
             types, strict, _ = project.of(path)
@@ -539,6 +568,7 @@ class Checked:
         for f in self.quiet:                                   # one of the same name without a line is another one all the same
             for g in f.functions:
                 self.by.setdefault(g.name, []).append((f, g))
+        self.shapes = shapes.Shapes(p, [*self.files, *self.quiet], files, near)
 
     def speaks(self, f):
         return any(g.said or g.trust for g in f.functions) or f.bad
@@ -571,6 +601,10 @@ class Checked:
         if len(here) > 1:
             raise Refused(n, f"{name}() is there more than once, so nobody can tell which one is meant")
         (h, g), = here
+        if why := self.shapes.replaced(h, g):
+            raise Refused(n, f"{name}(): {why}")
+        if caller is not None and (x := self.shapes.twice(caller, g)):
+            raise Refused(n, f"{name}() reads the {x} of its own class, and more than one class has a field called that")
         if g.sig is None or g.why:
             raise Refused(n, f"{name}() has no baby line" if not g.why else f"the baby line of {name} is not understood")
         if g.weak and not self.strict[h.path] and caller is not None and not (caller.weak and not self.strict[f.path]):
@@ -581,7 +615,7 @@ class Checked:
         def resolve(name, n):
             *before, last = re.split(r"\.|::", name)
             if self.p.name not in DIALECTS and self.p.name != "cobol" and own.module(self.p.name) is None:
-                got = names.find(self.p, self.by, f, caller, name, n, self.texts)
+                got = names.find(self.p, self.by, f, caller, name, n, self.texts, self.shapes)
                 if not got and before:
                     raise Refused(n, f"{name}() is not in the files that were given: no {last} of theirs lies in a class, module or file called {before[-1]}")
                 if not got and self.by.get(last):
@@ -598,8 +632,40 @@ class Checked:
                 if not got:
                     raise Refused(n, f"{name}() is not in the files that were given: no {last} of theirs lies in a class, module or file called {before[-1]}")
             return self.promise(f, caller, name, n, [x for x in got if x[0] is f] or got)
+        resolve.steady = lambda name, n: self.steady(names.find(self.p, self.by, f, caller, name, n, self.texts, self.shapes))
         resolve.function = lambda name, n: next((g for h, g in self.by.get(name, ()) if h is f), None) or next((g for _, g in self.by.get(name, ())), None)
         return resolve
+
+    def steady(self, some):
+        """Can no field of any object change while these functions run? They and all that they call are read for it: one that sets a field, or
+        that is taken at its word, is enough to say no."""
+        todo, seen = list(some), set()
+        while todo:
+            h, g = todo.pop()
+            if id(g) in seen:
+                continue
+            seen.add(id(g))
+            if g.sig is None or g.why or g.trust or g.weak:
+                return False
+            todo += [(f, x) for f, x, _ in self.shapes.methods(g.name) if x is not g and x.sig and names.of_class(self.p, g) is not None]      # one of them may run in its place
+            if id(g) not in self.below:
+                try:
+                    body, find = self.body_of(h, g), []
+                    fields = set(dict(g.sig.records.get(g.sig.receiver, ())))
+                    if any(s[0] in ("set", "aug") and (s[1][0] == "method" or s[1][0] == "index" and s[1][1][0] != "var" or s[1][0] == "var" and s[1][1] in fields) for s in lower.every(body)):
+                        raise Refused(g.node, "it sets a field")
+                    for name, n in lower.called(body, self.p, g.sig.records):
+                        got = names.find(self.p, self.by, h, g, name, n, self.texts, self.shapes)
+                        if len(got) != 1:
+                            raise Refused(n, "nobody knows what is called")
+                        find += got
+                    self.below[id(g)] = find
+                except (Refused, IndexError, AttributeError):
+                    self.below[id(g)] = None
+            if self.below[id(g)] is None:
+                return False
+            todo += self.below[id(g)]
+        return True
 
     def run(self):
         units, covered, weak = [], 0, 0
@@ -647,29 +713,160 @@ class Checked:
             u.why = (f"line {errors[0].start_point[0] + 1}: the parser does not understand it",)
             return u
         try:
+            self.lines(f, g, parts)
             body = self.body_of(f, g)
+            self.whole(f, g, body)
         except Refused as e:
             u.why = (f"line {e.at[0]}: {e.why}",)
             return u
-        low = lower.Lower(self.p, g.sig, name, g.node, self.resolver(f, g), g.result)
+        except (AttributeError, TypeError, IndexError, KeyError, StopIteration):      # a shape that the reader has never seen
+            u.why = (f"line {g.line}: something in {g.name} is written in a way that is not read",)
+            return u
+        try:
+            low = lower.Lower(self.p, g.sig, name, g.node, self.resolver(f, g), g.result)
+        except Refused as e:
+            u.why = (f"line {e.at[0]}: {e.why}",)
+            return u
         if self.p.name not in DIALECTS and self.p.name != "cobol" and own.module(self.p.name) is None:
             low.kinds, bad = declared.check(self.p, parts, {self.p.fold(q) for q, _ in g.sig.params} | set(g.sig.records))
             low.refused += [(e.at, e.why) for e in bad]
+            low.refused += [(place(n), why) for n, why in self.shapes.taken(f, g, parts, body)]
             if self.p.name in declared.NODES:                  # a name that is not declared here is everybody's
                 for x, n in lower.sets(body):
                     if x not in low.kinds and x not in low.declared and x != g.result and x not in dict(g.sig.records.get(g.sig.receiver, ())):      # lower.py says it of a field
                         low.refused.append((place(n), f"{x} is not declared in this function, so others may change it"))
         u.tree = low.function(body)
         u.calls = low.calls
-        for x in sorted(low.stored):
-            if n := declared.accessor(self.p, [f.data, *f.others], x):
-                low.refused.append((place(g.node), f"{x} is set, and `{n}` may do something else with the value"))
-                u.tree = None
+        for why in self.objects(f, g, low, body):
+            low.refused.append((place(g.node), why))
+            u.tree = None
+        inner = "\n".join(text(x) for x in parts).encode()
+        mine = {q for q, _ in g.sig.params} | {q for q, _ in g.sig.shape_of} | set(low.kinds) | lower.assigned(body)
+        for what in rebound.check(self.p, f, [d for _, d in self.texts], inner, {str(x).lstrip("$@") for x in mine}, set(self.p.known) | set(self.p.native) | set(self.p.ops)):
+            low.refused.append((place(g.node), what))
+            u.tree = None
         why = sorted(set(low.refused))
         u.why = tuple(f"line {at[0]}: {what}" for at, what in why[:6]) + ((f"and {len(why) - 6} more",) if len(why) > 6 else ())
         if u.tree is not None:
             u.always = self.gaps(f, g, u.tree, body)
         return u
+
+    def lines(self, f, g, parts):
+        """Where the language ends a line or a comment and the parser does not; and names that are not what they look like."""
+        name = self.p.name
+        if lost := self.shapes.missing(f):
+            raise Refused(g.node, f'#include "{lost}": it is not among the files that were given, and may change what the words here mean')
+        head = text(g.node)[:max(0, g.body.start_byte - g.node.start_byte)] if g.body is not None and name not in ("fortran", "ada") else ""
+        if re.search(r"\basync\b", head) or name == "dart" and re.match(r"\s*(?:async|sync)\b", text(g.body)):
+            raise Refused(g.node, "it is async: what it gives is not the value, but a promise of it")
+        for part in parts:
+            s = text(part)
+            if m := re.search(r"\r(?!\n|\Z)|[\u2028\u2029\u0085\x0b\x0c]", s):
+                raise Refused(part, "a sign that ends a line for some and not for others")
+            if name == "cpp" and re.search(r"\bstd\s*(?:\.|->)", s):
+                raise Refused(part, "std is a variable here, and not the library")
+            if name == "java" and re.search(r"\\u+00[0-7]", s):
+                raise Refused(part, "\\u.... of a plain letter: Java reads it as that letter wherever it stands, also in a comment")
+            if name == "php" and (m := re.search(r"(?:[(,=>]|\bas)\s*&\s*\$\w+|\$\{|\b(?:extract|parse_str|compact|eval)\s*\(|\bglobal\s+\$", s)):
+                raise Refused(part, f"`{m[0].strip()}`: a variable gets another name here")
+            if name == "perl":
+                lists = set(re.findall(r"@(\w+)|\$#\{?(\w+)|\$(\w+)\s*\[", s))
+                both = {next(filter(None, x)) for x in lists} & set(re.findall(r"\$(\w+)\b(?!\s*\[)", re.sub(r"\$#", " ", s)))
+                if both - {"_"}:
+                    raise Refused(part, f"${min(both)} and @{min(both)} are two variables: give them names of their own")
+        if name == "shell":
+            mine = {x for m in re.finditer(r"\blocal\s+(?:-\w+\s+)*([^\n;]+)", text(g.node)) for x in re.findall(r"(?:^|\s)([A-Za-z_]\w*)(?==|\s|$)", re.sub(r"\"[^\"]*\"|\$\(\(.*?\)\)|\$\{[^}]*\}", '""', m[1]))}
+            for c in walk(g.body):
+                x = text(c).split("=")[0].split("[")[0].rstrip("+").strip() if c.type == "variable_assignment" else text(c.child_by_field_name("variable")) if c.type == "for_statement" and c.child_by_field_name("variable") is not None else None
+                if x and x not in mine:
+                    raise Refused(c, f"{x} is not local, so it is a variable of whoever calls this too: write local {x}")
+                if c.type == "command" and c.parent.type in ("compound_statement", "do_group", "if_statement", "else_clause", "list") and c.child_by_field_name("name") is not None:
+                    got = [h for _, h in self.by.get(text(c.child_by_field_name("name")), [])]
+                    if any(h.sig is None or h.sig.result != lower.NONE for h in got) and not re.search(r">\s*/dev/null", text(c.parent) if c.parent.type == "redirected_statement" else text(c)):
+                        raise Refused(c, f"{short(c)}: what it writes out becomes a part of this function's result: take it with $( )")
+
+    def whole(self, f, g, body):
+        """Is each statement of the text among those that were read? One that the reader steps over is a gap that nobody would see."""
+        if own.module(self.p.name) is not None or self.p.name == "cobol" or self.p.name in DIALECTS or self.p.name == "sql":
+            return
+        spans, loops = {"set": set(), "go": set()}, set()
+
+        def note(e):
+            if isinstance(e, tuple) and e and type(e[0]) is str and hasattr(e[-1], "start_byte"):
+                at = e[-1].start_byte, e[-1].end_byte
+                if e[0] in ("set", "aug"):
+                    spans["set"].add(at)
+                elif e[0] in ("return", "stop", "break", "continue"):
+                    spans["go"].add(at)
+                elif e[0] in ("range", "each"):
+                    loops.add(at)
+                if e[0] in ("var", "range", "each") and e[1] is None:
+                    raise Refused(e[-1], f"the name in {short(e[-1])}")
+            if isinstance(e, (tuple, list)):
+                for x in e:
+                    note(x)
+        note(body)
+        s, used = f.syntax, {}
+        signs = {x for x in self.p.assigns if s.ops.get(x) != "==" and not (x == "=" and self.p.name == "ada")} | {"++", "--"}
+        for c in walk(g.body):
+            word = text(c)
+            if c.children or c.start_byte == c.end_byte or self.p.name == "ada" and c.parent.type == "result_profile":
+                continue
+            if self.p.name in ("shell", "perl") and re.search(r"=\s*(@_|\"?\$\{?\d\}?\"?|\(\"\$\{@:\d\}\"\))$", text(c.parent)):
+                continue                                       # the parameters: header() has read them
+            if word in ("return", "break", "continue", "throw", "raise", "goto", "redo", "cycle") and not re.search(r"comment|string|text|content", c.type) and not (c.parent is not None and "string" in c.parent.type):
+                up = c
+                while up is not None and up.id != g.node.id and (up.start_byte, up.end_byte) not in spans["go"]:
+                    if word == "break" and up.type in cases.BRANCH:
+                        break                                  # the end of a branch: cases.py says where else one may stand
+                    up = up.parent
+                if up is None or up.id == g.node.id:
+                    raise Refused(c, f"`{short(c.parent)}` stands where the checker does not read it")
+            elif word in signs and c.parent is not None and not re.search(r"(?i)for|param|argument|type|attribute|string|enum|field_init|comment|keyword|clause$|test|control|lambda", c.parent.type):
+                up = c
+                if c.parent.id in (g.body.id, g.node.id):      # fun f(x: Int) = x + 1
+                    continue
+                while up is not None and up.id != g.node.id and (up.start_byte, up.end_byte) not in spans["set"] | loops:
+                    if s.what(up) in ("while", "for", "if", "block") or cases.is_one(s, up):
+                        up = None
+                        break
+                    up = up.parent
+                if up is None or up.id == g.node.id:
+                    raise Refused(c, f"`{short(c.parent)}` stands where the checker does not read it")
+                if (up.start_byte, up.end_byte) not in loops and used.setdefault((up.start_byte, up.end_byte), c.id) != c.id:
+                    raise Refused(c, f"`{short(up)}` sets more than one thing")
+
+    def objects(self, f, g, low, body):
+        """What may be otherwise with the fields that the line names, and with names that are variables and functions at once."""
+        p = self.p
+        if p.name in DIALECTS or p.name == "cobol" or own.module(p.name) is not None:
+            return
+        for r, fields in g.sig.records.items():
+            near = self.shapes.related(names.of_class(p, g)) if r == g.sig.receiver else None
+            for x, _ in fields:
+                if n := declared.accessor(p, near if near else [f.data, *f.others], x):
+                    yield f"{x} is not only a field: `{n}` runs when it is read or set"
+        if why := self.shapes.anys(g):
+            yield why
+        made = g.name in ("__init__", "init") or g.node.type.startswith("init")     # a field that is set for the first time lets nothing go
+        if low.stored and not made and any(t == lower.ANY for r in g.sig.records.values() for _, t in r) and (n := self.shapes.last()):
+            yield f"`{n}` in this project runs when a value is let go, and may change a field"
+        if low.stored and getattr(g, "lent", None):
+            yield f"{g.lent} may be the very field that is set: hand it over as a value"
+        if g.sig.receiver and (g.node.type in ("constructor_declaration", "init_declaration", "secondary_constructor", "constructor_signature") or g.name in ("__init__", "constructor", "__construct", "initialize", "init") or p.name in ("cpp", "dart", "java", "csharp") and g.name == names.of_class(p, g)):
+            try:
+                calls = bool(lower.called(body, p, g.sig.records))
+            except Refused:
+                calls = True
+            if low.fetched or calls:
+                yield "an object that is being made has none of its fields yet: only set them here"
+        if p.name == "fortran":
+            for x in sorted({q for q, t in g.sig.params if t[0] in ("int", "must", "bool", "text")} & lower.assigned(body)):
+                yield f"{x} is a variable of the caller, and is changed here: use another one"
+        if p.name not in ("java", "php", "perl", "ruby") and not p.calls_index:
+            mine = {q for q, _ in g.sig.shape_of} | {x for x, _ in lower.sets(body)} | set(low.kinds)
+            for x in sorted(lower.calls_of(body) & mine):
+                yield f"{x} is a variable here, and is called as a function"
 
     def body_of(self, f, g):
         """The statements of a function, as its language reads them."""

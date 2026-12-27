@@ -14,15 +14,19 @@ from shared import refine
 from shared import tree as T
 from shared.types import Ty
 
-from . import decimals, declared, folds, maps
+from . import decimals, declared, folds, maps, rust
 from .syntax import FITS_IN, Field, Refused, place, short, text, walk
 
-BOOL, TEXT, FLOAT, NONE, LIT = ("bool",), ("text",), ("float",), ("none",), ("lit",)
+BOOL, TEXT, FLOAT, NONE, LIT, ANY = ("bool",), ("text",), ("float",), ("none",), ("lit",), ("any",)
 PLAIN = ("int", "must", "lit", "bool", "text", "dec")            # what no call can change
+OWN_EQUAL = ("php", "powershell", "sql", "mysql", "sqlite", "plpgsql", "cobol", "fortran", "scratch", "matlab")      # "1" == "01", 'a' = 'A', "a " = "a"
+MEASURED = ("java", "csharp", "kotlin", "scala", "dart", "python", "javascript", "typescript", "go", "ruby", "lua", "cpp")      # the length of a text; not in R, where it is 1
+KEEPS = ("java", "kotlin", "go", "javascript", "typescript", "dart", "python", "ruby", "lua", "swift")      # to keep a value or hand it on runs no code of its own there: no copying, converting or destroying
+SAME = ("java", "kotlin", "go", "javascript", "typescript", "dart", "lua")      # x == null asks no method of x
 BARE_FIELDS = ("java", "csharp", "cpp", "kotlin", "swift", "scala", "dart")      # `seats` alone may be this.seats
 BARE = ("ruby", "scala", "pascal", "perl")                       # x.name is a call of name there
 JOINS = ("javascript", "typescript", "java", "csharp", "kotlin", "scala")      # "a" + 1 is a text there
-KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map", "dec": "int"}
+KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map", "dec": "int", "any": "any"}
 WIDTHS = {f"{c}{b}": ("int", b, c == "i") for c in "iu" for b in (8, 16, 32, 64)}
 LONGEST = 2 ** 31 - 1              # taken for granted, and written down in languages/README.md: no list has more items
 BACK = {"==": "eq", "!=": "ne", "<": "lt", "<=": "le", ">": "gt", ">=": "ge"}
@@ -102,8 +106,8 @@ class Signature:
                 if not m or "__" in m[1] or m[1] in dict(fields):
                     raise BadLine(f"`{part.strip()}` is not understood: field: type")
                 t = self.type(m[2], types, default)
-                if t[0] not in ("int", "must", "bool", "text", "dec"):
-                    raise BadLine(f"`{part.strip()}`: a field is a whole number, a bool or a text")
+                if t[0] not in ("int", "must", "bool", "text", "dec", "any"):
+                    raise BadLine(f"`{part.strip()}`: a field is a whole number, a bool, a text or any")
                 fields.append((m[1], t))
             return "record", tuple(fields)
         if m := re.fullmatch(r"\[\s*(text|int)\s*:\s*(.+?)\s*\]", s):
@@ -114,17 +118,20 @@ class Signature:
                 raise BadLine(f"`{s}`: a map of {say(t)} is not read")
             return "map", m[1], t
         if s.endswith("?"):
-            return "opt", self.type(s[:-1], types, default)
+            t = self.type(s[:-1], types, default)
+            if t == ANY:
+                raise BadLine(f"`{s}`: any may be missing already")
+            return "opt", t
         if m := re.fullmatch(r"\[\s*(.+?)\s*(?:;\s*(\w+)\s*)?\]", s):
             if m[2]:
                 if who is None:
                     raise BadLine(f"`{s}`: a number of items is only for a parameter")
                 self.sizes[who] = int(m[2]) if m[2].isdigit() else m[2]
             t = self.type(m[1], types, default)
-            if t[0] in ("opt", "none", "list"):
+            if t[0] in ("opt", "none", "list", "any"):
                 raise BadLine(f"`{s}`: a list of {say(t)} is not read")
             return "list", t
-        if s in ("bool", "text", "none"):
+        if s in ("bool", "text", "none", "any"):
             return s,
         if s == "int":
             return default
@@ -148,7 +155,7 @@ class Signature:
             except refine.NotUnderstood as e:
                 raise BadLine(f"the condition `{s}` is not understood: {e}") from None
             return "must", s, conds, *default[1:]
-        raise BadLine(f"the type `{s}` is not known: int, bool, text, [T], T?, a condition on self, or a type of baby:type or rattle.types")
+        raise BadLine(f"the type `{s}` is not known: int, bool, text, any, [T], T?, a condition on self, or a type of baby:type or rattle.types")
 
     receiver = None                                            # the name of the object, if the line describes its fields
 
@@ -234,15 +241,22 @@ class Lower:
         """resolve(name, node) -> (unit, Signature) of a function that has a `baby:` line, or raises Refused."""
         self.p, self.sig, self.fn, self.node, self.resolve, self.out = profile, sig, name, node, resolve, result
         self.declared, self.steps, self.calls, self.refused = dict(sig.params), [], {}, []
+        self.inferred = {}                                     # {variable: its type in Rust, where only its use says it} (rust.py)
+        self.fetched = set()                                   # the fields of the object that it reads
         self.stored = set()                                    # the fields of the object that it sets
         self.scales, self.between = {}, between                # {variable: how many decimals it has} (decimals.py)
+        if profile.name not in KEEPS and any(t == ANY for t in (sig.result, *(t for _, t in sig.params), *(t for r in sig.records.values() for _, t in r))):
+            raise Refused(node, f"any: in {profile.title} a value may run code of its own when it is copied, converted or let go")
         self.kinds = {}                                        # {variable: what its declaration says} (declared.py)
+
+    def of_record(self, e):
+        return e[:1] == ("method",) and e[1][0] == "var" and e[1][1] in self.sig.records and reads_field(e, self.p) and (self.p.name not in BARE or e[2] in dict(self.sig.records[e[1][1]]))
 
     def has_call(self, e):
         """Is a function of the project called in it? What the tables know changes nothing and may be asked twice."""
         if not isinstance(e, tuple):
             return False
-        if e[:1] == ("method",) and e[1][0] == "var" and e[1][1] in self.sig.records and not e[3]:
+        if self.of_record(e):
             return False                                       # a field of a record is read
         if e[:1] == ("call",) and e[1] not in self.p.known or e[:1] == ("method",) and e[2] not in self.p.methods:
             return True
@@ -276,7 +290,7 @@ class Lower:
             return False
         if e[:1] == ("call",) and e[1] not in self.p.known and all(self.harmless(x, env, body) for x in e[2]):
             return any(self.reaches(x, env, body) for x in e[2])
-        if e[:1] == ("method",) and e[1][0] == "var" and e[1][1] in self.sig.records and not e[3]:
+        if self.of_record(e):
             return False
         if e[:1] == ("method",) and e[1][:1] == ("list",) and e[2] in ("max", "min") and not e[3]:      # [a, b].max of Ruby
             return any(self.reaches(x, env, body) for x in e[1][1])
@@ -295,6 +309,8 @@ class Lower:
             if self.sig.receiver:
                 body = self.own_fields(body)
             body = folds.expand(self, body)
+            if self.p.name == "rust":
+                self.inferred = rust.Types(self, body).variables()
         except Refused as e:
             self.refused.append((e.at, e.why))
             return None
@@ -324,10 +340,12 @@ class Lower:
                 return [go(x) for x in e]
             if not isinstance(e, tuple) or not e:
                 return e
-            f = e[2] if e[0] == "method" and e[1][:2] == ("var", r) and isinstance(e[3], Field) else e[1] if e[0] == "var" and e[1] in bare else None
+            f = e[2] if e[0] == "method" and e[1][:2] == ("var", r) and self.of_record(e) else e[1] if e[0] == "var" and e[1] in bare else None
             if f in fields:
                 if target:
                     stored.add(f)
+                else:
+                    self.fetched.add(f)
                 return "var", f"{r}__{f}", e[-1]
             if e[0] == "var" and str(e[1]).startswith(f"{r}__"):
                 raise Refused(e[-1], f"the name {e[1]}")
@@ -445,7 +463,7 @@ class Lower:
                     raise Refused(n, f"{x} is narrower than what it gets")
                 t = kind if t[0] != "must" else (*t[:3], *kind[1:])
             elif t == LIT:                                     # r := 'a' + 1 is a rune in Go
-                t = ("int", 32, True) if self.p.name == "go" and any(c.type == "rune_literal" for c in walk(e[-1])) else self.p.int if not self.p.infers else ("int", None, True)
+                t = ("int", 32, True) if self.p.name == "go" and any(c.type == "rune_literal" for c in walk(e[-1])) else self.inferred.get(x, self.p.int) if not self.p.infers or self.p.name == "rust" else ("int", None, True)
             old = env.get(x)
             if old and whole(old) and whole(t) and old[-2] is not None and not kind:
                 if t[-2] is not None and not self.wide(t, old):
@@ -472,6 +490,9 @@ class Lower:
             raise Refused(n, short(n))
         if self.sig.sizes.get(xs[1]):
             raise Refused(n, f"{xs[1]} has a fixed place")
+        other = next((q for q, s_ in self.sig.params if s_[0] == "list" and q != xs[1]), None)
+        if xs[1] in dict(self.sig.params) and other and self.p.name not in ("go", "swift", "php", "rust", "zig"):
+            raise Refused(n, f"{xs[1]} and {other} may be the same list, and then both get longer")
         return [T.Do(T.Method(seq, "append", (self.give(item, env, t[1], "the item"),), at=self.at(n)), at=self.at(n))], env
 
     def s_if(self, s, env):
@@ -643,6 +664,13 @@ class Lower:
         if e[0] == "bin" and e[1] in ("==", "!=") and ("none" in (e[2][0], e[3][0])):
             x = e[3] if e[2][0] == "none" else e[2]
             t = env.get(x[1]) if x[0] == "var" else None
+            if t is None and self.of_record(x):                # this.owner == null
+                x = ("var", f"{x[1][1]}__{x[2]}", x[-1])
+                t = env.get(x[1])
+            if t == ANY:                                       # nothing is known of it before or after
+                if self.p.name not in SAME and not (self.p.name == "python" and any(c.type in ("is", "is not") for c in e[-1].children)):
+                    raise Refused(e[-1], f"{short(e[-1])}: a class may have its own way to answer this" + (": write `is None`" if self.p.name == "python" else ""))
+                return T.Cmp(T.Name(x[1], "local", at=at), ("same" if e[1] == "==" else "notsame",), (T.Const(None, at=at),), at=at), dict(env), dict(env)
             if t is None and (tree := maps.against_nothing(self, e, env)) is not None:
                 return tree, dict(env), dict(env)
             if t is None or t[0] != "opt":
@@ -705,7 +733,13 @@ class Lower:
         return T.Const(e[1], at=self.at(e[-1])), BOOL
 
     def e_text(self, e, env):
-        return T.Const(e[1], at=self.at(e[-1])), TEXT
+        """What a text says is known where it is written plainly. With an escape, or a letter that takes more than one
+        place, it is some text: `"a"` and `'a'` are the same one, and "\\n" is no two letters."""
+        at = self.at(e[-1])
+        m = re.fullmatch(r"([\"'`])((?:(?!\1)[ -\[\]-~])*)\1", e[1]) if type(e[1]) is str else None
+        if m and "$" not in m[2] and "#{" not in m[2]:
+            return T.Const(m[2], at=at), TEXT
+        return T.Make("text", (T.Const("", at=at),), at=at), TEXT
 
     def e_format(self, e, env):
         parts = []
@@ -798,6 +832,8 @@ class Lower:
             return T.Un("neg", a, at=self.at(e[-1])), decimals.plain(s)
         a, t = self.number(e[2], env)
         if e[1] == "-":
+            if self.p.name == "csharp" and t[0] in ("int", "must") and not t[-1]:
+                raise Refused(e[-1], f"{short(e[-1])}: minus an unsigned number is a long there: convert it first")
             return self.fit(T.Un("neg", a, at=self.at(e[-1])), self.promote(t), e[-1])
         raise Refused(e[-1], short(e[-1]))
 
@@ -850,6 +886,8 @@ class Lower:
         return (T.Wrap if how == "wrap" else T.Fits)(t[1], t[2], tree, at=self.at(n)), wide
 
     def e_bin(self, e, env):
+        if self.p.name == "java" and e[0] == "bin" and e[1] in ("==", "!=") and all(x[0] == "var" and self.declared.get(x[1], ("",))[0] == "opt" for x in e[2:4]):
+            raise Refused(e[-1], f"{short(e[-1])}: this asks whether they are the same object, not the same number")
         _, op, l, r, n = e
         at = self.at(n)
         if (got := decimals.binary(self, e, env)) is not None:
@@ -867,6 +905,8 @@ class Lower:
                 if not all(x == TEXT or op == "join" and whole(x) for x in (s, t)):
                     raise Refused(n, f"{short(n)}: {say(s)} and {say(t)}")
                 return T.Make("text", (a, b), at=at), TEXT
+        if op in ("==", "!=") and "none" in (l[0], r[0]):
+            return self.cond(e, env)[0], BOOL
         if op in BACK:
             if self.p.name == "java" and op in ("==", "!=") and maps.boxed(self, l, env) and maps.boxed(self, r, env):
                 raise Refused(n, f"{short(n)}: this asks whether two objects are the same one, not whether their values are equal. Put one of them in an int first")
@@ -878,6 +918,8 @@ class Lower:
                     raise Refused(n, f"{short(n)}: a negative number and an unsigned one")
             elif not (s == t == BOOL or s == t == TEXT and self.p.text_equal) or op not in ("==", "!="):
                 raise Refused(n, f"{short(n)}: {say(s)} and {say(t)}" + (" may be missing: test it first" if "opt" in (s[0], t[0]) else ""))
+            if s == t == TEXT and self.p.name in OWN_EQUAL:    # what it says does not settle whether the language calls it equal
+                a, b = (T.Make("text", (x,), at=at) for x in (a, b))
             return T.Cmp(a, (BACK[op],), (b,), at=at), BOOL
         if op == "+":
             (a, s), (b, t) = self.ex(l, env), self.ex(r, env)
@@ -889,6 +931,8 @@ class Lower:
                     raise Refused(n, f"{short(n)}: {say(s)} and {say(t)}")
                 return T.Make("text", (a, b), at=at), TEXT
         (a, s), (b, t) = self.number(l, env), self.number(r, env)
+        if self.p.name == "csharp" and any(x[0] in ("int", "must") and x[-2] == 32 and not x[-1] and y == LIT and (between(c)[0] is None or between(c)[0] < 0) for x, y, c in ((s, t, b), (t, s, a))):
+            raise Refused(n, f"{short(n)}: a uint and a negative number make a long there: convert it first")
         if op in ("+", "-", "*"):
             if s == t == LIT and isinstance(a, T.Const) and isinstance(b, T.Const):
                 v = {"+": a.v + b.v, "-": a.v - b.v, "*": a.v * b.v}[op]
@@ -966,31 +1010,31 @@ class Lower:
     def e_index(self, e, env):
         if (got := maps.read(self, e, env)) is not None:
             return got
+        if self.p.name in ("go", "csharp") and (seq := self.ex(e[1], env))[1] == TEXT:       # s[i]: a byte in Go, and a character in C#
+            w = ("int", 8, False) if self.p.name == "go" else ("int", 16, False)
+            item = T.Typed(T.Item(seq[0], self.number(e[2], env)[0], at=self.at(e[-1])), (ty(w), (("declared", "what a text is made of"),)), at=self.at(e[-1]))
+            return self.known(item, w, e[-1]), w
         seq, i, t = self.place_of(e, env)
         item = T.Typed(T.Item(seq, i, at=self.at(e[-1])), (ty(t), (("declared", f"the items of the list are {say(t)}"),)), at=self.at(e[-1]))
         return self.known(item, t, e[-1]), t
 
     def e_method(self, e, env):
         _, x, name, args, n = e
-        if x[0] == "var" and x[1] in self.sig.records and not args:       # a field that the line declares, read
+        if self.of_record(e):                                  # a field that the line declares, read
             if name not in dict(self.sig.records[x[1]]):
                 raise Refused(n, f"{x[1]} has no field {name} in its line")
             return self.e_var(("var", f"{x[1]}__{name}", n), env)
         if (got := maps.read(self, e, env)) is not None or (got := decimals.method(self, e, env)) is not None:
             return got
+        if self.p.name == "java" and name == "equals" and len(args) == 1:
+            return self.e_bin(("bin", "same", x, args[0], n), env)
         how = self.p.methods.get(name)
         if how is None and x[0] == "var" and x[1] in env:
             raise Refused(n, f"{short(n)}: the checker does not know .{name}")
         if how is None and self.p.name not in BARE and (isinstance(args, Field) or not args and not text(n).rstrip().endswith((")", "]"))):
             raise Refused(n, f"{short(n)}: a field. Name it in the line, as in `{x[1]}: {{{name}: int}}`" if x[0] == "var" and x[1] in ("this", "self") else f"{short(n)}: a field")
-        if how is None:                                        # a module or a class before a function's name
-            def path(y):                                        # which module or class: the resolver sees that the function lies there
-                if y[0] == "var":
-                    return y[1]
-                if y[0] == "method" and not y[3]:
-                    return f"{path(y[1])}.{y[2]}"
-                raise Refused(n, f"{short(n)}: a call on a value, and the checker does not know .{name} of it")
-            return self.e_call(("call", f"{path(x)}.{name}", args, n), env)
+        if how is None:                                        # a module or a class before a function's name: the resolver sees that it lies there
+            return self.e_call(("call", path(x, name, n), args, n), env)
         return self.built(how, (x, *args), n, env)
 
     def e_call(self, e, env):
@@ -1006,12 +1050,14 @@ class Lower:
         if self.p.calls_index and name in env and len(args) == 1:
             return self.e_index(("index", ("var", name, n), args[0], n), env)
         unit, sig = self.resolve(name, n)
-        if sig.receiver:
-            raise Refused(n, f"{name}() reads fields of its object, and a call to such a method is not read yet")
-        if self.sig.receiver and self.p.name in ("java", "csharp", "cpp", "kotlin", "swift"):
-            raise Refused(n, f"{name}() could set a field without saying whose it is, and this method reads fields of its object")
-        if self.sig.receiver and sig.trusted:
-            raise Refused(n, f"{name}() is not checked and could change the object whose fields are read here")
+        if sig.receiver:                                       # a method of this very object: it gets the fields as they are now
+            mine = name.split(".")[:-1] in ([], ["this"], ["self"], [self.sig.receiver]) and self.sig.receiver
+            have = dict(self.sig.records.get(self.sig.receiver, ()))
+            if not mine or not all(f in have for f, _ in sig.records[sig.receiver]):
+                raise Refused(n, f"{name}() reads fields of its object: call it on `{sig.receiver}`, from a method whose line names those fields too")
+            args = (("var", self.sig.receiver, n), *args)
+        if self.sig.records and not self.resolve.steady(name, n):
+            raise Refused(n, f"{name}(), or something below it, may set a field, and this function goes by what its line says of some")
         if sig.records:                                        # a record is handed on field by field, and each is shown to fit
             if len(args) != len(sig.shape_of):
                 raise Refused(n, f"{name} takes {len(sig.shape_of)} arguments, and gets {len(args)}")
@@ -1048,10 +1094,19 @@ class Lower:
         one = lambda: self.number(args[0], env)
         if how in ("len", "last") and len(args) == 1:
             seq, t = self.ex(args[0], env)
-            if t[0] != "list" and not (t[0] == "map" and how == "len"):
+            if t[0] != "list" and not (t[0] == "map" and how == "len" or t[0] == "text" and self.p.name in MEASURED and how == "len"):
                 raise Refused(n, f"{short(n)}: the length of {say(t)}")
             size = refine.Known(T.Prim("len", (seq,), at=at), "a length", (("ge", 0), ("le", LONGEST)), at=at)
             return (size if how == "len" else T.Op("sub", size, T.Const(1, at=at), at=at)), self.p.len
+        if how in ("empty", "filled") and len(args) == 1:
+            size, _ = self.built("len", args, n, env)
+            return T.Cmp(size, ("eq" if how == "empty" else "ne",), (T.Const(0, at=at),), at=at), BOOL
+        if how == "charat" and len(args) == 2:
+            seq, t = self.ex(args[0], env)
+            if t != TEXT:
+                raise Refused(n, f"{short(n)}: a character of {say(t)}")
+            i, _ = self.number(args[1], env)
+            return self.known(T.Typed(T.Item(seq, i, at=at), (ty(("int", 16, False)), (("declared", "a character is a number from 0 to 65535"),)), at=at), ("int", 16, False), n), ("int", 16, False)
         if how in ("trunc", "floor", "ceil") and len(args) == 1:
             q, t = self.ex(args[0], env)
             if t == FLOAT and q[0] == "quotient" and how == "ceil":
@@ -1088,10 +1143,21 @@ class Lower:
     def give(self, e, env, want, what):
         """The tree of e where a value of type `want` is needed: with the obligation that it is one."""
         n = e[-1]
+        if want == ANY:                                        # it is only kept and handed on, so all will do that is a value
+            if e[0] == "none":
+                return T.Const(None, at=self.at(n))
+            tree, t = self.ex(e, env)
+            if t == FLOAT or not isinstance(tree, T.Node if hasattr(T, "Node") else object):
+                raise Refused(n, f"{short(n)} is {say(t)}")
+            return tree
         if want[0] == "opt":
             if e[0] == "none":
                 return T.Const(None, at=self.at(n))
+            if self.p.name == "rust" and e[0] == "call" and e[1] == "Some" and len(e[2]) == 1:
+                return self.give(e[2][0], env, want[1], what)
             if e[0] == "if":
+                if self.p.name == "java" and "none" not in (e[2][0], e[3][0]):
+                    raise Refused(n, f"{short(n)}: Java makes a number of both, and stops if it is null: use an if")
                 c, yes, no = self.cond(e[1], env)
                 return T.Choose(c, self.give(e[2], yes, want, what), self.give(e[3], no, want, what), at=self.at(n))
             if e[0] in ("var", "call"):
@@ -1178,6 +1244,42 @@ def signs(e, at):
     if e.op != "floordiv" or isinstance(e.r, T.Const) or lo is None:
         return e
     return refine.Known(e, "a quotient", (("ge", lo), *([("le", hi)] if hi is not None else [])), at=at)
+
+
+def reads_field(e, p):
+    """Is `x.name` here a field that is read, and no call? Ruby, Scala and Pascal write both alike, and there the line decides."""
+    return e[:1] == ("method",) and not e[3] and (isinstance(e[3], Field) or p.name in BARE or not text(e[-1]).rstrip().endswith((")", "]")))
+
+
+def path(x, name, n):
+    """`shop.Rules.fare` of the call of fare on what stands before it. A value there is no path."""
+    if x[0] == "var":
+        return f"{x[1]}.{name}"
+    if x[0] == "method" and not x[3]:
+        return path(x[1], f"{x[2]}.{name}", n)
+    raise Refused(n, f"{short(n)}: a call on a value, and the checker does not know .{name.split('.')[-1]} of it")
+
+
+def calls_of(e):
+    """The names that are called in these statements, whether they are the language's own or not."""
+    if not isinstance(e, (tuple, list)):
+        return set()
+    out = {e[1].split(".")[0]} if isinstance(e, tuple) and len(e) > 2 and e[0] == "call" and type(e[1]) is str else set()
+    return out.union(*(calls_of(x) for x in e))
+
+
+def called(e, p, records):
+    """[(name, node)] of all functions that are called in these statements and are none of the language's own."""
+    out = []
+    if isinstance(e, (tuple, list)) and not isinstance(e, Field):
+        if e and e[0] == "call" and isinstance(e, tuple) and e[1] not in p.known:
+            out.append((e[1], e[-1]))
+        if e and e[0] == "method" and isinstance(e, tuple) and not isinstance(e[3], Field) and e[2] not in p.methods \
+                and not (e[1][0] == "var" and not e[3] and e[2] in dict(records.get(e[1][1], ())) and reads_field(e, p)):
+            out.append((path(e[1], e[2], e[-1]), e[-1]))
+        for x in e:
+            out += called(x, p, records)
+    return out
 
 
 def every(body):

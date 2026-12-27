@@ -159,7 +159,7 @@ templates, `$"…"`, `+`), where a division inside is checked like any other.
 | running out of memory or stack | |
 | two threads that change the same thing | |
 | `float` and `double` | refused in a covered function; whole numbers in all languages, exact decimals in 9 |
-| what a text holds | a text may be passed on, joined and compared, no more |
+| what a text holds | a text may be passed on, joined and compared, and its length is known in 12 languages, no more |
 | most objects | fields and simple methods are read in some languages; inheritance and shared state are not |
 | code without a baby line | a call from there is a warning, and an error in a strict file |
 | `baby:trust` and `baby:weak` | taken at their word, and listed or warned about in every run |
@@ -169,8 +169,8 @@ that the code was *read* correctly: the parsers, the reader and the table of eac
 languages' own compilers, and mistakes have been found there. If you find one, please open an issue.
 
 **How much it can prove.** Little of ordinary code, so far. We gave every function of 16 known open source projects in Java, TypeScript, Go and
-Python the baby line that its own types say, and changed nothing else. Of 13,017 functions, 2,322 have only types that baby has a word for, and
-**303 of those (13%) are proved** as they stand, most of them small; that is 2% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
+Python the baby line that its own types say, and changed nothing else. Of 13,864 functions, 9,857 have types that a line can name, if only as `any`,
+and **686 of those (7%) are proved** as they stand, most of them small; that is 5% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
 is mostly objects and calls to libraries is refused, not guessed. [The numbers, and what stops the rest](src/survey/PROVED.md).
 
 ## Install
@@ -298,6 +298,20 @@ class Trip {
     }
 }
 ```
+
+`x ?? 0`, `x ?: 0` and `x!!` are read for a value that may be missing, in the languages that have them.
+
+A value that is only kept and handed on needs no type of its own: `any` says that nothing is known of it, and nothing may be asked of it but
+whether it is there.
+
+```java
+// baby: (this: {owner: any}) -> any
+Object getOwner() { return owner; }
+```
+
+What stands in for something else is looked for in all files that are given. If a subclass has its own `fare()`, it needs the same baby line, or a call
+of `fare()` in the class above is refused. The same goes for a `min` of your own, a macro, a getter, a variable that the caller shares, and an
+`#include "..."` whose file is missing. So give `baby` the whole project and not one file of it.
 
 A function of another file is found if the code imports or loads that file, in the way of its language. A name alone is not enough.
 

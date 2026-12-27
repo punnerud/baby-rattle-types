@@ -6,7 +6,7 @@ Nothing of the project is run, changed or written anywhere: the lines are put in
 so this is what a person gets who writes the line and nothing else. Each function ends in one of these:
 
     no types    it has parameters or a result without a type (Python, JavaScript)
-    no word     baby has no word for one of its types
+    no word     baby has no word for the way it takes or gives values: several results, any number of arguments, a constructor
     unread      it has a line, and the checker refuses something in it
     not shown   it is read, and an error is not ruled out: it needs a condition, a test, or has a mistake
     below       it is shown, and something that it calls is not
@@ -39,6 +39,16 @@ class NoWord(Exception):
 
 
 def word(p, t):
+    """The word for a type of the language. What baby knows nothing of is `any`: a value that is only kept and handed on."""
+    try:
+        return known(p, t)
+    except NoWord as e:
+        if "several results" in str(e):
+            raise
+        return "any"
+
+
+def known(p, t):
     """The word for a type of the language. The reason is the kind of type that has none."""
     t = " ".join(t.split()).strip("\"' ")
     if t in WHOLE[p]:
@@ -48,17 +58,17 @@ def word(p, t):
     if p == "java":
         t = re.sub(r"^(final|@\w+)\s+", "", t)
         if t in WHOLE[p] | set(OTHER):
-            return word(p, t)
+            return known(p, t)
     for r in {"go": [r"\[\](.+)"], "java": [r"(\w+)\[\]"], "typescript": [r"(?:readonly )?(\w+)\[\]", r"(?:Readonly)?Array<(\w+)>"], "python": [r"(?:typing\.|t\.)?[Ll]ist\[(\w+)\]"]}[p]:
         if m := re.fullmatch(r, t):
-            return f"[{word(p, m[1])}]"
+            return f"[{known(p, m[1])}]"
     if p in ("python", "typescript"):
         sides = [s.strip() for s in t.split("|")]
         if m := re.fullmatch(r"(?:typing\.|t\.)?Optional\[(.+)\]", t):
             sides = [m[1], "None"]
         some = [s for s in sides if s not in ("None", "null", "undefined")]
         if len(sides) == 2 and len(some) == 1:
-            return word(p, some[0]) + "?"
+            return known(p, some[0]) + "?"
         if len(some) > 1:
             raise NoWord("one of several types")
     if re.fullmatch(r"float(32|64)?|double|float|Double|Float|complex\d*|(np\.)?ndarray|Float64Data", t):
@@ -122,7 +132,7 @@ def record(f, g, taken, homes):
                 w = word(p, text(t).lstrip(": "))
             except NoWord:
                 continue
-            if w in ("int", "bool", "text") and re.fullmatch(r"\w+", x) and re.search(used, body):
+            if w in ("int", "bool", "text", "any") and re.fullmatch(r"\w+", x) and re.search(used, body):
                 out.append(f"{x}: {w}")
     return f"{who}: {{{', '.join(dict.fromkeys(out))}}}" if out else None
 

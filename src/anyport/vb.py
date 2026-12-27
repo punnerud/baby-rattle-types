@@ -638,6 +638,9 @@ def lines(words):
 
 
 def body(f, g, p, resolve):
+    for data in (f.data, *f.others):
+        if m := re.search(rb"(?im)^[^'\n\"]*\b(?:class|module|structure|namespace|enum)\s+(math|integer|long|int32)\b", data):
+            raise Refused(g.node, f"{m[1].decode()} has a meaning of its own in this project, and is not the one of the language")
     return Reader(g, p).body()
 
 

@@ -11,7 +11,7 @@ from .syntax import Refused, text, walk
 
 CLASS = re.compile(r"class|struct|impl_item|object_definition|object_declaration|companion_object|interface|enum|trait|record_declaration|extension|protocol|mixin")
 LISTED = ("python", "javascript", "typescript", "go")          # an import has to say it, and is read here
-OPEN = ("java", "csharp", "cpp", "kotlin", "swift", "scala", "dart", "ruby", "php", "objc")      # f() may be a method of the class around it
+OPEN = ("java", "csharp", "cpp", "kotlin", "swift", "scala", "dart", "ruby")      # f() may be a method of the class around it
 
 
 GO = set("archive bufio bytes cmp compress container context crypto database debug embed encoding errors expvar flag fmt go hash html image index io iter log maps "
@@ -21,7 +21,7 @@ GO = set("archive bufio bytes cmp compress container context crypto database deb
 def home(n):
     """The class that a node stands in, or None."""
     while (n := n.parent) is not None:
-        if CLASS.search(n.type) and not n.type.endswith(("body", "_list", "call", "expression")):
+        if CLASS.search(n.type) and not n.type.endswith(("body", "_list", "call", "expression", "declarations")):
             return n
     return None
 
@@ -216,8 +216,25 @@ def visible(p, f, h, g, files):
     return p.name in ONE_SPACE and any(loaded(p, t, h.path, name, holds) and loaded(p, t, f.path, name, ()) for path, data in files if (t := text_of(data)))
 
 
-def find(p, by, f, caller, name, n, files=()):
-    """[(file, function)] that `name` may mean where the node n calls it in the file f. `by`: all functions of a name."""
+def chain(p, n):
+    """A class with all that it lies in, for two classes may share a name."""
+    out = []
+    while n is not None:
+        out.append((called(n), sum(c.type.startswith("type_param") and text(c).count(",") + 1 for c in n.children) if p.name == "csharp" else 0))
+        n = home(n)
+    return out
+
+
+def spaces(p, n):
+    out = []
+    while (n := n.parent) is not None:
+        if "namespace" in n.type and (c := n.child_by_field_name("name")) is not None:
+            out.append(text(c))
+    return out
+
+
+def find(p, by, f, caller, name, n, files=(), shapes=None):
+    """[(file, function)] that `name` may mean where the node n calls it in the file f. `by`: all functions of a name. `shapes`: the classes."""
     *before, last = re.split(r"\.|::", name)
     got = [(h, g) for h, g in by.get(last, []) if not (p.name == "typescript" and g.node.type == "function_signature")]
     inside = home(n)
@@ -225,19 +242,30 @@ def find(p, by, f, caller, name, n, files=()):
     if inside is None and p.name in ("cpp", "go") and caller is not None:
         mine = of_class(p, caller)
 
+    above = shapes.above(mine) if shapes and mine else set()
+    lost = shapes.unknown(mine) if shapes and mine else None
+    if (inside is not None or p.name == "php") and (not before or p.fold(before[-1]) in ("this", "self", "me")):
+        up = n
+        while (up := up.parent) is not None and (inside is None or up.id != inside.id):
+            if up.type in ("object_creation_expression", "object_literal", "anonymous_class", "instance_expression") and any("body" in c.type or c.type == "declaration_list" for c in up.children):
+                raise Refused(n, f"{name}() is called in a class without a name, and may be a method that it got")
+
     def same_class(h, g):
-        """Is g a method of a class around the call, or of one that its class says it grew from?"""
+        """Is g a method of a class around the call, or of one that its class grew from, however far up?"""
         c, around = home(g.node), inside
         if c is None:
-            return bool(mine) and of_class(p, g) == mine
+            return bool(mine) and of_class(p, g) in {mine, *above}
         while around is not None:
             if h is f and c.start_byte == around.start_byte:
                 return True
-            head = text(around).split("{")[0].split("\n")[0]
-            if called(c) and called(c) != called(around) and re.search(rf"\b{re.escape(called(c))}\b", head):
+            if called(c) and called(c) != called(around) and shapes and called(c) in shapes.above(called(around)):
                 return True
             around = home(around)
-        return bool(mine) and called(c) == mine and (p.name in ("swift", "csharp", "rust", "cpp", "ruby", "objc", "scala", "kotlin"))      # a class in parts
+        if not mine or p.name not in ("swift", "csharp", "rust", "cpp", "ruby", "objc", "scala", "kotlin"):
+            return False
+        if inside is None:
+            return called(c) in {mine, *above}
+        return called(c) == mine and chain(p, c) == chain(p, inside) and spaces(p, c) == spaces(p, inside)      # a class in parts
 
     known = imports(p, f.data.decode("utf-8", "replace")) if p.name in LISTED else []
     if before:
@@ -255,6 +283,8 @@ def find(p, by, f, caller, name, n, files=()):
             if p.name == "go":                                   # a package is a folder
                 free = [x for x in free if os.path.dirname(os.path.abspath(x[0].path)) == os.path.dirname(os.path.abspath(f.path))]
             else:
+                if p.name == "python" and (many := bound_to(f, caller, last)) != 1:
+                    raise Refused(n, f"{name} is given a meaning {many} times in this file" if many else f"nothing gives {name} a meaning where this function can see it")
                 free = own_file or [x for x in free if any(names and names.get(last) == last and lies_in(p, module, f.path, x[0].path) for module, names, _ in known)]
         else:
             free = [x for x in free if visible(p, f, *x, files)]
@@ -262,7 +292,18 @@ def find(p, by, f, caller, name, n, files=()):
         if not near and p.name == "java":                        # import static shop.Rules.fare;
             said = re.findall(rf"(?m)^\s*import\s+static\s+[\w.]*?(\w+)\.(?:{re.escape(last)}|\*)\s*;", f.data.decode("utf-8", "replace"))
             near = [x for x in got if of_class(p, x[1]) in said]
+        if not near and free and p.name in OPEN and mine and (lost or p.name == "kotlin" and inside is None):
+            raise Refused(n, f"{name}() may be a method that {mine} got from {lost or mine}, which is not in the files that were given")
+        if p.name == "julia" and any(re.search(rf"(?m)^[ \t]*(?:\w+\.)?{re.escape(last)}(?:\([^\n]*\)\s*(?:::\w+\s*)?=(?!=)|\s*=(?!=))", d.decode("utf-8", "replace")) for _, d in files):
+            raise Refused(n, f"{name} is given another meaning as well: Julia chooses by the types of the arguments")
+        if p.name == "kotlin" and caller is not None and re.search(r"\bfun\s+(?:<[^>]*>\s*)?[\w<>?]+\.\w+\s*\(", text(caller.node).split("{")[0].split("=")[0] + "("):
+            raise Refused(n, f"{name}() may be a method of the object that this function extends")
         got = near or [x for x in free if x[0] is f] or free
+        if not near and got and inside is not None and shapes and p.name in OPEN and (why := shapes.member(last)):
+            raise Refused(n, f"{name}(): {why}")
+        if got and p.name in ("kotlin", "scala", "php", "rust", "dart", "swift") and of_class(p, got[0][1]) is None \
+                and re.search(rf"(?m)^[ \t]*(?:import|use)\b[^\n]*(?:\bas\s+|=>\s*){re.escape(last)}\b", f.data.decode("utf-8", "replace")):
+            raise Refused(n, f"{name} is the name of something else that is imported here")
     if len(got) > 1:                                             # overloads: by how many arguments they take, never by the types
         try:
             many = len(f.syntax.callee(n)[2])
@@ -271,6 +312,34 @@ def find(p, by, f, caller, name, n, files=()):
             fits = got
         got = fits if fits else got
     return got
+
+
+def bound_to(f, caller, name):
+    """How many times a module of Python says what a name is, as the function `caller` sees it: an import inside it comes first."""
+    def count_in(root):
+        n, todo = 0, list(root.children)
+        while todo:
+            c = todo.pop()
+            if c.type in ("function_definition", "class_definition"):
+                n += text(c.child_by_field_name("name")) == name
+            elif c.type in ("import_from_statement", "import_statement"):
+                for x in c.children_by_field_name("name"):
+                    n += text(x.child_by_field_name("alias") or x) == name
+                n += any(x.type == "wildcard_import" for x in c.children) and c.start_byte > here
+            elif c.type == "lambda":
+                continue
+            else:
+                if c.type in ("assignment", "augmented_assignment", "named_expression", "for_statement", "as_pattern", "delete_statement", "with_item", "pattern_list", "case_pattern", "global_statement"):
+                    left = c.child_by_field_name("left") or c.child_by_field_name("name") or c
+                    n += sum(x.type == "identifier" and text(x) == name and not (x.parent.type in ("attribute", "call", "keyword_argument") or c.child_by_field_name("right") is not None and x.start_byte >= c.child_by_field_name("right").start_byte)
+                             for x in walk(left) if not x.children)
+                todo += c.children
+        return n
+    here = min((g.node.start_byte for g in f.functions if g.name == name and of_class(f.p, g) is None), default=1 << 60)
+    own = count_in(caller.node.child_by_field_name("body")) if caller is not None and caller.node.child_by_field_name("body") is not None else 0
+    if own:
+        return own
+    return count_in(f.tree) + sum(bool(re.search(rf"\b{re.escape(name)}\b", m[1])) for m in re.finditer(r"\bglobal\s+([^\n]+)", f.data.decode("utf-8", "replace")))
 
 
 def qualified(p, before, f, h, g, files):

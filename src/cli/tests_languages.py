@@ -9,6 +9,7 @@
              and the other adds a caller that breaks it: stops
   cache      the second run asks the checker nothing, and a moved function keeps its answer
 """
+import json
 import os
 import random
 import re
@@ -292,6 +293,44 @@ def check_methods():
     return out
 
 
+def check_holes():
+    """Programs that baby once called safe and that are not (holes.json): found by looking for them. Each has to be refused for good."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "holes.json"), encoding="utf-8") as f:
+        holes = json.load(f)
+    return [f"a hole is open again: {name}" for name, files in holes.items() if not problems({path: said.encode() for path, said in files.items()})]
+
+
+def check_texts():
+    """A text is what it says and not how it is written; and a value that is `any` is only kept and handed on."""
+    j = lambda sig, params, body, ret="int": {"A.java": f"class A {{\n// baby: {sig}\nstatic {ret} f({params}) {{ {body} }}\n}}\n".encode()}
+    loop = lambda test, more="": f"int n = 0; int k = s.length(); for (int i = 0; {test}; i++) {{ n = s.charAt(i);{more} }} return n;"
+    php = lambda body: {"a.php": f"<?php\n// baby: () -> int\nfunction f(): int {{ {body} }}\n".encode()}
+    wrong = []
+    for name, files, ok in (
+            ("each character", j("(s: text) -> int", "String s", loop("i < s.length()")), True),
+            ("one too far", j("(s: text) -> int", "String s", loop("i <= s.length()")), False),
+            ("the text is another one now", j("(s: text) -> int", "String s", loop("i < k", ' s = "";')), False),
+            ("an escape is one character", j("() -> int", "", 'String s = "\\n"; return s.charAt(1);'), False),
+            ("a plain text", j("() -> int", "", 'String s = "ab"; return s.charAt(1);'), True),
+            ("an empty text", j("() -> int", "", 'String s = ""; return s.charAt(0);'), False),
+            ("a text that may be missing", j("(s: text?) -> int", "String s", "return s.length();"), False),
+            ("any that is missing", j("(o: any) -> int", "Object o", "if (o == null) { return 1 / 0; } return 1;"), False),
+            ("any that is there", j("(o: any) -> int", "Object o", "if (o != null) { return 1 / 0; } return 1;"), False),
+            ("any is no text", j("(o: any) -> text", "Object o", "return o;", "String"), False),
+            ("any is no number", j("(o: any) -> int", "Integer o", "return o;"), False),
+            ("any is handed on", j("(o: any) -> any", "Object o", "return o;", "Object"), True),
+            ("two ways to write a letter", {"a.py": b'# baby: () -> int\ndef f():\n    s = "\\x61"\n    if s == "a":\n        return 1 // 0\n    return 1\n'}, False),
+            ("two kinds of quotes", {"a.py": b"# baby: () -> int\ndef f():\n    s = 'a'\n    if s == \"a\":\n        return 1 // 0\n    return 1\n"}, False),
+            ("bytes of a letter in Go", {"a.go": 'package a\n\n// baby: () -> int\nfunc f() int {\n\ts := "é"\n\tz := 0\n\tif len(s) == 2 {\n\t\treturn 1 / z\n\t}\n\treturn 1\n}\n'.encode()}, False),
+            ("numbers in texts in PHP", php('if ("1" == "01") { return intdiv(1, 0); } return 1;'), False),
+            ("the same in variables", php('$s = "1"; $t = "01"; if ($s == $t) { return intdiv(1, 0); } return 1;'), False),
+            ("length of a text in R", {"a.r": b'# baby: () -> int\nf <- function() {\n  s <- "ab"\n  length(s)\n}\n'}, False)):
+        found = problems(files)
+        if bool(found) == ok:
+            wrong.append(f"{name}: {found or 'accepted'}")
+    return wrong
+
+
 def check_fields():
     """A field that the line names: read and set with `this` or without, and always what the line says."""
     out = []
@@ -325,7 +364,13 @@ def check_fields():
             ("a local of its name", java("int seats = 7; return 100 / seats;"), True), ("a local of its name, and then the field", java("int seats = 7; return 100 / this.seats;"), False),
             ("a loop over it", java("int s = 0; for (int seats : new int[]{1}) { s = seats; } return s;"), False),
             ("another object that may be the same", {"T.java": b"class T { int seats;\n// baby: (this: {seats: 0 <= self <= 9}, o: {seats: 1 <= self <= 9}) -> int\nint f(T o) { this.seats = 0; return 9 / o.seats; }\n}\n"}, False),
-            ("a call after it is set", java("this.seats = 1; int a = g(); return 100 / this.seats;", more="// baby: () -> int\nint g() { return 1; }\n"), False),
+            ("a call after it is set", java("this.seats = 1; int a = g(); return 100 / this.seats;", more="// baby: () -> int\nint g() { return 1; }\n"), True),
+            ("a call that is not checked below another", java("this.seats = 1; int a = g(); return 100 / this.seats;", more="// baby: () -> int\nint g() { return h(); }\n// baby: () -> int\n// baby:trust it asks\nint h() { return 1; }\n"), False),
+            ("a call that sets it", java("this.seats = 1; g(); return 100 / this.seats;", more="// baby: (this: {seats: 0 <= self <= 500})\nvoid g() { seats = 0; }\n"), False),
+            ("a call that reads it", java("this.seats = 1; return 100 / g();", more="// baby: (this: {seats: 1 <= self <= 500}) -> 1 <= self <= 500\nint g() { return seats; }\n"), True),
+            ("a call that reads it, with less than it asks", java("this.seats = 0; return 100 / this.g();", more="// baby: (this: {seats: 1 <= self <= 500}) -> 1 <= self <= 500\nint g() { return seats; }\n"), False),
+            ("a call on another object", java("this.seats = 1; return 100 / o.g();", more="T o;\n// baby: (this: {seats: 1 <= self <= 500}) -> 1 <= self <= 500\nint g() { return seats; }\n"), False),
+            ("two that call each other, and one sets it", java("this.seats = 1; int a = g(1); return 100 / this.seats;", more="// baby: (a: int) -> int\nint g(int a) { if (a > 5) { return 1; } return h(a); }\n// baby: (a: int) -> int\nint h(int a) { int b = k(a); return g(b); }\n// baby: (a: int) -> int\n// baby:trust it asks\nint k(int a) { return a; }\n"), False),
             ("a caught error", java("try { this.seats = 1; int[] a = {1}; } catch (Exception e) { return 100 / this.seats; } return n;"), False),
             ("a setter in C#", {"T.cs": b"class T { int s; int seats { get { return s; } set { s = 0; } }\n" + line.encode() + b"int f(int n) { this.seats = 7; return 100 / this.seats; }\n}\n"}, False),
             ("a plain property in C#", {"T.cs": b"class T { int seats { get; set; }\n" + line.encode() + b"int f(int n) { this.seats = 7; return 100 / this.seats; }\n}\n"}, True),
@@ -424,7 +469,8 @@ def check_loads():
         everywhere = ext in ("m", "vb")                          # the folder, or the project, is one space of names there
         if bool(ask("")) == everywhere:
             out.append(f"{ext}: {'refused' if everywhere else 'taken from a file that is not loaded'}: {ask('')}")
-        if load and (got := ask(load)):
+        head = {"x/fares.h": b"int fare();\n"} if ".h\"" in load else {}
+        if load and (got := ask(load, head)):
             out.append(f"{ext}: refused though it is loaded: {got}")
         if load and not ask(load.replace("fares", "others").replace("a.fare", "a.other")):
             out.append(f"{ext}: taken from another file than the one that is loaded")
@@ -437,7 +483,8 @@ def check_loads():
             ("one without a line has the same name", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "").replace("package b", "package a").encode(), "more.kt": b"package a\n\nfun fare(): Int = 0\n"}, False),
             ("a value called as the file in Kotlin", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "val fares = Other()\n\n").replace("fare()", "fares.fare()").encode()}, False),
             ("the whole package in Kotlin", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "").replace("fare()", "a.fare()").encode()}, True),
-            ("static in C", {"fares.c": FREE["c"][1].replace("int fare", "static int fare").encode(), "share.c": FREE["c"][2].replace("IMP", FREE["c"][3]).encode()}, False),
+            ("static in C", {"fares.c": FREE["c"][1].replace("int fare", "static int fare").encode(), "fares.h": b"int fare();\n", "share.c": FREE["c"][2].replace("IMP", FREE["c"][3]).encode()}, False),
+            ("a header that nobody gave", {"fares.c": FREE["c"][1].encode(), "share.c": FREE["c"][2].replace("IMP", FREE["c"][3]).encode()}, False),
             ("a prototype in C", {"fares.c": FREE["c"][1].encode(), "share.c": FREE["c"][2].replace("IMP", "int fare();\n").encode()}, True),
             ("a header of the project", {"fares.c": FREE["c"][1].encode(), "api.h": b"int fare();\n", "share.c": FREE["c"][2].replace("IMP", '#include "api.h"\n').encode()}, True),
             ("a load that is only a comment", {"fares.r": FREE["r"][1].encode(), "share.r": FREE["r"][2].replace("IMP", "# source('fares.r')\n").encode()}, False),
@@ -673,7 +720,7 @@ def main(argv):
         bad = check_qualified()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  a function called by the name of another module" + "".join("\n    " + x for x in bad))
-        bad = check_methods() + check_names() + check_fields() + check_loads() + check_characters()
+        bad = check_methods() + check_texts() + check_holes() + check_names() + check_fields() + check_loads() + check_characters()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  methods that read fields of their object" + "".join("\n    " + x for x in bad))
         bad = check_caught()

@@ -102,6 +102,9 @@ class Profile:
     def width(self, words):
         if any(w.lower() in FLOATS for w in words):            # long double is no long
             return None
+        if len(words) > 1 and "int" in words and self.name in ("c", "cpp", "objc"):      # int unsigned long is unsigned long
+            words = [w for w in words if w != "int"]
+            words = words if any(w in self.native for w in words) else [*words, "int"]
         if "unsigned" in words and "unsigned" in self.native:
             t = next((self.native[w] for w in words if w in self.native and w != "unsigned"), I32)
             return "int", t[1], False
@@ -631,6 +634,8 @@ def bash_expression(s, n):
 
 def bash_statement(s, n):
     """`echo VALUE` as the last thing before a return, or at the end, is how a shell function gives a result."""
+    if n.type == "subshell" or any(text(x) in ("&", "|&") for x in n.children) or n.next_sibling is not None and text(n.next_sibling) == "&":
+        raise Refused(n, f"{short(n)}: what runs in a shell of its own sets nothing here")
     if n.type == "command":
         c = s.named(n)
         w = text(c[0])
@@ -728,6 +733,8 @@ def python_expression(s, n):
     if n.type == "comparison_operator":
         k = s.kids(n)
         if len(k) == 3 and text(k[1]) in ("is", "is not"):
+            if not any(text(x) in ("None", "True", "False") for x in (k[0], k[2])):
+                raise Refused(n, f"{short(n)}: `is` asks whether both are the same object, and equal numbers or texts need not be. Write ==")
             return "bin", "==" if text(k[1]) == "is" else "!=", s.expr(k[0]), s.expr(k[2]), n
         if len(k) > 3:                                         # a < b < c
             e = None
@@ -870,7 +877,7 @@ ALL = [
       known={"len": "len", "min": "min", "max": "max", "abs": "abs", "int": "same"}, methods={}, pushes=("append",),
       assigns={**C_LIKE, "//=": "//"}, hooks={"statement": python_statement, "expression": python_expression, "range": python_range}),
     P("java", "Java", (".java",), "java", "//", I32, shift="mask", promote=32, known={**MATH, "Math.floorDiv": "divfloor", "Math.floorMod": "floormod", **casts({"int": I32, "long": I64, "short": I16, "byte": I8, "char": U16})},
-      native={"int": I32, "long": I64, "short": I16, "byte": I8, "char": U16}, methods={"length": "len"}, text_equal=False, hooks={"expression": cast()}),
+      native={"int": I32, "long": I64, "short": I16, "byte": I8, "char": U16}, methods={"length": "len", "isEmpty": "empty", "charAt": "charat"}, text_equal=False, hooks={"expression": cast()}),
     P("php", "PHP", (".php",), "php", "//", I64, "trap", division={"/": "float", "%": "truncmod"}, known={"count": "len", "intdiv": "divtrunc", "min": "min", "max": "max", "abs": "abs"},
       ops={"===": "==", "!==": "!="}, words={"null": ("none",)}, native={"int": I64}, shift="count", hooks={"statement": php_statement}),
     P("csharp", "C#", (".cs",), "csharp", "//", I32, shift="mask", promote=32, known={"Math.Min": "min", "Math.Max": "max", "Math.Abs": "abs or stop", **casts({"int": I32, "long": I64, "short": I16, "ushort": U16, "byte": U8, "sbyte": I8, "char": U16})},
@@ -881,7 +888,7 @@ ALL = [
     P("ruby", "Ruby", (".rb",), "ruby", "#", BIG, division={"/": "floor", "%": "floormod"}, index="from_end", methods={"length": "len", "size": "len", "abs": "abs"}, pushes=("push", "append"),
       stops=("raise",), last_value=True, words={"nil": ("none",)}, hooks={"statement": ruby_statement, "range": pair("..", "...")}),
     P("c", "C", (".c", ".h"), "c", known=C_KNOWN, hooks={"expression": c_expression}, **C),
-    P("swift", "Swift", (".swift",), "swift", "//", I64, "trap", infers=True, level={**FLAT, "|": 9, "^": 9, "&": 10, "<<": 11, ">>": 11}, regroup=True, known={"min": "min", "max": "max", "abs": "abs", "Int": "i64"}, native={"Int": I64, "Int32": I32, "Int64": I64},
+    P("swift", "Swift", (".swift",), "swift", "//", I64, "trap", level={**FLAT, "|": 9, "^": 9, "&": 10, "<<": 11, ">>": 11}, regroup=True, known={"min": "min", "max": "max", "abs": "abs", "Int": "i64"}, native={"Int": I64, "Int32": I32, "Int64": I64},
       methods={"count": "len"}, pushes=("append",), stops=("fatalError", "preconditionFailure"), last_value=True, words={"nil": ("none",)},
       hooks={"expression": swift_expression, "callee": swift_callee, "statement": swift_statement, "range": pair("...", "..<")}),
     P("go", "Go", (".go",), "go", "//", I64, shift="count", level={**FLAT, "<<": 10, ">>": 10, "&": 10, "|": 9, "^": 9}, known={"len": "len", "len of": "len", "min": "min", "max": "max", **{t: w for t, w in (("int", "i64"), ("int64", "i64"), ("int32", "i32"))}},
@@ -893,17 +900,17 @@ ALL = [
     P("shell", "Shell", (".sh", ".bash"), "bash", "#", I64, shift="refuse", known={"#": "len"}, hooks={"expression": bash_expression, "statement": bash_statement},
       roles={"variable_assignment": "assign", "simple_expansion": "name", "command": "call"}),
     P("kotlin", "Kotlin", (".kt",), "kotlin", "//", I32, known={"minOf": "min", "maxOf": "max", "Math.floorDiv": "divfloor", "Math.floorMod": "floormod"}, native={"Int": I32, "Long": I64, "Short": I16, "IntArray": I32, "LongArray": I64},
-      methods={"size": "len", "toInt": "i32", "toLong": "i64", "floorDiv": "divfloor", "mod": "floormod"}, pushes=("add",), stops=("error",),
+      methods={"isEmpty": "empty", "length": "len", "size": "len", "toInt": "i32", "toLong": "i64", "floorDiv": "divfloor", "mod": "floormod"}, pushes=("add",), stops=("error",),
       hooks={"statement": kotlin_statement, "range": pair("..", "until", "..<")}),
     P("scala", "Scala", (".scala", ".sc"), "scala", "//", I32, shift="mask", promote=32, known={**MATH, "math.min": "min", "math.max": "max", "math.abs": "abs", "Math.floorMod": "floormod"},
-      native={"Int": I32, "Long": I64}, methods={"length": "len", "size": "len", "toInt": "i32", "toLong": "i64"}, last_value=True, calls_index=True, regroup=True, level={**LEVEL, "<<": 7, ">>": 7},
+      native={"Int": I32, "Long": I64}, methods={"isEmpty": "empty", "length": "len", "size": "len", "toInt": "i32", "toLong": "i64"}, last_value=True, calls_index=True, regroup=True, level={**LEVEL, "<<": 7, ">>": 7},
       hooks={"statement": scala_statement, "range": scala_range}),
     P("powershell", "PowerShell", (".ps1", ".psm1"), "powershell", "#", I32, "trap", division={"/": "float", "%": "truncmod"}, ignores_case=True,
       known={**{f"math.{n}": n for n in ("min", "max", "abs", "floor")}, "math.truncate": "trunc", "[int]": "i32", "[long]": "i64", "[int32]": "i32", "[int64]": "i64"}, native={"int": I32, "long": I64, "int32": I32, "int64": I64},
       methods={"length": "len", "count": "len"}, ops={"-eq": "==", "-ne": "!=", "-lt": "<", "-le": "<=", "-gt": ">", "-ge": ">=", "-and": "and", "-or": "or"}, level={**FLAT, "and": 1, "or": 1},
       prefix={"-": "-", "!": "!", "-not": "!"}, text_equal=False, hooks={"statement": powershell_statement, "expression": powershell_expression}),
     P("dart", "Dart", (".dart",), "dart", "//", I64, shift="refuse", division={"/": "float", "//": "trunc", "%": "euclid"}, ops={"~/": "//"}, level={**BITS, "==": 2.5, "!=": 2.5}, regroup=True, native={"int": I64},
-      methods={"length": "len", "abs": "abs"}, pushes=("add",), known={"min": "min", "max": "max"},
+      methods={"isEmpty": "empty", "length": "len", "abs": "abs"}, pushes=("add",), known={"min": "min", "max": "max"},
       hooks={"expression": dart_expression, "statement": dart_statement}),
     P("objc", "Objective-C", (".m",), "objc", known=C_KNOWN, hooks={"expression": c_expression}, **C),
     P("rust", "Rust", (".rs",), "rust", "//", I32, "trap", shift="within", infers=True, len=U64, level=BITS, native={**{w: ("int", int(w[1:]), w[0] == "i") for w in ("i16", "i32", "i64", "u8", "u32", "u64")}, "usize": U64, "isize": I64},
