@@ -19,6 +19,8 @@ All languages share one tree and one prover, so what is done there counts for ev
 - [ ] Writing to maps, and loops over them
 - [ ] `map`, `filter` and `reduce` in Swift, Scala, Rust and more
 - [ ] `finally`, and `else` after `try`
+- [ ] Records in the Lisps and Visual Basic, and maps in Clojure
+- [ ] Translation to the Lisps, Visual Basic and Fortran
 
 ## Trust
 

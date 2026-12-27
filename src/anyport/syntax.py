@@ -51,7 +51,7 @@ ROLES = {
             "function_call_expression ambiguous_function_call_expression exprCall member_call_expression scoped_call_expression method_call_expression invokation_expression",
     "index": "subscript_expression element_access_expression element_reference index_expression bracket_index_expression subset array_element_expression "
              "indexing_expression exprSubscript element_access array_access subscript",
-    "member": "member_expression member_access_expression field_expression navigation_expression selector_expression member_access exprDot dot_index_expression selected_component "
+    "member": "derived_type_member_expression member_expression member_access_expression field_expression navigation_expression selector_expression member_access exprDot dot_index_expression selected_component "
               "field_access attribute scoped_identifier qualified_identifier class_constant_access_expression",
     "choose": "ternary_expression conditional_expression conditional",
     "list": "array array_literal list_literal array_creation_expression collection_literal matrix table_constructor array_expression initializer_list "
@@ -173,7 +173,7 @@ class Syntax:
     def operator(self, n):
         """The operator of `left op right`, or None."""
         k = self.kids(n) if n.children else ()
-        if len(k) != 3 or self.what(n) in ("choose", "if", "assign", "decl"):
+        if len(k) != 3 or self.what(n) in ("choose", "if", "assign", "decl") or n.type == "derived_type_member_expression":
             return None
         t = text(k[1]).strip()
         return self.ops.get(t.lower() if t[:1].isalpha() or t[:1] in "-." and len(t) > 1 else t)

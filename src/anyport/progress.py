@@ -15,11 +15,13 @@ SHOWN = {"own types with conditions": 6, "division and rest as the language does
 MORE = {"text": 5, "decimals": 5, "records or structs": 5, "maps": 5, "methods of objects": 5, "caught errors": 5, "functions as values": 5, "in the language's own build": 5}
 HAS = {"ada": ('text', 'records or structs'),
        "c": ('records or structs', 'text'),
+       "clojure": ('text', 'functions as values'),
        "cobol": ('decimals',),
+       "commonlisp": ('functions as values',),
        "cpp": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps'),
        "csharp": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps', 'decimals'),
        "dart": ('records or structs', 'text', 'caught errors', 'maps'),
-       "fortran": ('text',),
+       "fortran": ('text', 'records or structs'),
        "go": ('records or structs', 'text', 'methods of objects', "in the language's own build", 'maps'),
        "java": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps', 'decimals'),
        "javascript": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps'),
@@ -37,17 +39,29 @@ HAS = {"ada": ('text', 'records or structs'),
        "ruby": ('text', 'records or structs', 'caught errors', 'maps', 'decimals'),
        "rust": ('records or structs', 'text', 'methods of objects', 'maps'),
        "scala": ('records or structs', 'text', 'maps', 'decimals'),
+       "scheme": ('text', 'functions as values'),
+       "scratch": ('text',),
        "shell": ('text',),
        "sql": ('text', 'decimals'),
        "swift": ('records or structs', 'text', 'methods of objects', 'maps'),
        "typescript": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps'),
+       "vb": ('text',),
        "zig": ('records or structs', 'text')}
-ORDER = "javascript python java php csharp typescript cpp ruby c swift go r shell kotlin scala powershell dart objc rust sql matlab perl fortran pascal lua cobol julia zig ada".split()
+ORDER = "javascript python java php csharp typescript cpp ruby c swift go r shell kotlin scala powershell dart objc rust sql matlab perl fortran pascal lua cobol vb julia commonlisp scheme clojure zig ada scratch".split()
+# What a language and its standard library do not have cannot be missing here: it is left out of its 100%. Scratch has no files, records or maps, for one
+LACKS = {"c": ("decimals", "maps", "methods of objects", "caught errors"), "cobol": ("maps", "functions as values"), "commonlisp": ("decimals",), "cpp": ("decimals",), "dart": ("decimals",),
+         "fortran": ("decimals", "maps", "caught errors"), "go": ("decimals", "caught errors"), "javascript": ("decimals",), "julia": ("decimals",), "lua": ("decimals",), "matlab": ("decimals",), "r": ("decimals",),
+         "rust": ("decimals", "caught errors"), "scheme": ("decimals",), "scratch": ("decimals", "records or structs", "maps", "methods of objects", "caught errors", "functions as values", "in the language's own build"),
+         "shell": ("decimals", "records or structs", "methods of objects", "caught errors", "functions as values"), "sql": ("maps", "methods of objects", "functions as values", "in the language's own build"),
+         "typescript": ("decimals",), "zig": ("decimals", "caught errors")}
 START, END = "<!-- languages: written by src/anyport/progress.py -->", "<!-- end -->"
 
 
 def percent(p):
-    return sum(SHOWN.values()) + sum(MORE[x] for x in HAS.get(p.name, ()))
+    """Of what the language itself has."""
+    has, lacks = HAS.get(p.name, ()), LACKS.get(p.name, ())
+    assert not {*has} & {*lacks}, p.name
+    return 100 * (sum(SHOWN.values()) + sum(MORE[x] for x in has)) // (100 - sum(MORE[x] for x in lacks))
 
 
 def table():

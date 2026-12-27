@@ -37,7 +37,12 @@ def problems(files):
 
 
 def check_examples(p):
-    out, files = [], {f.name: f.read_bytes() for f in examples(p)}
+    """With both ways to end a line: a checkout on Windows has \\r\\n."""
+    return check_lines(p, b"\n") + [f"with \\r\\n: {x}" for x in check_lines(p, b"\r\n")]
+
+
+def check_lines(p, end):
+    out, files = [], {f.name: f.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", end) for f in examples(p)}
     want = {(n, i) for n, d in files.items() for i, l in enumerate(d.decode().splitlines(), 1) if re.search(r"\bwant\b\W*$", l)}
     got = problems(files)
     out += [f"missed {n}:{i}" for n, i in sorted(want - {x[:2] for x in got})] + [f"not wanted: {n}:{l}: {w}" for n, l, _, w in got if (n, l) not in want]
@@ -382,7 +387,7 @@ def check_found_by_agents():
     for file, code in declarations.KEPT:
         if got := problems({file: code.encode()}):
             out.append(f"declaration, {file}: {got}")
-    for file, says, code in [*declarations.DECIMALS, *declarations.TURNS, *declarations.LOOPS]:
+    for file, says, code in [*declarations.DECIMALS, *declarations.TURNS, *declarations.LOOPS, *declarations.OWN]:
         got = problems({file: code.encode()})
         if (says is None) != (not got) or says and not any(says in x[3] for x in got):
             out.append(f"{file}: {got}")

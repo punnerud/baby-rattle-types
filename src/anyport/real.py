@@ -20,7 +20,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from anyport import check, decimals, lower, meaning                        # noqa: E402
+from anyport import check, decimals, lisp, lower, meaning                        # noqa: E402
 from anyport.profiles import ALL, BY                             # noqa: E402
 
 LANG = ROOT.parent / "lang"
@@ -76,8 +76,52 @@ CHOICE = {
 }
 
 
+# Scratch: whole blocks; the result is the variable with the block's name
+SCRATCH = {k: f"set [{k} v] to {v}" for k, v in {
+    "plus": "((a) + (b))", "minus": "((a) - (b))", "times": "((a) * (b))", "rest": "((a) mod (b))", "down": "([floor v] of ((a) / (b)))", "up": "([ceiling v] of ((a) / (7)))", "size": "([abs v] of (a))", "mixed": "(((a) + ((b) * (2))) - ((a) mod (-7)))"}.items()} | {
+    "both": "set [both v] to (0)\nif <<(a) < (b)> and <not <<(a) = (3)> or <(b) > (90)>>>> then\n  set [both v] to (a)\nelse\n  change [both v] by (b)\nend",
+    "turns": "set [turns v] to (0)\nset [left v] to ((b) mod (9))\nrepeat (left)\n  change [left v] by (-1)\n  change [turns v] by ((left) * (3))\nend",
+    "waits": "set [waits v] to ((a) mod (50))\nset [k v] to (0)\nrepeat until <(waits) < (4)>\n  change [waits v] by (-3)\n  change [k v] by (10)\n  if <(k) > (70)> then\n    stop [this script v]\n  end\nend\nchange [waits v] by (k)",
+    "ends": "set [ends v] to ((a) mod (20))\nforever\n  if <(ends) > (15)> then\n    stop [this script v]\n  end\n  change [ends v] by (4)\nend",
+    "calls": "size (b) (a)\nset [calls v] to ((size) mod (100))\nsize (a) (b)\nset [calls v] to (((calls) * (100)) + ((size) mod (100)))",
+}
+
+
+# Visual Basic: whole bodies, one line each
+VB = {
+    "upto": "Dim n = 0\nDim m = b Mod 9\nFor i = 0 To m\n  m = 2\n  If i = 5 Then Continue For\n  n += i * 2\nNext\nReturn n + m",
+    "down": "Dim n As Long = 0\nFor i As Integer = a Mod 20 To -3 Step -4\n  If n > 25 Then Exit For\n  n = n * 2 + i\nNext i\nReturn CInt(n)",
+    "wide": "Dim n As Long = a\nn = n * b\nReturn CInt(n Mod 1000)",
+    "pick": "Select Case a Mod 12\n  Case 1, 3 To 5 : Return 10\n  Case Is > 8\n    Return b\n  Case -4\n    Return 7\nEnd Select\nReturn 0",
+    "until": "Dim n = b Mod 30\nDim k = 0\nDo Until n < 3\n  n -= 3 : k += 1\nLoop\nDo\n  k += 2\nLoop While k < 5\nWhile k > 9\n  k = k - 4\nEnd While\nReturn n + 10 * k",
+    "mixes": "Dim x = a + 1L\nIf x > 5 Then\n  Return 1\nElseIf x = 5 OrElse\n       b < 0 Then\n  Return 2\nElse\n  Return CInt(x Mod 100)\nEnd If",
+}
+
+
+# The Lisps: what each word does with two numbers, and the forms that a loop or a choice is written in
+_ALL = {"add": "(+ a b)", "sub": "(- a b)", "mul": "(* a b)", "neg": "(- a)", "chain": "(- a b 1)", "mixed": "(+ a (* b 2) 7)", "least": "(min a b 40)", "most": "(max a b)", "order": "(if (< a b 9) 1 2)",
+        "both": "(if (and (> a 0) (or (= b 2) (not (>= b 7)))) a b)", "choice": "(cond ((< a b) (* a 2)) ((= a b) 0) (t (- a b)))"}
+LISPS = {
+    "commonlisp": {**_ALL, "quot": "(truncate a b)", "floor": "(floor a b)", "rest": "(rem a b)", "modu": "(mod a b)", "cut": "(truncate (/ a b))", "down": "(floor (/ a b))", "up": "(ceiling a 7)", "size": "(abs a)",
+                   "even": "(if (evenp a) 1 (if (oddp b) 2 3))", "step": "(+ (1+ a) (1- b))", "pick": "(case a ((1 2) b) (3 7) (otherwise 0))",
+                   "loops": "(let ((n 0)) (dotimes (i 6 n) (when (> (mod (+ a i) 5) 1) (incf n i))))", "hides": "(let ((a b) (b a)) (let* ((a (- a b)) (b (+ a 1))) (- a (* 2 b))))",
+                   "sums": "(loop for i from 1 to 6 sum (* i (mod b 5)))", "waits": "(let ((n (mod a 50)) (k 0)) (loop while (> n 3) do (decf n 3) (incf k)) (+ n (* 10 k)))"},
+    "scheme": {**_ALL, "choice": "(cond ((< a b) (* a 2)) ((= a b) 0) (else (- a b)))", "quot": "(quotient a b)", "rest": "(remainder a b)", "modu": "(modulo a b)", "down": "(floor (/ a b))", "cut": "(truncate (/ a b))",
+               "floor": "(floor-quotient a b)", "size": "(abs a)", "even": "(if (even? a) 1 (if (odd? b) 2 3))", "pick": "(case a ((1 2) b) ((3) 7) (else 0))",
+               "loops": "(let loop ((i 0) (n 0)) (if (= i 6) n (loop (+ i 1) (if (> (modulo (+ a i) 5) 1) (+ n i) n))))", "hides": "(let ((a b) (b a)) (let* ((a (- a b)) (b (+ a 1))) (- a (* 2 b))))",
+               "turns": "(do ((x (modulo a 9) y) (y (modulo b 9) x) (i 0 (+ i 1))) ((= i 3) (- x (* 10 y))))", "waits": "(let again ((n (modulo a 50)) (k 0)) (cond ((<= n 3) (+ n (* 10 k))) ((= n 20) (again 7 k)) (else (again (- n 3) (+ k 1)))))"},
+    "clojure": {**_ALL, "order": "(if (< a b 9) 1 2)", "choice": "(cond (< a b) (* a 2) (= a b) 0 :else (- a b))", "quot": "(quot a b)", "rest": "(rem a b)", "modu": "(mod a b)", "floor": "(Math/floorDiv a b)", "size": "(abs a)",
+                "even": "(if (even? a) 1 (if (odd? b) 2 3))", "pick": "(case a (1 2) b 3 7 0)", "step": "(+ (inc a) (dec b))", "arrow": "(-> a (- b) (* 2) (->> (- 9)))",
+                "loops": "(loop [i 0 n 0] (if (= i 6) n (recur (inc i) (if (> (mod (+ a i) 5) 1) (+ n i) n))))", "hides": "(let [a (- a b) b (+ a 1)] (- a (* 2 b)))",
+                "turns": "(loop [x (mod a 9) y (mod b 9) i 0] (if (= i 3) (- x (* 10 y)) (recur y x (inc i))))"},
+}
+
+
 # map, filter, sum and reduce over a list, read as the loops that they stand for (folds.py): two of them in one expression, and an order that counts
 FOLDS = {
+    "commonlisp": "(defun folds (xs a)\n  (- (reduce #'+ xs) (reduce (lambda (s p) (if (> p a) (+ s (* p 3)) s)) xs :initial-value 0)))\n\n{r}(defun in-order (xs a)\n  (reduce (lambda (s p) (mod (+ (* s 3) p) (+ 1000 (* a a)))) xs :initial-value 5))",
+    "scheme": "(define (folds xs a)\n  (- (fold + 0 (map (lambda (p) (- (* p 3) 1)) (filter (lambda (p) (> p a)) xs))) (apply + xs)))\n\n{r}(define (in-order xs a)\n  (fold (lambda (p s) (modulo (+ (* s 3) p a) 1000)) 5 xs))",
+    "clojure": "(defn folds [xs a]\n  (- (reduce + (map (fn [p] (dec (* p 3))) (filter #(> % a) xs))) (->> xs (map #(quot % 2)) (reduce + 0))))\n\n{r}(defn in-order [xs a]\n  (reduce (fn [s p] (mod (+ (* s 3) p a) 1000)) 5 xs))",
     "python": "def folds(xs, a):\n    return sum(p * 3 - 1 for p in xs if p > a) - sum(map(lambda p: p // 2, xs))\n\n{r}def order(xs, a):\n    return reduce(lambda s, p: (s * 3 + p) % 1000, filter(lambda p: p != a, xs), 5)",
     "javascript": "function folds(xs, a) { return xs.filter(p => p > a).map(p => p * 3 - 1).reduce((s, p) => s + p, 0) - xs.map(p => p + 2).reduce((s, p) => s + p, 0); }\n\n{r}function order(xs, a) { return xs.filter(p => p !== a).reduce((s, p) => (s * 3 + p) % 1000, 5); }",
     "typescript": "export function folds(xs: number[], a: number): number { return xs.filter(p => p > a).map((p) => p * 3 - 1).reduce((s, p) => s + p, 0); }\n\n{r}export function order(xs: number[], a: number): number { return xs.filter(p => p !== a).reduce((s: number, p: number) => (s * 3 + p) % 1000, 5); }",
@@ -236,6 +280,13 @@ def probes(p):
         ex |= {"rest": "FUNCTION REM(A, B)", "modu": "FUNCTION MOD(A, B)", "floor": "FUNCTION INTEGER(A / B)", "cut": "FUNCTION INTEGER-PART(A / B)", "least": "FUNCTION MIN(A, B)", "size": "FUNCTION ABS(A)",
                "mixed": "A + B * 2 - FUNCTION REM(A, 7)", "chain": "A - B - 1", "add": "A + B", "sub": "A - B", "mul": "A * B", "quot": "A / B", "neg": "- A", "sign": "- A * 2 + B"}
         del ex["left"], ex["right"]
+    elif n in LISPS:
+        ex = LISPS[n]
+    elif n == "scratch":
+        ex = SCRATCH
+    elif n == "vb":
+        ex = {"minus": ex["sub"], **{k: ex[k] for k in ("add", "mul", "neg", "chain")}, "quot": "a \\ b", "rest": "a Mod b", "mixed": "a + b * 2 - a Mod 7", "order": "-a \\ 3 * 2 Mod 5", "tight": "a \\ 3 * 2", "least": "Math.Min(a, b)", "size": "Math.Abs(a)",
+              "either": "If(a < b AndAlso Not a = 3 OrElse b = 7, a, b)", **{k: "=" + v for k, v in VB.items()}}
     ex = {k: v for k, v in ex.items() if v}
     var = lambda e: re.sub(r"\b([ab])\b(?!\()", r"$\1", e)
     one = {
@@ -246,6 +297,9 @@ def probes(p):
         "go": "func {f}(a, b int) int {{\n\treturn {e}\n}}", "r": "{f}_ <- function(a, b) {{\n  {e}\n}}", "shell": "{f}_() {{\n  local a=$1 b=$2\n  echo $(( {e} ))\n}}",
         "kotlin": "fun {f}(a: Int, b: Int): Int = {e}", "scala": "def {f}(a: Int, b: Int): Int = {{ {e} }}", "powershell": "function Get-P{f}([int]$a, [int]$b) {{\n    return {e}\n}}",
         "dart": "int {f}(int a, int b) {{ return {e}; }}", "rust": "fn {f}(a: i64, b: i64) -> i64 {{ {e} }}",
+        "scratch": "define {f} (a) (b)\n{e}",
+        "vb": "Public Function {f}(a As Integer, b As Integer) As Integer\n    Return {e}\nEnd Function",
+        "commonlisp": "(defun p-{f} (a b)\n  {e})", "scheme": "(define (p-{f} a b)\n  {e})", "clojure": "(defn p-{f} [a b]\n  {e})",
         "sql": "create function {f}_(a int, b int) returns int language sql immutable\nreturn {e};", "matlab": "function r = {f}_(a, b)\n  r = {e};\nend",
         "perl": "sub {f}_ {{\n    my ($a, $b) = @_;\n    return {e};\n}}", "lua": "function M.{f}(a, b)\n  return {e}\nend",
         "fortran": "integer function {f}_(a, b)\n  integer, intent(in) :: a, b\n  {f}_ = {e}\nend function", "pascal": "function {f}_(a, b: Integer): Integer;\nbegin\n  Result := {e};\nend;",
@@ -266,8 +320,10 @@ def probes(p):
         text += "\n\n" + r + FOLDS[n].replace("{r}", r)
     if n in LOOKS:
         text += f"\n\n{c} baby: (m: [text: int], a: int) -> int\n" + LOOKS[n]
+    if n == "vb":
+        text = re.sub(r"(?s)    Return =(.*?)\nEnd Function", lambda m: m[1] + "\nEnd Function", text)
     names = [f"{k}_" for k in (*ex, *(['pick'] if n in CHOICE else []))]
-    head, foot = {"php": ("<?php\n", ""), "java": ("import java.util.Arrays;\n\nfinal class Probe {\n", "\n}\n"), "csharp": ("using System;\nusing System.Linq;\nusing System.Collections.Generic;\npublic static class Probe {\n", "\n}\n"), "go": ("package examples\n\n", "\n"),
+    head, foot = {"php": ("<?php\n", ""), "java": ("import java.util.Arrays;\n\nfinal class Probe {\n", "\n}\n"), "csharp": ("using System;\nusing System.Linq;\nusing System.Collections.Generic;\npublic static class Probe {\n", "\n}\n"), "go": ("package examples\n\n", "\n"), "vb": ("Imports System\nPublic Module Probe\n", "\nEnd Module\n"),
                   "scala": ("object Probe {\n", "\n}\n"), "lua": ("local M = {}\n\n", "\n\nreturn M\n"), "matlab": ("1;\n\n", "\n"), "fortran": ("module probe\n  implicit none\ncontains\n\n", "\nend module\n"),
                   "ada": ("package body Probe is\n\n", "\n\nend Probe;\n"),
                   "objc": ("#import <Foundation/Foundation.h>\n\n", "\n"),
@@ -284,20 +340,22 @@ def number(p, v):
         return f"{v}L" if v >= 0 else f"(-{-v}L)"
     if p.name == "sql" and v == -2 ** 31:
         return "(-2147483647 - 1)"
-    if v == -2 ** 31 and p.name in ("c", "cpp", "objc", "fortran", "csharp"):
+    if v == -2 ** 31 and p.name in ("c", "cpp", "objc", "fortran", "csharp", "vb"):
         return "(-2147483647 - 1)"
     if v == -2 ** 63 and p.name in ("php", "lua", "go", "swift", "rust", "dart", "julia"):
         return "(-9223372036854775807 - 1)"
-    return str(v) if v >= 0 or p.name in ("shell", "powershell") else f"({v})"
+    return str(v) if v >= 0 or p.name in ("shell", "powershell", *LISPS) else f"({v})"
 
 
 def items(p, xs):
     s = ", ".join(number(p, x) for x in xs)
-    return {"javascript": f"[{s}]", "typescript": f"[{s}]", "python": f"[{s}]", "java": f"new int[]{{{s}}}", "php": f"[{s}]", "csharp": f"new int[]{{{s}}}", "cpp": f"std::vector<int>{{{s}}}",
+    if p.name in LISPS:
+        return {"commonlisp": "(vector {})", "scheme": "(vector {})", "clojure": "[{}]"}[p.name].format(" ".join(map(str, xs)))
+    return {"javascript": f"[{s}]", "typescript": f"[{s}]", "python": f"[{s}]", "java": f"new int[]{{{s}}}", "php": f"[{s}]", "csharp": f"new int[]{{{s}}}", "vb": f"New Integer() {{{s}}}", "cpp": f"std::vector<int>{{{s}}}",
             "c": f"(int[]){{{s or 0}}}", "objc": f"(int[]){{{s or 0}}}", "ruby": f"[{s}]", "swift": f"[{s}]", "go": f"[]int{{{s}}}", "r": f"c({s})" if xs else "integer(0)", "shell": " ".join(map(str, xs)),
             "kotlin": f"intArrayOf({s})", "scala": f"Array[Int]({s})", "powershell": f"([int[]]@({s}))", "dart": f"<int>[{s}]", "rust": f"&[{s}]", "sql": f"array[{s}]::int[]", "matlab": f"[{s}]", "perl": f"[{s}]",
             "lua": f"{{{s}}}", "fortran": f"[integer :: {s}]", "pascal": f"[{s}]", "julia": f"Int[{s}]", "zig": f"&[_]i64{{{s}}}",
-            "ada": "Stock.Prices'(" + (", ".join(f"{i} => {x}" for i, x in enumerate(xs, 1)) or "1 .. 0 => 0") + ")", "cobol": list(xs)}[p.name]
+            "ada": "Stock.Prices'(" + (", ".join(f"{i} => {x}" for i, x in enumerate(xs, 1)) or "1 .. 0 => 0") + ")", "cobol": list(xs), "scratch": list(xs)}[p.name]
 
 
 def program(p, stem, text, calls, d):
@@ -329,6 +387,18 @@ def program(p, stem, text, calls, d):
         return [tool("bash"), put("t.sh", text + "\n" + dot("{f} {a}", " "))]
     if n == "powershell":
         return [tool("pwsh"), "-NoProfile", "-File", put("t.ps1", text + "\n" + "\n".join(f"Write-Output ([{'decimal' if f.lower().startswith('cash') else 'long'}]({f} {' '.join(a)}))" for f, a in args))]
+    if n in LISPS:                                             # its lists come as vectors; where a function takes a chain it gets one
+        seen = check.Checked(p, [(str(LANG / n / "examples" / ("x" + p.ext[0])), text.encode())], check.Project(), lambda u, tree: {"too_large": False, "sites": []})
+        chained = {g.name for f in seen.files for g in f.functions if g.sig and not g.why and lisp.Reader(g, p, seen.resolver(f, g)).takes_chain()}
+        say = {"commonlisp": '(format t "~a~%" {})', "scheme": '(begin (display {}) (newline))', "clojure": "(println {})"}[n]
+        one = lambda f, a: f"({f.replace('_', '-')} {' '.join(a)})" if f not in chained else f"({f.replace('_', '-')} {' '.join(x.replace('(vector', '(list', 1) for x in a)})"
+        code = put("t" + p.ext[0], ("(use-modules (srfi srfi-1))\n" if n == "scheme" else "") + text + "\n" + "\n".join(say.format(one(f, a)) for f, a in args))
+        if n == "clojure":
+            jars = [j for j in map(str, sorted(TOOLS.glob("clojure/*.jar"))) if re.search(r"/(clojure|spec\.alpha|core\.specs\.alpha)-[\d.]+\.jar$", j)]
+            if not jars:
+                raise FileNotFoundError("clojure")
+            return [tool("java"), "-cp", ":".join(jars), "clojure.main", code]
+        return [tool("sbcl"), "--script", code] if n == "commonlisp" else [tool("guile"), "--no-auto-compile", code]
     if n == "lua":
         put("m.lua", text)
         return [tool("lua", "lua5.4"), put("t.lua", f"local M = dofile({str(d / 'm.lua')!r})\n" + dot("print(M.{f}({a}))"))]
@@ -363,6 +433,25 @@ def program(p, stem, text, calls, d):
         put("Main.cs", f"static class M {{ static void Main() {{\n" + "\n".join(f"System.Console.WriteLine({stem}.{f}({', '.join(a)}));" for f, a in args) + "\n} }\n")
         v = subprocess.run([tool("dotnet"), "--version"], capture_output=True, text=True).stdout.split(".")[0]
         put("t.csproj", f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net{v}.0</TargetFramework><NoWarn>$(NoWarn);CS0220</NoWarn></PropertyGroup></Project>')
+        return sh(f"cd {d}", "export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1", f"{tool('dotnet')} run -v q")
+    if n == "scratch":
+        from anyport import scratchfile
+        inputs = {g.name: g.sig.params for g in check.Checked(p, [(str(LANG / n / "examples" / "x.scratch"), text.encode())], check.Project(), lambda u, tree: {"too_large": False, "sites": []}).files[0].functions}
+        script = ["when flag clicked", "delete all of [out v]"]
+        for f, a in calls:
+            for (q, t), v in zip(inputs[f], a):
+                if t[0] == "list":
+                    script += [f"delete all of [{q} v]", *(f"add ({x}) to [{q} v]" for x in v)]
+            script += [" ".join([f.replace("_", " "), *(f"({v})" for (q, t), v in zip(inputs[f], a) if t[0] != "list")]), f"add ({f.replace('_', ' ')}) to [out v]"]
+        (d / "t.sb3").write_bytes(scratchfile.write((text.split("\nwhen flag clicked")[0].rstrip() + "\n\n" + "\n".join(script) + "\n").encode()))
+        if not (vm := next(TOOLS.glob("scratch/node_modules"), None)):
+            raise FileNotFoundError("scratch-vm")
+        return ["env", f"NODE_PATH={vm}", tool("node"), str(ROOT / "anyport/scratchvm.js"), str(d / "t.sb3")]
+    if n == "vb":
+        put("A.vb", text)
+        put("Main.vb", "Module Main_\nSub Main()\n" + "\n".join(f"System.Console.WriteLine({stem}.{f}({', '.join(a)}))" for f, a in args) + "\nEnd Sub\nEnd Module\n")
+        v = subprocess.run([tool("dotnet"), "--version"], capture_output=True, text=True).stdout.split(".")[0]
+        put("t.vbproj", f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><RootNamespace></RootNamespace><StartupObject>Main_</StartupObject><TargetFramework>net{v}.0</TargetFramework></PropertyGroup></Project>')
         return sh(f"cd {d}", "export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1", f"{tool('dotnet')} run -v q")
     if n == "kotlin":
         home = os.environ.get("RTCHECK_KOTLIN_HOME")
@@ -513,7 +602,7 @@ def one(p, path, text, seed, many):
 
 def language(p, seed=1, many=40):
     files = [(str(f), f.read_text(encoding="utf-8")) for f in sorted((LANG / p.name / "examples").glob("*.*")) if check.language_of(str(f), f.read_bytes()) is p and f.stem.lower() in ("fares", "stock")]
-    stem = "Probe" if p.name in ("java", "csharp", "scala") else "probe"
+    stem = "Probe" if p.name in ("java", "csharp", "scala", "vb") else "probe"
     files.append((str(LANG / p.name / "examples" / f"{stem}{p.ext[0]}"), probes(p)))
     total, bad = 0, []
     for path, text in files:

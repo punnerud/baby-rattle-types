@@ -16,7 +16,7 @@ from shared import tree as T
 from shared.check import CAP, KEEP
 from shared.tree import Language, Sig
 
-from . import cobol, decimals, declared, lower, maps
+from . import cobol, decimals, declared, lower, maps, own
 from . import sqlw
 from .profiles import ALL, BY, DIALECTS, FUNCTIONS
 from .syntax import Refused, Syntax, place, short, text, walk
@@ -145,6 +145,9 @@ class File:
                 f = Function(u.node, u.name, u.line)
                 f.unit = u
                 self.functions.append(f)
+        elif (mine := own.module(p.name)) is not None:
+            self.tree = mine.root(data, p)
+            self.functions = [Function(*x) for x in mine.find(self.tree, data, p)]
         else:
             self.tree = parser(p.grammar).parse(data).root_node
             self.find(self.tree)
@@ -272,6 +275,9 @@ class File:
         n, s, p = f.node, self.syntax, self.p
         if p.name == "cobol":
             return cobol.header(f)
+        if (mine := own.module(p.name)) is not None:
+            f.body = f.result = None
+            return mine.header(f, p, self)
         if p.name in DIALECTS:
             f.body, f.result = f.node, None
             return sqlw.header(p.name, f, f.sig, lower.whole)
@@ -322,6 +328,8 @@ class File:
                 if f.sig.sizes.get(q) is None and lower.whole(t) is False and t[0] == "list" and re.search(rf"\b{q}\s*\(\s*\w+\s*\)", told, re.I):
                     raise Refused(x, f"{q} has a size in its declaration: write [int; n] in its line")
             if t[0] == "record":
+                if p.name == "fortran" and not re.search(r"(?i)\bintent\s*\(\s*in\s*\)", told.split("::")[0]):
+                    raise Refused(x, f"{q} may be changed for the caller too: declare it with intent(in)")
                 self.fields(f, q, t, declared.words_of(told), x)
             inner = t[1] if t[0] in ("opt", "list") else t[2] if t[0] == "map" else t
             if p.name == "fortran" and lower.whole(inner):
@@ -524,7 +532,7 @@ class Checked:
             for g in f.functions:
                 self.by.setdefault(g.name, []).append((f, g))
         typed = [g.name.encode() for f in self.files for g in f.functions if g.sig and not g.why]
-        fold = lambda data: data.lower().replace(b"-", b"_") if p.name == "cobol" else data.lower() if p.ignores_case else data
+        fold = lambda data: data.lower().replace(b"-", b"_") if p.name == "cobol" or own.module(p.name) else data.lower() if p.ignores_case else data
         self.quiet = [File(p, path, data, types) for path, data, types in quiet if any(n in fold(data) for n in typed)]
 
     def speaks(self, f):
@@ -571,6 +579,7 @@ class Checked:
             if g.weak and not self.strict[h.path] and caller is not None and not (caller.weak and not self.strict[f.path]):
                 raise Refused(n, f"{name}() is marked baby:weak, so only another weak function may call it")
             return self.unit(h, g), g.sig
+        resolve.function = lambda name, n: next((g for h, g in self.by.get(name, ()) if h is f), None) or next((g for _, g in self.by.get(name, ())), None)
         return resolve
 
     def run(self):
@@ -624,7 +633,7 @@ class Checked:
             u.why = (f"line {e.at[0]}: {e.why}",)
             return u
         low = lower.Lower(self.p, g.sig, name, g.node, self.resolver(f, g), g.result)
-        if self.p.name not in DIALECTS and self.p.name != "cobol":
+        if self.p.name not in DIALECTS and self.p.name != "cobol" and own.module(self.p.name) is None:
             low.kinds, bad = declared.check(self.p, parts, {self.p.fold(q) for q, _ in g.sig.params} | set(g.sig.records))
             low.refused += [(e.at, e.why) for e in bad]
             if self.p.name in declared.NODES:                  # a name that is not declared here is everybody's
@@ -636,7 +645,7 @@ class Checked:
         why = sorted(set(low.refused))
         u.why = tuple(f"line {at[0]}: {what}" for at, what in why[:6]) + ((f"and {len(why) - 6} more",) if len(why) > 6 else ())
         if u.tree is not None:
-            u.always = self.gaps(f, g, u.tree)
+            u.always = self.gaps(f, g, u.tree, body)
         return u
 
     def body_of(self, f, g):
@@ -645,9 +654,11 @@ class Checked:
             return cobol.body(g, self.resolver(f, g))
         if self.p.name in DIALECTS:
             return sqlw.body(self.p.name, g)
+        if (mine := own.module(self.p.name)) is not None:
+            return mine.body(f, g, self.p, self.resolver(f, g))
         return [] if g.body is None else f.syntax.body(f.syntax.named(g.body)) if g.body is g.node else f.syntax.block(g.body)
 
-    def gaps(self, f, g, tree):
+    def gaps(self, f, g, tree, body=()):
         """What the text has and the tree has not: a gap in the reader must not be a gap in the check."""
         have = {"division": set(), "index": set()}
         for x in T.walk(tree.body):
@@ -656,6 +667,10 @@ class Checked:
             if isinstance(x, T.Item):
                 have["index"].add(x.at[0])
         out, s = [], f.syntax
+        if own.module(self.p.name) is not None:                # its reader leaves nothing out, so what it read is what the text has
+            for kind, tags in (("division", ("/", "%", "//", *(f"{x} of" for x in ("divfloor", "divtrunc", "floormod", "truncmod")))), ("index", ("index",))):
+                out += [(n.start_point[0] + 1, n.start_point[1] + 1, "this is not reached: is it meant to be?") for n in own.written(body, tags) if n.start_point[0] + 1 not in have[kind]]
+            return tuple(out)
         for c in walk(g.body):
             line = c.start_point[0] + 1
             if not c.children and s.ops.get(text(c).lower()) in ("/", "%", "//") and c.parent is not None and len(s.kids(c.parent)) >= 3 and "string" not in c.type:
@@ -694,6 +709,13 @@ class Checked:
                         and any(t[0] == "must" for _, t in got[0][1].sig.params) and not any(g.node.start_byte <= byte and g.name == name and g.line == line for g in f.functions):
                     (self.out if self.strict.get(f.path) else self.warnings).append((f.path, line, col + 1, f"{name} is called by code without a baby line, so nobody shows that its arguments fit"))
             return
+        if (mine := own.module(self.p.name)) is not None:
+            for name, args, n in mine.calls(f, self.p):
+                got = [(h, g) for h, g in self.by.get(name, []) if g.sig and not g.why]
+                if len(got) == 1 and not any(a <= n.start_byte < b for a, b in inside) and not any(g.node is n for g in f.functions) and len(args) == len(got[0][1].sig.params) \
+                        and self.means(f, got[0], None, name):
+                    self.said_outside(f, name, got[0][1].sig, args, place(n), quiet)
+            return
         for c in walk(f.tree):
             if f.syntax.what(c) != "call" or any(a <= c.start_byte < b for a, b in inside):
                 continue
@@ -704,22 +726,26 @@ class Checked:
             got = [(h, g) for h, g in self.by.get(self.p.fold(name), []) if g.sig and not g.why]
             if len(got) != 1 or len(args) != len(got[0][1].sig.params) or not self.means(f, got[0], recv, name) or not any(t[0] == "must" or t[0] == "opt" and t[1][0] == "must" for _, t in got[0][1].sig.params):
                 continue
-            sig, at = got[0][1].sig, place(c)
-            unknown = False
-            for (q, t), a in zip(sig.params, args):
-                t = t[1] if t[0] == "opt" else t
-                if t[0] != "must":
-                    continue
+            read = []
+            for a in args:
                 try:
-                    v = f.syntax.expr(a)
+                    read.append(f.syntax.expr(a))
                 except (Refused, IndexError, AttributeError):
-                    v = ("?",)
-                if v[0] == "int":
-                    if quiet and not refine.holds(t[2], v[1]):
-                        unknown = True                         # the name may be another one there: nothing says that the file knows the types
-                    elif not refine.holds(t[2], v[1]):
-                        self.out.append((f.path, at[0], at[1] + 1, f"{v[1]} is no {t[1]}: {t[1]} needs {refine.shown(t[2])}"))
-                else:
-                    unknown = True
-            if unknown:
-                (self.out if self.strict.get(f.path) else self.warnings).append((f.path, at[0], at[1] + 1, f"{name} is called by code without a baby line, so nobody shows that its arguments fit"))
+                    read.append(None)
+            self.said_outside(f, name, got[0][1].sig, read, place(c), quiet)
+
+    def said_outside(self, f, name, sig, args, at, quiet):
+        unknown = False
+        for (q, t), v in zip(sig.params, args):
+            t = t[1] if t[0] == "opt" else t
+            if t[0] != "must":
+                continue
+            if v is not None and v[0] == "int":
+                if quiet and not refine.holds(t[2], v[1]):
+                    unknown = True                             # the name may be another one there: nothing says that the file knows the types
+                elif not refine.holds(t[2], v[1]):
+                    self.out.append((f.path, at[0], at[1] + 1, f"{v[1]} is no {t[1]}: {t[1]} needs {refine.shown(t[2])}"))
+            else:
+                unknown = True
+        if unknown:
+            (self.out if self.strict.get(f.path) else self.warnings).append((f.path, at[0], at[1] + 1, f"{name} is called by code without a baby line, so nobody shows that its arguments fit"))

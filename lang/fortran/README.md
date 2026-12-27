@@ -34,3 +34,5 @@ line can say: [the front page](../../README.md).
 - `int` has 32 bits. A result that may not fit is a problem: what happens then is up to the compiler.
 - `mod` cuts towards 0, `modulo` rounds down. Lists start at 1.
 - Functions with `result(...)` or their own name as the result, `do i = a, b`, `do while` and `if` are read.
+- A record (`type :: seat`) is read as `s%price`, with `(s: {price: Money})` in the line. It has to be `intent(in)`, or the function could change it for its
+  caller. See [`records.f90`](examples/records.f90).

@@ -6,7 +6,7 @@ A language agnostic Rattle Types system
 <img src="src/art/logo.svg" alt="A baby in a green romper sits and shakes a rattle" width="300">
 </p>
 
-**One type system for 29 languages.** Say in one comment what a function takes and what it gives back. Baby proves that it holds for every input
+**One type system for 34 languages.** Say in one comment what a function takes and what it gives back. Baby proves that it holds for every input
 of those types, not just the ones you test, and through every function that it calls. What could crash, overflow or give a value outside its
 type is stopped before the program runs. Your code, your compiler and your build stay as they are.
 
@@ -92,40 +92,45 @@ Baby makes no bytecode, and nothing is added at run time. This is what the langu
 
 ## Languages
 
-The number is how much of the plan is done; each page says what is read and what is not. SQL is PostgreSQL, PL/pgSQL,
+The number is how much of the plan is done, of what the language itself has: Scratch has no records or maps, so they do not count there. Each page says what is read and what is not. SQL is PostgreSQL, PL/pgSQL,
 [MySQL, MariaDB and SQLite](lang/sql/README.md#mysql-mariadb-and-sqlite).
 
 <!-- languages: written by src/anyport/progress.py -->
-1. [JavaScript](lang/javascript/README.md) 85%
+1. [JavaScript](lang/javascript/README.md) 89%
 2. [Python](lang/python/README.md) 95%
 3. [Java](lang/java/README.md) 90%
 4. [PHP](lang/php/README.md) 85%
 5. [C#](lang/csharp/README.md) 90%
-6. [TypeScript](lang/typescript/README.md) 85%
-7. [C++](lang/cpp/README.md) 85%
+6. [TypeScript](lang/typescript/README.md) 89%
+7. [C++](lang/cpp/README.md) 89%
 8. [Ruby](lang/ruby/README.md) 85%
-9. [C](lang/c/README.md) 70%
+9. [C](lang/c/README.md) 87%
 10. [Swift](lang/swift/README.md) 80%
-11. [Go](lang/go/README.md) 85%
-12. [R](lang/r/README.md) 65%
-13. [Shell](lang/shell/README.md) 65%
+11. [Go](lang/go/README.md) 94%
+12. [R](lang/r/README.md) 68%
+13. [Shell](lang/shell/README.md) 86%
 14. [Kotlin](lang/kotlin/README.md) 90%
 15. [Scala](lang/scala/README.md) 80%
 16. [PowerShell](lang/powershell/README.md) 75%
-17. [Dart](lang/dart/README.md) 80%
+17. [Dart](lang/dart/README.md) 84%
 18. [Objective-C](lang/objc/README.md) 70%
-19. [Rust](lang/rust/README.md) 80%
-20. [SQL](lang/sql/README.md) 70%
-21. [MATLAB](lang/matlab/README.md) 65%
+19. [Rust](lang/rust/README.md) 88%
+20. [SQL](lang/sql/README.md) 87%
+21. [MATLAB](lang/matlab/README.md) 68%
 22. [Perl](lang/perl/README.md) 65%
-23. [Fortran](lang/fortran/README.md) 65%
+23. [Fortran](lang/fortran/README.md) 82%
 24. [Object Pascal](lang/pascal/README.md) 70%
-25. [Lua](lang/lua/README.md) 70%
-26. [COBOL](lang/cobol/README.md) 65%
-27. [Julia](lang/julia/README.md) 75%
-28. [Zig](lang/zig/README.md) 70%
-29. [Ada](lang/ada/README.md) 70%
-30. [Neural networks](lang/neural/README.md) 42%
+25. [Lua](lang/lua/README.md) 73%
+26. [COBOL](lang/cobol/README.md) 72%
+27. [Visual Basic](lang/vb/README.md) 65%
+28. [Julia](lang/julia/README.md) 78%
+29. [Common Lisp](lang/commonlisp/README.md) 68%
+30. [Scheme](lang/scheme/README.md) 73%
+31. [Clojure](lang/clojure/README.md) 70%
+32. [Zig](lang/zig/README.md) 77%
+33. [Ada](lang/ada/README.md) 70%
+34. [Scratch](lang/scratch/README.md) 100%
+35. [Neural networks](lang/neural/README.md) 42%
 <!-- end -->
 
 At 60% own types, division, lists, overflow, loops, calls, strict files, merges and the cache work, and every example gives the same answers
@@ -254,9 +259,14 @@ The first `--full` fetches AnTT (48 MB, pinned by its SHA-256) and its libraries
 baby translate shop.py --to go --out shop.go
 ```
 
-From any language in the list to Python, JavaScript, TypeScript, Java, C or Go. Names, comments and the `baby:` line follow. Only a proved
+From any language in the list to Python, JavaScript, TypeScript, Java, C, Go or [Scratch blocks](lang/scratch/README.md). It looks for the shortest way to write
+it that still is the same function; `--time 60s` lets it look for longer. Names, comments and the `baby:` line follow. Only a proved
 function is written, and it is proved again as code of the new language. What cannot be translated safely is named, with the reason.
 [What is translated, and how](lang/TRANSLATE.md).
+
+`baby scratch shop.py --out shop.svg` draws the functions of any of these languages as Scratch blocks:
+
+<img src="lang/scratch/blocks.svg" alt="A function drawn as Scratch blocks: it divides by seats and stops at 100" width="460">
 
 ## Records, methods, caught errors and neural networks
 

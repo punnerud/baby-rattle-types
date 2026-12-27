@@ -238,8 +238,11 @@ def main():
                 done_by[to] = f"{len(done)}/{len(again)}"
             print(f"{'FAIL' if any(x.startswith(source + ' ') for x in FAILED) else 'ok  '} {source}: of {many}, written/back again " + ", ".join(f"{k} {v}" for k, v in done_by.items())
                   + (f"; NOT RUN {', '.join(not_run)}" if not_run else ""), flush=True)
-    shorter()
-    sql(seed, many)
+    parts = os.environ.get("PARTS", "shapes sql").split()      # SOURCES= and PARTS= take one part alone, to run several side by side
+    if "shapes" in parts:
+        shorter()
+    if "sql" in parts:
+        sql(seed, many)
     for f in FAILED[:10]:
         print("FAIL", f[:700])
     print(f"{len(FAILED)} failure(s)")

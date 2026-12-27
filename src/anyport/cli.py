@@ -1,4 +1,4 @@
-"""baby: one type system for 29 languages.
+"""baby: one type system for 34 languages.
 
     baby [check] [PATH...]          check the baby lines below these folders (default: here)
     baby run [PATH...] -- COMMAND   check, and only then run your own build or tests
@@ -11,7 +11,9 @@
     baby prs                        in GitHub Actions: this pull request against the other open ones
     baby merge-file O A B PATH      git's merge driver (init sets it up)
     baby translate FILE --to java   write the proved functions of a file in another language (--out PATH)
+                                    in the shortest way found: --time 60s or --rounds 200 looks for longer
     baby translate FILE --to neural write them as neural networks (environment: PyTorch)
+    baby scratch FILE --out F.svg   the blocks of an .sb3 or .scratch file, or of any other language, drawn (or F.sb3, or F.scratch)
     baby languages                  the languages, and the ending of their files
     baby go build ...               and every other command of the older tool: `baby help-all`
 
@@ -34,8 +36,8 @@ import urllib.parse
 from . import agents, cache, check, merge
 from .profiles import ALL, BY
 
-SKIP = {".git", ".hg", ".svn", "__pycache__", "node_modules", ".venv", "venv", ".tox", ".mypy_cache", "target", "build", "dist", "scratch", "vendor"}
-VALUES = ("--antt", "--rattle", "--as", "--note", "--hours", "--to", "--out", "--cost")
+SKIP = {".git", ".hg", ".svn", "__pycache__", "node_modules", ".venv", "venv", ".tox", ".mypy_cache", "target", "build", "dist", "vendor"}
+VALUES = ("--antt", "--rattle", "--as", "--note", "--hours", "--to", "--out", "--cost", "--rounds", "--time")
 
 
 class Usage(Exception):
@@ -459,6 +461,15 @@ def cmd_languages(args, opts):
     return 0
 
 
+def longer(opts):
+    """--rounds N and --time 60s: how long to look for a shorter way to write it. (rounds, seconds or None)."""
+    rounds, said = opts.get("--rounds", "8"), opts.get("--time")
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(s|m|min|h)?", said or "1")
+    if not rounds.isdigit() or not m:
+        raise Usage("--rounds takes a number, and --time a number of seconds or something like 60s, 5m or 1h")
+    return int(rounds), float(m[1]) * {"h": 3600, "m": 60, "min": 60}.get(m[2], 1) if said else None
+
+
 def cmd_translate(args, opts):
     """Only what is proved, here and in the other language, is written."""
     from . import translate
@@ -475,7 +486,7 @@ def cmd_translate(args, opts):
     if not os.path.isfile(args[0]):
         raise Usage(f"{args[0]} is no file")
     try:
-        text, refused, done = translate.network(args[0], Judge(opts)) if to == "pytorch" else translate.translate(args[0], to, Judge(opts), order or translate.COSTS)
+        text, refused, done = translate.network(args[0], Judge(opts)) if to == "pytorch" else translate.translate(args[0], to, Judge(opts), order or translate.COSTS, *longer(opts), lambda s: print(s, file=sys.stderr))
     except translate.Refused as e:
         raise Usage(e.why) from None
     for line, name, why in refused:
@@ -487,6 +498,39 @@ def cmd_translate(args, opts):
         else:
             sys.stdout.write(text)
     print(f"{len(done)} function(s) " + ("made into networks" if to == "pytorch" else f"translated to {to} and proved there too") + (f", {len(refused)} not" if refused else ""), file=sys.stderr)
+    return 1 if refused else 0
+
+
+def cmd_scratch(args, opts):
+    """Blocks as text, as a project for Scratch, or as a picture. A file in another language is translated first."""
+    from . import scratchfile, translate
+    out = opts.get("--out", "")
+    kind = os.path.splitext(out)[1].lower()
+    if len(args) != 1 or not os.path.isfile(args[0]) or out and kind not in (".scratch", ".sb3", ".svg"):
+        raise Usage("baby scratch FILE [--out NAME.scratch|NAME.sb3|NAME.svg]")
+    if out and os.path.exists(out):
+        raise Usage(f"{out} is there already: nothing is written over")
+    refused = []
+    try:
+        with open(args[0], "rb") as f:
+            data = f.read()
+        if args[0].lower().endswith(".sb3"):
+            data = scratchfile.read(data).encode()
+        elif not args[0].lower().endswith(".scratch"):
+            text, refused, done = translate.translate(args[0], "scratch", Judge(opts), translate.COSTS, *longer(opts))
+            for line, name, why in refused:
+                print(f"not translated: {args[0]}:{line}: {name}: {why}", file=sys.stderr)
+            if not done:
+                raise Usage("nothing of this file could be written as blocks")
+            data = text.encode()
+        made = {".sb3": scratchfile.write, ".svg": scratchfile.draw}.get(kind, lambda x: x)(data)
+    except (scratchfile.Lost, translate.Refused) as e:
+        raise Usage(str(e) or getattr(e, "why", "")) from None
+    if out:
+        with open(out, "wb") as f:
+            f.write(made)
+    else:
+        sys.stdout.write(made.decode())
     return 1 if refused else 0
 
 
@@ -504,7 +548,7 @@ def cmd_run(args, opts):
         raise Usage(f"{command[0]}: {e.strerror or e}")
 
 
-COMMANDS = {"run": cmd_run, "translate": cmd_translate, "check": cmd_check, "init": cmd_init, "merge-check": cmd_merge_check, "merge-file": cmd_merge_file, "merge": cmd_merge, "claim": cmd_claim, "claims": cmd_claims, "release": cmd_release, "prs": cmd_prs, "languages": cmd_languages}
+COMMANDS = {"run": cmd_run, "translate": cmd_translate, "scratch": cmd_scratch, "check": cmd_check, "init": cmd_init, "merge-check": cmd_merge_check, "merge-file": cmd_merge_file, "merge": cmd_merge, "claim": cmd_claim, "claims": cmd_claims, "release": cmd_release, "prs": cmd_prs, "languages": cmd_languages}
 
 
 def main(argv=None):

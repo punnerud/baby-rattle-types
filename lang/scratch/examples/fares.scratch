@@ -1,0 +1,32 @@
+// baby: (base: Money, off: Percent) -> Money
+define fare (base) (off)
+set [fare v] to ([floor v] of (((base) * ((100) - (off))) / (100)))
+
+// baby: (total: Money, seats: Seats) -> int
+define each (total) (seats)
+set [each v] to ([floor v] of ((total) / (seats)))
+
+// baby: (sold: Count, seats: Seats) -> Percent
+define fill (sold) (seats)
+set [fill v] to ([floor v] of (((sold) * (100)) / (seats)))
+if <(fill) > (100)> then
+  set [fill v] to (100)
+end
+
+// baby: (start: Hour, hours: Count) -> Hour
+define arrival (start) (hours)
+set [arrival v] to (((start) + (hours)) mod (24))
+
+// baby: (base: Money, people: int) -> int
+define share (base) (people)
+set [share v] to (0)
+if <(people) > (500)> then
+  stop [this script v]
+end
+fare (base) (50)
+each (fare) (people) // want
+set [share v] to (each)
+
+// baby: (total: Money, people: int) -> int
+define split (total) (people)
+set [split v] to ([floor v] of ((total) / (people))) // want

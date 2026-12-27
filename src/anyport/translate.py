@@ -13,13 +13,14 @@ from . import check
 from .syntax import Refused, place, text, walk
 
 LISTS = {"list": "int", "bools": "bool"}                       # the kinds that are lists, and what an item is
-TARGETS = ("python", "javascript", "typescript", "java", "c", "go")
-END = {"python": ".py", "javascript": ".js", "typescript": ".ts", "java": ".java", "c": ".c", "go": ".go"}
+TARGETS = ("python", "javascript", "typescript", "java", "c", "go", "scratch")
+END = {"python": ".py", "javascript": ".js", "typescript": ".ts", "java": ".java", "c": ".c", "go": ".go", "scratch": ".scratch"}
 KEPT = {"python": "and as assert async await break class continue def del elif else except finally for from global if import in is lambda None nonlocal not or pass raise return True False try while with yield abs min max len range int",
         "javascript": "arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield Math",
         "java": "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while Math",
         "c": "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool true false abs",
         "go": "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var len int min max bool true false"}
+KEPT["scratch"] = ""
 KEPT["typescript"] = KEPT["javascript"] + " any number boolean string type"
 PRECEDENCE = {"or": 1, "and": 2, "==": 3, "!=": 3, "<": 4, "<=": 4, ">": 4, ">=": 4, "+": 5, "-": 5, "*": 6, "/": 6, "//": 6, "%": 6, "un": 7, "atom": 9}
 
@@ -605,9 +606,8 @@ def has(body, tag):
     return any(s[0] == tag or any(isinstance(p, list) and has(p, tag) for p in s[1:-1]) for s in body)
 
 
-# ---------------------------------------------------------------- other ways to write the same, and what each costs
+# ---------------------------------------------------------------- what a way to write it costs (search.py finds others)
 
-STYLES = ("one_value", "for_each")
 COSTS = ("imports", "functions", "lines", "characters")
 
 
@@ -629,21 +629,6 @@ def mentions(x, name):
     if isinstance(x, tuple) and len(x) > 1 and x[0] == "var" and x[1] == name:
         return True
     return any(mentions(p, name) for p in parts_of(x))
-
-
-def one_value(body, commented):
-    """`if c: x = a else: x = b` as one value, and the same for two returns. Not where a comment would lose its place."""
-    out = []
-    for s in body:
-        s = tuple(one_value(p, commented) if isinstance(p, list) else p for p in s)
-        if s[0] == "if" and len(s[2]) == 1 and len(s[3]) == 1 and not commented(s[-1]):
-            a, b, n = s[2][0], s[3][0], s[-1]
-            if a[0] == b[0] == "set" and a[1][0] == b[1][0] == "var" and a[1][1] == b[1][1] and "if" not in (s[1][0], a[2][0], b[2][0]):
-                s = ("set", a[1], ("if", s[1], a[2], b[2], n), None, n)
-            elif a[0] == b[0] == "return" and a[1] is not None and b[1] is not None and "if" not in (s[1][0], a[1][0], b[1][0]):
-                s = ("return", ("if", s[1], a[1], b[1], n), n)
-        out.append(s)
-    return out
 
 
 def for_each(body, known, taken):
@@ -778,7 +763,7 @@ def said(t):
 
 
 # the largest whole number that the `int` written in each language holds exactly; Python's has no end
-HOLDS = {"python": None, "javascript": 2 ** 53, "typescript": 2 ** 53, "java": 2 ** 31 - 1, "c": 2 ** 31 - 1, "go": 2 ** 63 - 1}
+HOLDS = {"python": None, "javascript": 2 ** 53, "typescript": 2 ** 53, "java": 2 ** 31 - 1, "c": 2 ** 31 - 1, "go": 2 ** 63 - 1, "scratch": 2 ** 53}
 
 
 def too_wide(to, sig):
@@ -806,30 +791,46 @@ def signature(to, name, o, sig, result):
     return f"func {name}({', '.join(f'{q} {type_name(to, k)}' for q, k in params)}) {type_name(to, result)} {{"
 
 
-def function(f, g, to, functions, style=()):
-    """(lines, helpers) of one function; Cannot if it cannot be written."""
+def body_of(f, g):
+    """The statements of a function as tuples; Cannot if it cannot be read. Read once for each file."""
+    kept = f.__dict__.setdefault("bodies", {})
+    if g.name not in kept:
+        try:
+            kept[g.name] = read_body(f, g)
+        except Cannot as e:
+            kept[g.name] = e
+    if isinstance(kept[g.name], Cannot):
+        raise kept[g.name]
+    return kept[g.name]
+
+
+def read_body(f, g):
     p = f.p
-    o = Out(to, p, g.sig, functions, style)
     try:
-        body = check.Checked.body_of(SimpleNamespace(p=p, resolver=lambda *_: None), f, g)
+        body = f.checked.body_of(f, g)
         if p.name == "cobol":                                  # the result is a parameter there, and GOBACK gives it
             if g.result is None:
                 raise Cannot(None, "a program that gives no whole number back")
             body = given_back(body, ("var", g.result, g.node))
     except Refused as e:
         raise Cannot(None, e.why) from None
-    if p.last_value:                                           # the value of the last expression is what comes out
-        body = returned(body)
+    return returned(body) if p.last_value else body            # the value of the last expression is what comes out
+
+
+def function(f, g, to, functions, body=None):
+    """(lines, helpers, comments that found no place) of one function; Cannot if it cannot be written. `body`: another way to write it."""
+    p = f.p
+    o = Out(to, p, g.sig, functions)
+    body = body_of(f, g) if body is None else body
     if g.sig.records:
         raise Cannot(None, "a record is not translated")
     result = kind(g.sig.result)
     if too_wide(to, g.sig):
         raise Cannot(None, f"its line allows numbers that an int of {to} does not hold")
     top = f.top(g.node)
-    comments, above = {}, []
-    for c in walk(f.tree):
-        if "comment" in c.type and not c.children or c.type in ("comment", "line_comment", "block_comment"):
-            comments[c.start_point[0] + 1] = text(c)
+    if "comments" not in f.__dict__:
+        f.comments = {c.start_point[0] + 1: text(c) for c in walk(f.tree) if "comment" in c.type and not c.children or c.type in ("comment", "line_comment", "block_comment")}
+    comments, above = f.comments, []
     if p.name == "cobol":
         rows = f.data.decode("utf-8", "replace").splitlines()
         start = next((i for i, l in enumerate(rows, 1) if re.search(r"(?i)procedure\s+division", l) and l[6:7] != "*"), 0)
@@ -851,10 +852,8 @@ def function(f, g, to, functions, style=()):
             words = re.sub(r"^[rRuUbB]*(\"\"\"|'''|[\"'])|(\"\"\"|'''|[\"'])$", "", text(first))
             above += [f"{'#' if to == 'python' else '//'} {l.strip()}".rstrip() for l in words.strip().splitlines()]
     inside = {at: comment_text(c, to) for at, c in comments.items() if g.node.start_point[0] + 1 <= at <= g.node.end_point[0] + 1 and not MARK.search(c) and not NAMED.match(c)}
-    if "one_value" in style and to != "go":
-        body = one_value(body, lambda n: any(place(n)[0] <= at <= n.end_point[0] + 1 for at in inside))
-    if "for_each" in style:
-        body = for_each(body, {**p.known, **p.methods}, {name for name, _ in g.sig.params} | set(assigned(body)))
+    if to == "scratch":
+        return scratched(f, g, functions, body, above, inside, result)
     o.never_negative(body)
     hoisted = [] if to == "python" else [name for name, depth in assigned(body).items() if depth > 0 and name not in o.kinds and not at_home(body, name)]
     w = Writer(o, inside, hoisted)
@@ -864,21 +863,52 @@ def function(f, g, to, functions, style=()):
     made = w.block(body, indent)
     for name in reversed(hoisted):
         made.insert(0, indent + declare(o, name, o.kinds[name], "false" if o.kinds[name] == "bool" else "0"))
-    made += [indent + c for at, c in sorted(inside.items()) if at not in w.done and at > g.node.start_point[0] + 1]
+    left = [indent + c for at, c in sorted(inside.items()) if at not in w.done and at > g.node.start_point[0] + 1]
+    made += left
     name = o.name(g.name, g.node)
     mark = "#" if to == "python" else "//"
     head = ["    " * (to == "java") + x for x in [*above, f"{mark} {line_of(g, to, g.sig.result)}"]]
     out = [*head, signature(to, name, o, g.sig, result), *made]
     if to != "python":
         out.append("    }" if to == "java" else "}")
-    return out, o.helpers
+    return out, o.helpers, len(left)
 
 
-def write(f, to, proved, types_used, style=()):
+def scratched(f, g, functions, body, above, inside, result):
+    """function(), for Scratch: a define block, whose result is the variable with its name."""
+    from . import toscratch
+    if result != "int":
+        raise Cannot(None, "its result is no number: a block of one's own gives a number back in Scratch")
+    mine, others = set(assigned(body)) | inner_names(body), set()
+    for h in f.functions:
+        if h is not g and h.sig:
+            others |= {h.name, *(q for q, _ in h.sig.params)}
+            try:
+                other = body_of(f, h)
+                others |= set(assigned(other)) | inner_names(other)
+            except Cannot:
+                pass
+    b = toscratch.writer(Out, Cannot)(g.sig, f.p, functions, g.name.replace("_", " "), mine & others)
+    b.never_negative(body)
+    w = Writer(b, inside, [])
+    made = toscratch.without_stops(b.block(body, w), g.name)
+    left = [c for at, c in sorted(inside.items()) if at not in w.done and at > g.node.start_point[0] + 1]
+    inputs = [f"<{q}>" if t[0] == "bool" else f"({q})" for q, t in g.sig.params if t[0] != "list"]
+    return [*above, f"// {line_of(g, 'scratch', g.sig.result)}", " ".join(["define", g.name.replace("_", " "), *inputs]), *made, *left], set(), len(left)
+
+
+def inner_names(body):
+    """The names that loops give."""
+    return {s[1] for s in body if s[0] in ("range", "each")} | {x for s in body for p in s[1:-1] if isinstance(p, list) for x in inner_names(p)}
+
+
+def write(f, to, proved, types_used, bodies={}, only=None):
     """(the text of the new file, [(line, function, why it is not there)], the names that are written)."""
-    functions = {g.name: (g.name, kind_of_result(g), ends_of(g.sig.result)) if g.name in proved else None for g in f.functions if g.sig}
+    functions = {g.name: (g.name, kind_of_result(g), ends_of(g.sig.result), g.sig.params) if g.name in proved else None for g in f.functions if g.sig}
     parts, helpers, refused, done = [], {}, [], []
     for g in f.functions:
+        if only is not None and g.name not in only:
+            continue
         if g.sig is None:
             refused.append((g.line, g.name, "; ".join(map(str, [g.why] if isinstance(g.why, str) else g.why or ())) or "it has no baby line, so nothing is proved of it"))
             continue
@@ -886,7 +916,7 @@ def write(f, to, proved, types_used, style=()):
             refused.append((g.line, g.name, "it is not proved: check the file first"))      # translate() knows why, and says it
             continue
         try:
-            lines, used = function(f, g, to, functions, style)
+            lines, used, _ = function(f, g, to, functions, bodies.get(g.name))
         except Cannot as e:
             refused.append((e.line or g.line, g.name, e.why))
             continue
@@ -937,13 +967,14 @@ def strict(p):
     return q
 
 
-def proved(path, p, data, judge, at=None):
+def proved(path, p, data, judge, at=None, kept=None):
     """(the file as read, the names that are proved, the problems): proved means covered, with no problem and nothing taken on trust."""
     from . import cache, cli
     with judge as j:
-        c = check.Checked(p, [(path, data)], check.Project(), cache.Off().around(p.name, cli.asked(j)(p)))
+        c = check.Checked(p, [(path, data)], check.Project(), (kept or cache.Off()).around(p.name, cli.asked(j)(p)))
         problems, _ = c.run()
     f = next(x for x in c.files if x.path == path)
+    f.checked = c                                              # who knows what a call means
     spans = [(g.name, g.line, f.top(g.node).end_point[0] + 1) for g in f.functions]
     bad = {name for name, a, b in spans for x in problems if x[0] == path and a - 1 <= x[1] <= b}
     trees = {u.name for u in c.units if u.tree is not None and not u.trust}
@@ -990,18 +1021,74 @@ def network(path, judge):
     return neural.write(path.rsplit("/", 1)[-1], made, python), refused, [m[0] for m in made]
 
 
-def translate(path, to, judge, order=COSTS):
+def shorter(f, to, good, types, done, text_, prove, order, rounds, seconds, tell):
+    """The cheapest way that search.py finds: read back it is the same function, and it is proved."""
+    from . import search
+    by = {g.name: g for g in f.functions if g.name in done}
+    functions = {g.name: (g.name, kind_of_result(g), ends_of(g.sig.result), g.sig.params) if g.name in good else None for g in f.functions if g.sig}
+    bodies = {name: body_of(f, g) for name, g in by.items()}
+    left = {name: function(f, g, to, functions)[2] for name, g in by.items()}
+
+    def around(name, body):
+        return search.Around(body, f.p, to, {q for q, _ in by[name].sig.params})
+
+    def price(name, body):
+        try:
+            lines, used, lost = function(f, by[name], to, functions, body)
+        except (Cannot, TypeError, IndexError):
+            return None
+        return cost("\n".join([*lines, *(helper(to, *h)[1] for h in sorted(used, key=repr))]), order) if lost <= left[name] else None
+
+    def forms(text_, names):
+        q = check.language_of("Translated" + END[to], text_.encode())
+        c = check.Checked(q, [("Translated" + END[to], text_.encode())], check.Project(), lambda u, tree: {"too_large": False, "sites": []})
+        out = {}
+        for g in c.files[0].functions:
+            if g.sig and not g.why and g.name in names:
+                got = check.Checked.body_of(c, c.files[0], g)
+                out[g.name] = repr(search.same(got, q, [x for x, _ in g.sig.params]))
+        return out
+
+    def needs(name):
+        """A function and those that it calls: all that its proof asks for."""
+        called = {f.p.fold(x[1].split(".")[-1].split("::")[-1]) for x in search.walk(bodies[name]) if x[0] == "call"}
+        return {name, *(called & set(by))}
+
+    first, said = forms(text_, done), {}
+
+    def right(some, name):
+        try:
+            new, _, names, users = write(f, to, good, types, some, needs(name))
+        except (Cannot, TypeError, IndexError):
+            return False
+        if new not in said:
+            said[new] = name in names and name in first and forms(new, [name]).get(name) == first[name] and {name, *users} <= prove(new)[0]
+        return said[new]
+
+    s = search.Search(bodies, around, price, right, rounds, seconds)
+    new, _, names, users = write(f, to, good, types, s.run())
+    better = cost(new, order) < cost(text_, order) and names == done and {*done, *users} <= prove(new)[0]      # and once more, all of it
+    if tell:
+        count = lambda t: dict(zip(COSTS, cost(t)))["lines"]
+        tell(f"{s.tried} ways to write it looked at, {s.asked} read back and proved, {s.turns} rounds: {count(text_)} lines became {count(new if better else text_)}")
+    return new if better else text_
+
+
+def translate(path, to, judge, order=COSTS, rounds=8, seconds=None, tell=None):
     """(the text, [(line, function, why not)], the names written). What is written has been proved twice: as it was, and as it is."""
     import os
     import tempfile
 
     from shared import refine
+
+    from . import cache
+    kept = cache.Here()
     with open(path, "rb") as h:
         data = h.read()
     p = check.language_of(path, data)
     if p is None:
         raise Refused(None, f"{path} is not translated: its language is not known from its name")
-    f, good, before = proved(path, strict(p), data, judge)
+    f, good, before = proved(path, strict(p), data, judge, kept=kept)
     types = sorted({(t[1], refine.shown(t[2])) for g in f.functions if g.sig and g.name in good for t in [*(t for _, t in g.sig.params), g.sig.result]
                     for t in ([t] if t[0] != "list" else [t[1]]) if t[0] == "must" and not re.search(r"\bself\b", t[1])})
     def prove(text_):
@@ -1010,7 +1097,7 @@ def translate(path, to, judge, order=COSTS):
             with open(made, "w", encoding="utf-8") as h:
                 h.write(text_)
             q = check.language_of(made, text_.encode())
-            _, again, why = proved(made, strict(q), text_.encode(), judge, at := {})
+            _, again, why = proved(made, strict(q), text_.encode(), judge, at := {}, kept)
         lines = text_.splitlines()
         return again, {k: v if at[k] > len(lines) else f"{v} (at `{lines[at[k] - 1].strip()}`)" for k, v in why.items()}
 
@@ -1038,11 +1125,7 @@ def translate(path, to, judge, order=COSTS):
             why = reasons.get(name, "the reader gives no reason")
             refused_before.append((g.line, name, f"written in {to} it is not proved: {why}"))
         good = good - set(wrong)
-    # a shorter way to write it is taken only if it is cheaper and every function is still proved
-    style = ()
-    for one in STYLES if done else ():
-        other, _, names, users = write(f, to, good, types, (*style, one))
-        if names == done and cost(other, order) < cost(text_, order) and {*done, *users} <= prove(other)[0]:
-            style, text_ = (*style, one), other
+    if done:
+        text_ = shorter(f, to, good, types, done, text_, prove, order, rounds, seconds, tell)
     refused = sorted({*refused_before, *(r for r in refused if r[1] not in {x[1] for x in refused_before})})
     return text_, refused, done

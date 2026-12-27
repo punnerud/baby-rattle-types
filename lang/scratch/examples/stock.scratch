@@ -1,0 +1,41 @@
+// baby: (prices: [Money], i: int) -> int
+define at (i)
+set [at v] to (0)
+if <<(i) > (0)> and <not <(i) > (length of [prices v])>>> then
+  set [at v] to (item (i) of [prices v])
+end
+
+// baby: (prices: [Money]) -> int
+define dearest
+set [dearest v] to (0)
+set [place v] to (1)
+repeat until <(place) > (length of [prices v])>
+  if <(item (place) of [prices v]) > (dearest)> then
+    set [dearest v] to (item (place) of [prices v])
+  end
+  change [place v] by (1)
+end
+
+// baby: (hours: Hour) -> 0 <= self <= 3
+define part of day (hours)
+if <(hours) < (6)> then
+  set [part of day v] to (0)
+else
+  if <(hours) < (12)> then
+    set [part of day v] to (1)
+  else
+    set [part of day v] to (2)
+  end
+end
+
+// baby: (prices: [Money]) -> int
+define last
+set [last v] to (item (length of [prices v]) of [prices v]) // want
+
+// baby: (sum: Money, prices: [Money]) -> int
+define mean (sum)
+set [mean v] to ([floor v] of ((sum) / (length of [prices v]))) // want
+
+when flag clicked
+part of day (9)
+say (part of day)

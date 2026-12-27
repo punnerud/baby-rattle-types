@@ -844,6 +844,8 @@ class Lower:
                 v = {"+": a.v + b.v, "-": a.v - b.v, "*": a.v * b.v}[op]
                 if self.p.name in FITS_IN or self.p.int[1] is None or limits(self.p.int)[0] <= v <= limits(self.p.int)[1]:
                     return T.Const(v, at=at), LIT                      # else it is counted in the language's int, and does not fit there
+            if op == "-" and self.p.name == "clojure" and (between(b)[0] is None or between(b)[0] <= limits(self.p.int)[0]):
+                b = T.Un("neg", T.Fits(64, True, T.Un("neg", b, at=at), at=at), at=at)      # it adds -b, and the least number has none
             return self.fit(T.Op({"+": "add", "-": "sub", "*": "mul"}[op], a, b, at=at), self.widen(s, t, n), n)
         if op == "+!":                                         # it stops when it does not fit, also where + goes round (folds.py)
             w = self.widen(s, t, n)

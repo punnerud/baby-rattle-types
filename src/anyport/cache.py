@@ -166,6 +166,20 @@ class Off:
         return findings
 
 
+class Here(Cache):
+    """Kept in memory only, for one run that asks for the same functions again and again (search.py)."""
+
+    def __init__(self):
+        super().__init__(judge="here")
+        self.kept = {}
+
+    def get(self, key):
+        return self.kept.get(key)
+
+    def put(self, key, doc):
+        self.kept[key] = doc
+
+
 def warn(cache):
     if cache.down:
         sys.stderr.write(f"baby: the remote cache did not answer ({cache.down}); everything was checked here\n")

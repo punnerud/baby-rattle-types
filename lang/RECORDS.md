@@ -2,7 +2,7 @@
 
 ## Records
 
-Works in 21 languages: each has a `records` file in its `<name>/examples/`. A parameter that holds several values is described field by field in the line, and each field read is a value of its own in the proof:
+Works in 22 languages: each has a `records` file in its `<name>/examples/`. A parameter that holds several values is described field by field in the line, and each field read is a value of its own in the proof:
 
 ```
 // baby: (seat: {price: Money, count: 1 <= self <= 10}) -> int

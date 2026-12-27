@@ -234,11 +234,17 @@ DECIMAL = {"csharp": "decimal", "java": "BigDecimal", "kotlin": "BigDecimal", "s
 
 def bodies(p, source, name):
     """What stands in the type of this name, wherever the text declares one."""
+    source = source.replace("\r\n", "\n")                    # a checkout on Windows
     w, out = re.escape(name), []
     if p.name in ("pascal", "ada"):
         for m in re.finditer(rf"(?i)\b{w}\s*(?:=|is)\s*(?:packed\s+)?record\b", source):
             end = re.compile(r"(?i)\bend\b").search(source, m.end())
             out.append(source[m.end():end.start() if end else len(source)])
+        return out
+    if p.name == "fortran":
+        for m in re.finditer(rf"(?im)^[ \t]*type\b(?!\s*\()[^:\n!]*?(?:::)?[ \t]*\b{w}[ \t]*(?:![^\n]*)?$", source):
+            end = re.compile(r"(?im)^[ \t]*end[ \t]*type\b").search(source, m.end())
+            out.append(source[m.end():end.start() if end else m.end()])
         return out
     for m in re.finditer(rf"\b(?:struct|class|record|type|object|union|interface)\s+{w}\b(?:\s*<[^<>{{}}]*>)?(?=\s*\(|[^;(){{}}]*\{{)|\bconst\s+{w}\s*=(?=[^;(){{}}]*\{{)", source):
         out.append(source[m.end():])
@@ -277,6 +283,16 @@ def own(s):
 def field_kind(p, bodies, f):
     """The kind of the field `f` in the text of the types that may hold it. None if it is not there or says nothing."""
     out = set()
+    if p.name == "fortran":
+        for row in re.split(r"[\n;]", re.sub(r"![^\n]*", "", "\n".join(bodies))):
+            t, mark, names = row.partition("::")
+            if not mark:                                       # integer price
+                m = re.match(r"\s*(\w+(?:\s*\([^()]*\)|\s*\*\s*\d+)?)\s+(.*)", row)
+                t, names = (m[1], m[2]) if m else ("", "")
+            for one in re.split(r",(?![^()]*\))", names):
+                if one.split("=")[0].split("(")[0].strip().lower() == f:
+                    out.add(kind(p, t.strip()) if "(" not in one.split("=")[0] and "&" not in row else ("odd", one.strip()))
+        return out
     for body in bodies:
         s = re.sub(r"/\*.*?\*/|//[^\n]*|--[^\n]*" if p.name == "ada" else r"/\*.*?\*/|//[^\n]*", " ", body, flags=re.S)
         s = s if p.name in ("pascal", "ada") else own(s)

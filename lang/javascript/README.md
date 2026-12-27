@@ -35,3 +35,18 @@ line can say: [the front page](../../README.md).
 - `xs[i]` outside the list gives `undefined` and no error. Here it is a problem.
 - Read: `if`, `while`, `for (;;)`, `for (const x of xs)`, `Math.min`, `max`, `abs`, `floor`, `trunc`, and `ceil` of a division by a number. Not read: `for ... in` (its keys are texts), `forEach` and other callbacks: write the loop. `map`, `filter` and `reduce` with a start: [how](../FOLDS.md).
 - A caller without a baby line can still give `1.5` or a text as an `int`: use `strict` for the files that matter.
+
+## In a Node.js project
+
+Node runs JavaScript and TypeScript, so its code is covered as it is: `.js`, `.mjs`, `.cjs` and `.ts`. Let `npm` check first, in `package.json`:
+
+```json
+"scripts": {
+  "types": "baby src",
+  "pretest": "npm run types",
+  "test": "node --test"
+}
+```
+
+`npm test` then stops before the tests if something is not proved. What comes from `req.body`, a file or `process.env` is no number that is known: test it
+before a function with a baby line gets it.
