@@ -389,6 +389,10 @@ class File:
                 bodies += declared.bodies_in(p, data, w)
         out = []
         for name, ft in t[1]:
+            for w in names:
+                some = [bool(declared.field_kind(p, [b], p.fold(name))) for data in dict.fromkeys((self.data, *self.others)) for b in declared.bodies_in(p, data, w)]
+                if any(some) and not all(some):
+                    raise Refused(x, f"there is more than one type called {w}, and not all of them have a field {name}")
             got = declared.field_kind(p, bodies, p.fold(name))
             if len(got) != 1:
                 raise Refused(x, f"the type of the field {q}.{name} is not found in the files that were given" if not got else f"the field {q}.{name} is declared with more than one type")
@@ -735,6 +739,9 @@ class Checked:
                 for x, n in lower.sets(body):
                     if x not in low.kinds and x not in low.declared and x != g.result and x not in dict(g.sig.records.get(g.sig.receiver, ())):      # lower.py says it of a field
                         low.refused.append((place(n), f"{x} is not declared in this function, so others may change it"))
+        if self.p.name == "typescript":
+            told = [text(x) for x in f.parameters(g.node)]
+            low.loose = {q for q, _ in g.sig.params if any(re.search(rf"\b{re.escape(q)}\b\s*(?:\?|$|=)|\b{re.escape(q)}\b.*\bundefined\b", x, re.S) for x in told)}
         u.tree = low.function(body)
         u.calls = low.calls
         for why in self.objects(f, g, low, body):
@@ -742,7 +749,7 @@ class Checked:
             u.tree = None
         inner = "\n".join(text(x) for x in parts).encode()
         mine = {q for q, _ in g.sig.params} | {q for q, _ in g.sig.shape_of} | set(low.kinds) | lower.assigned(body)
-        for what in rebound.check(self.p, f, [d for _, d in self.texts], inner, {str(x).lstrip("$@") for x in mine}, set(self.p.known) | set(self.p.native) | set(self.p.ops)):
+        for what in rebound.check(self.p, f, [d for _, d in self.texts], inner, {str(x).lstrip("$@") for x in mine}, set(self.p.known) | set(self.p.native) | set(self.p.ops) | set(getattr(own.module(self.p.name), "WORDS", {}).get(self.p.name, ()))):
             low.refused.append((place(g.node), what))
             u.tree = None
         why = sorted(set(low.refused))

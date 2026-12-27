@@ -50,3 +50,6 @@ Node runs JavaScript and TypeScript, so its code is covered as it is: `.js`, `.m
 
 `npm test` then stops before the tests if something is not proved. What comes from `req.body`, a file or `process.env` is no number that is known: test it
 before a function with a baby line gets it.
+
+A parameter that may be missing is tested with `x == null`, which holds for `null` and `undefined`. `x === null` is refused there, and so is a
+function that promises `int?` and ends without `return null`.

@@ -183,6 +183,8 @@ def parts(s, n):
         else:
             out.append((test(e, waiting, c), body, c))
         waiting, wait_rest = [], False
+    if not out and s.p.name == "java":
+        raise Refused(n, "a switch with nothing but default: Java still stops there if the value is null")
     return out, rest
 
 

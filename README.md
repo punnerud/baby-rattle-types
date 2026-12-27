@@ -170,7 +170,7 @@ languages' own compilers, and mistakes have been found there. If you find one, p
 
 **How much it can prove.** Little of ordinary code, so far. We gave every function of 16 known open source projects in Java, TypeScript, Go and
 Python the baby line that its own types say, and changed nothing else. Of 13,864 functions, 9,857 have types that a line can name, if only as `any`,
-and **686 of those (7%) are proved** as they stand, most of them small; that is 5% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
+and **724 of those (7%) are proved** as they stand, most of them small; that is 5% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
 is mostly objects and calls to libraries is refused, not guessed. [The numbers, and what stops the rest](src/survey/PROVED.md).
 
 ## Install

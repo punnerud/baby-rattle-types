@@ -33,3 +33,4 @@ line can say: [the front page](../../README.md).
 - `int` has 64 bits. A result that may not fit is a problem: PHP would turn it into a decimal number.
 - Whole division is `intdiv(a, b)`; `%` takes its sign from the left side.
 - A key that is not there is a problem and not a warning.
+- A value that may be missing is tested with `=== null`: `== null` holds for 0 too, and is refused.

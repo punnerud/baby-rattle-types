@@ -23,6 +23,7 @@ OWN_EQUAL = ("php", "powershell", "sql", "mysql", "sqlite", "plpgsql", "cobol", 
 MEASURED = ("java", "csharp", "kotlin", "scala", "dart", "python", "javascript", "typescript", "go", "ruby", "lua", "cpp")      # the length of a text; not in R, where it is 1
 KEEPS = ("java", "kotlin", "go", "javascript", "typescript", "dart", "python", "ruby", "lua", "swift")      # to keep a value or hand it on runs no code of its own there: no copying, converting or destroying
 SAME = ("java", "kotlin", "go", "javascript", "typescript", "dart", "lua")      # x == null asks no method of x
+SCRIPT = ("javascript", "typescript")
 BARE_FIELDS = ("java", "csharp", "cpp", "kotlin", "swift", "scala", "dart")      # `seats` alone may be this.seats
 BARE = ("ruby", "scala", "pascal", "perl")                       # x.name is a call of name there
 JOINS = ("javascript", "typescript", "java", "csharp", "kotlin", "scala")      # "a" + 1 is a text there
@@ -241,9 +242,11 @@ class Lower:
         """resolve(name, node) -> (unit, Signature) of a function that has a `baby:` line, or raises Refused."""
         self.p, self.sig, self.fn, self.node, self.resolve, self.out = profile, sig, name, node, resolve, result
         self.declared, self.steps, self.calls, self.refused = dict(sig.params), [], {}, []
+        self.heads, self.moved = [], []                        # of the loops around: the types at the head, and what they change
         self.inferred = {}                                     # {variable: its type in Rust, where only its use says it} (rust.py)
         self.fetched = set()                                   # the fields of the object that it reads
         self.stored = set()                                    # the fields of the object that it sets
+        self.loose = set()                                     # parameters that may be undefined in TypeScript (check.py)
         self.scales, self.between = {}, between                # {variable: how many decimals it has} (decimals.py)
         if profile.name not in KEEPS and any(t == ANY for t in (sig.result, *(t for _, t in sig.params), *(t for r in sig.records.values() for _, t in r))):
             raise Refused(node, f"any: in {profile.title} a value may run code of its own when it is copied, converted or let go")
@@ -385,6 +388,8 @@ class Lower:
                     tree = (*tree, T.Return(self.result(env, self.node), at=here))
                 except Refused as e:
                     self.refused.append((e.at, e.why))
+            elif self.p.name in SCRIPT and self.sig.result[0] == "opt":
+                self.refused.append(((here[0], 0), "it may end without a result, which is undefined and not null: write `return null`"))
             elif self.sig.result[0] != "opt":
                 self.refused.append(((here[0], 0), f"it may end without a result, and its line says {say(self.sig.result)}"))
         if self.refused:
@@ -528,22 +533,15 @@ class Lower:
     def join(self, a, b):
         if a is None or b is None:
             return b if a is None else a
-        out = {}
-        for x in a.keys() & b.keys():
-            s, t = a[x], b[x]
-            if s == t:
-                out[x] = s
-            elif whole(s) and whole(t):
-                w = s if t[-2] is None else t
-                out[x] = ("int", *w[-2:])
-            elif "opt" in (s[0], t[0]):
-                out[x] = s if s[0] == "opt" else t
-        return out
+        return {x: t for x in a.keys() & b.keys() if (t := both(a[x], b[x])) is not None}
 
     def around(self, body, env):
         """The types that hold at the head of a loop, however often it has run."""
+        env = dict(env)
         for x in assigned(body) & env.keys():
             env[x] = self.declared.get(x, self.sig.result if x == self.out else ("int", *env[x][-2:]) if env[x][0] == "must" else env[x])
+        self.heads.append(env)
+        self.moved.append(assigned(body))
         return env
 
     def s_while(self, s, env):
@@ -557,6 +555,7 @@ class Lower:
             more, after = self.block(step, after)
             inner += more
         self.same(env, after, n)
+        self.heads.pop(), self.moved.pop()
         out = no
         if c[:2] == ("bool", True):
             out = env if any(x[0] == "break" for x in flat(body)) else None
@@ -565,7 +564,10 @@ class Lower:
         return [T.While(tree, inner, (), at=self.at(n))], out
 
     def same(self, env, after, n):
+        """Each variable has to be again what the head of the loop takes it for, also where a break or continue leaves."""
         for x in env if after is not None else ():
+            if x in after and after[x] != env[x] and x in self.moved[-1] and not (whole(env[x]) and whole(after[x])) and not (env[x][0] == after[x][0] == "dec") and both(env[x], after[x]) != env[x]:
+                raise Refused(n, f"{x} changes its type in the loop: it is {say(env[x])} before, and {say(after[x])} here")
             if x not in after or whole(env[x]) and env[x][0] == "must" and after[x] != env[x] and x not in self.declared:
                 raise Refused(n, f"{x} changes its type in the loop")
 
@@ -589,7 +591,8 @@ class Lower:
         inner, after = self.block(body, {**env, x: self.p.int if t == LIT else base(t)})
         self.steps.pop()
         self.same(env, after, n)
-        env.pop(x, None)
+        self.heads.pop(), self.moved.pop()
+        env = {k: t for k, t in env.items() if k != x}
         return [T.For(T.Name(x, "local", at=self.at(n)), T.Prim("range", (a, b), at=self.at(n)), inner, (), at=self.at(n))], env
 
     def s_each(self, s, env):
@@ -606,7 +609,8 @@ class Lower:
         inner, after = self.block(body, {**env, x: t[1]})
         self.steps.pop()
         self.same(env, after, n)
-        env.pop(x, None)
+        self.heads.pop(), self.moved.pop()
+        env = {k: t for k, t in env.items() if k != x}
         at = self.at(n)
         if e[0] == "var" and isinstance(seq, T.Name):          # by its places: a counter in the loop is held against the length
             i = T.Name(f"{x} at", "local", at=at)
@@ -630,15 +634,21 @@ class Lower:
                 raise Refused(n, "it gives a value, and its line has no `->`")
             return [T.Return(T.Const(None, at=self.at(n)), at=self.at(n))], None
         if e is None:
+            if want[0] == "opt" and self.p.name in SCRIPT:
+                raise Refused(n, "it gives undefined here, which is not null: write `return null`")
             return [T.Return(T.Const(None, at=self.at(n)) if want[0] == "opt" else self.result(env, n), at=self.at(n))], None
         return [T.Return(self.give(e, env, want, "the result"), at=self.at(n))], None
 
     def s_break(self, s, env):
+        if self.heads:
+            self.same(self.heads[-1], env, s[-1])
         return [T.Break(at=self.at(s[-1]))], None
 
     def s_continue(self, s, env):
         step = self.steps[-1] if self.steps else []
-        more, _ = self.block(step, env)
+        more, after = self.block(step, env)
+        if self.heads:
+            self.same(self.heads[-1], after, s[-1])
         return [*more, T.Continue(at=self.at(s[-1]))], None
 
     def s_stop(self, s, env):
@@ -675,6 +685,11 @@ class Lower:
                 return tree, dict(env), dict(env)
             if t is None or t[0] != "opt":
                 raise Refused(n, f"{short(n)}: it is never missing")
+            sign = {c.type for c in n.children}
+            if self.p.name == "php" and sign & {"==", "!=", "<>"}:
+                raise Refused(n, f"{short(n)}: in PHP this holds for 0 and \"\" too: write === or !==")
+            if sign & {"===", "!=="} and (x[1] in self.loose or self.p.name == "javascript" and (x[1] in self.declared)):
+                raise Refused(n, f"{short(n)}: it may be undefined, which is not null: write == null or != null")
             tree = T.Cmp(T.Name(x[1], "local", at=at), ("same" if e[1] == "==" else "notsame",), (T.Const(None, at=at),), at=at)
             there, gone = {**env, x[1]: t[1]}, dict(env)
             return (tree, gone, there) if e[1] == "==" else (tree, there, gone)
@@ -1280,6 +1295,19 @@ def called(e, p, records):
         for x in e:
             out += called(x, p, records)
     return out
+
+
+def both(s, t):
+    """The type of a value that is an s or a t. None if there is no word for it."""
+    if s == t:
+        return s
+    if whole(s) and whole(t):
+        w = s if t[-2] is None or s[-2] is not None and s[-2] > t[-2] else t
+        return ("int", *w[-2:])
+    if "opt" in (s[0], t[0]):
+        inner = both(s[1] if s[0] == "opt" else s, t[1] if t[0] == "opt" else t)
+        return ("opt", inner) if inner is not None else None
+    return None
 
 
 def every(body):

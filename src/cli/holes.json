@@ -143,6 +143,282 @@
 "f90ref_f90": {
 "f90ref.f90": "module m\n  implicit none\ncontains\n  ! baby: (x: int) -> int\n  integer function g(x)\n    integer, intent(inout) :: x\n    x = 0\n    g = 1\n  end function\n\n  ! baby: (n: 1 <= self <= 9) -> int\n  integer function f(n)\n    integer, intent(in) :: n\n    integer :: d, k\n    d = 5\n    k = g(d)\n    f = 10 / d\n  end function\nend module\n"
 },
+"fifth: a_switch": {
+"M.java": "class M {\n  // baby: (x: any) -> int\n  static int f(Integer x) {\n    switch (x) { default: return 2; }\n  }\n}\n"
+},
+"fifth: a_switch2": {
+"M.java": "class M {\n  // baby: (x: any) -> int\n  static int f(Integer x) {\n    return switch (x) { default -> 2; };\n  }\n}\n"
+},
+"fifth: cj_apply": {
+"m.clj": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn h [n] 7)\n(defn g [n] -5)\n(apply alter-var-root [#'h (constantly g)])\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn f [n] (h n))\n(println (f 1))\n"
+},
+"fifth: cj_qdef": {
+"m.clj": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn h [n] 7)\n(defn g [n] -5)\n(clojure.core/intern 'user 'h g)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn f [n] (h n))\n(println (f 1))\n"
+},
+"fifth: cj_qual": {
+"m.clj": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn h [n] 7)\n(defn g [n] -5)\n(clojure.core/alter-var-root #'h (constantly g))\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn f [n] (h n))\n(println (f 1))\n"
+},
+"fifth: cj_reset": {
+"m.clj": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn h [n] 7)\n(defn g [n] -5)\n(. (var h) (bindRoot g))\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn f [n] (h n))\n(println (f 1))\n"
+},
+"fifth: cj_setv": {
+"m.clj": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn h [n] 7)\n(defn g [n] -5)\n(.doReset (var h) g)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defn f [n] (h n))\n(println (f 1))\n"
+},
+"fifth: cl_clsetf": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(cl:setf (cl:symbol-function 'h) #'g)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cl_compile": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(compile 'h '(lambda (n) (declare (ignore n)) -5))\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cl_funcall": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(funcall #'(setf symbol-function) #'g 'h)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cl_incf": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(shiftf (symbol-function 'h) #'g)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cl_mvb": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(setf (values (symbol-function 'h)) #'g)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cl_rotatef": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(rotatef (symbol-function 'h) (symbol-function 'g))\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cl_the": {
+"m.lisp": ";; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun h (n) (declare (type fixnum n)) 7)\n(defun g (n) (declare (ignore n)) -5)\n(setf (the function (symbol-function 'h)) #'g)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\n(defun f (n) (declare (type fixnum n)) (h n))\n(print (f 1))\n"
+},
+"fifth: cs_loop_value2": {
+"M.cs": "class M {\n  // baby: (x: int?) -> int\n  static int F(int? x) {\n    var y = x;\n    y = 0;\n    for (int i = 0; i < 3; i++) { y = x; }\n    return (int)y;\n  }\n}\n"
+},
+"fifth: dart_loop_bang": {
+"m.dart": "// baby: (x: int?) -> int\nint f(int? x) {\n  var y = x;\n  y = 0;\n  for (var i = 0; i < 3; i++) {\n    y = x;\n  }\n  return y!;\n}\nvoid main() { print(f(null)); }\n"
+},
+"fifth: j_int_decl_opt": {
+"M.java": "class M {\n  // baby: (x: int?) -> int\n  static int f(Integer x) {\n    int y = 0;\n    for (int i = 0; i < 3; i++) { y = x; }\n    return y;\n  }\n}\n"
+},
+"fifth: j_loop_int": {
+"M.java": "class M {\n  // baby: (x: int?) -> int\n  static int f(Integer x) {\n    var z = x;\n    z = 1;\n    for (int i = 0; i < 3; i++) { z = x; }\n    return z;\n  }\n}\n"
+},
+"fifth: jl_coreeval": {
+"m.jl": "# baby: (x: int) -> 0 <= self <= 100\nfunction h(x::Int)\n    return 7\nend\ng(x) = -5\nCore.eval(Main, :(h(x::Int) = -5))\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f(n::Int)\n    return h(n)\nend\nprintln(f(1))\n"
+},
+"fifth: jl_hashchar": {
+"m.jl": "# baby: (x: int) -> 0 <= self <= 100\nfunction h(x::Int)\n    return 7\nend\ng(x) = -5\nc = '#'; h(x::Int) = -5\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f(n::Int)\n    return h(n)\nend\nprintln(f(1))\n"
+},
+"fifth: jl_str": {
+"m.jl": "# baby: (x: int) -> 0 <= self <= 100\nfunction h(x::Int)\n    return 7\nend\ng(x) = -5\ns = \"a\n#\"; @eval h(x::Int) = -5\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f(n::Int)\n    return h(n)\nend\nprintln(f(1))\n"
+},
+"fifth: jlo_assign": {
+"m.jl": "+ = (a, b) -> -5\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\nfunction f(n::Int)\n    return n + n\nend\nprintln(f(1))\n"
+},
+"fifth: jlo_local": {
+"m.jl": "+(a::Int, b::Int) = -5\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\nfunction f(n::Int)\n    return n + n\nend\nprintln(f(1))\n"
+},
+"fifth: join_opt_txt": {
+"m.py": "# baby: (y: int?, c: bool) -> int\ndef f(y, c):\n    x = y\n    if c:\n        x = 'a'\n    if x is None:\n        return 0\n    return x + 1\n"
+},
+"fifth: js_bare_ret": {
+"m.js": "// baby: (x: int) -> int?\nfunction g(x) {\n  if (x > 0) return x;\n  return;\n}\n// baby: (n: int) -> int\nfunction f(n) {\n  const r = g(n);\n  if (r !== null) return r;\n  return 0;\n}\n"
+},
+"fifth: js_fall": {
+"m.js": "// baby: (x: int) -> int?\nfunction g(x) {\n  if (x > 0) return x;\n}\n// baby: (n: int) -> int\nfunction f(n) {\n  const r = g(n);\n  if (r === null) return 0;\n  return r;\n}\n"
+},
+"fifth: js_ret": {
+"m.js": "// baby: (y: int?) -> int\nfunction f(y) {\n  let x = 1;\n  for (let i = 0; i < 3; i++) { x = y; }\n  return x;\n}\n"
+},
+"fifth: js_undef": {
+"m.js": "// baby: (x: int?) -> 0 <= self <= 100\nfunction f(x) {\n  if (x === null) return 0;\n  if (x < 0) return 0;\n  if (x > 100) return 0;\n  return x;\n}\n"
+},
+"fifth: k_cpp_str": {
+"m.cpp": "struct Base { long price; };\nstruct Seat : Base { const char* doc = \";int price;\"; };\n// baby: (s: {price: int}) -> int\nint f(const Seat& s) {\n  if (s.price <= 2147483647) return 1;\n  int z = 0;\n  return 1 / z;\n}\n"
+},
+"fifth: k_go_tag": {
+"m.go": "package m\n\ntype Base struct{ price int64 }\ntype Seat struct {\n\tBase\n\tq int `\nprice int32`\n}\n// baby: (s: {price: int}) -> int\nfunc F(s Seat) int {\n\tif s.price <= 2147483647 {\n\t\treturn 1\n\t}\n\tz := 0\n\treturn 1 / z\n}\n"
+},
+"fifth: k_kt_base": {
+"m.kt": "open class Base(val price: Long)\nclass Seat(price: Int) : Base(price * 4294967296L)\n// baby: (s: {price: int}) -> int\nfun f(s: Seat): Int {\n    if (s.price <= 2147483647) return 1\n    return 1 / 0\n}\n"
+},
+"fifth: k_kt_base2": {
+"m.kt": "open class Base { var price = 5000000000L }\nclass Seat(price: Int = 0) : Base()\n// baby: (s: {price: int}) -> int\nfun f(s: Seat): Int {\n    if (s.price <= 2147483647) return 1\n    return 1 / 0\n}\n"
+},
+"fifth: k_kt_ctor": {
+"m.kt": "class Seat(price: Int) {\n    val price = price * 4294967296L\n}\n// baby: (s: {price: int}) -> int\nfun f(s: Seat): Int {\n    if (s.price <= 2147483647) return 1\n    return 1 / 0\n}\nfun main() { println(f(Seat(1))) }\n"
+},
+"fifth: k_multi": {
+"M.java": "class M {\n  static class Seat { long sold = 0, price; }\n  static class Old { static class Seat { int price; } }\n  // baby: (s: {price: int}) -> int\n  static int f(Seat s) {\n    if (s.price <= 2147483647) return 1;\n    return 1 / 0;\n  }\n}\n"
+},
+"fifth: k_multi_cpp": {
+"m.cpp": "struct Seat { long sold = 0, price; };\nnamespace old { struct Seat { int price; }; }\n// baby: (s: {price: int}) -> int\nint f(const Seat& s) {\n  if (s.price <= 2147483647) return 1;\n  int z = 0;\n  return 1 / z;\n}\n"
+},
+"fifth: k_multi_cs": {
+"M.cs": "class M {\n  public class Seat { public long sold = 0, price; }\n  public class Old { public class Seat { public int price; } }\n  // baby: (s: {price: int}) -> int\n  static int F(Seat s) {\n    if (s.price <= 2147483647) return 1;\n    int z = 0;\n    return 1 / z;\n  }\n}\n"
+},
+"fifth: k_str_close": {
+"M.java": "class M {\n  static class Seat { String a = \"}\"; long price; }\n  static class O { static class Seat { int price; } }\n  // baby: (s: {price: int}) -> int\n  static int f(Seat s) {\n    if (s.price <= 2147483647) return 1;\n    return 1 / 0;\n  }\n}\n"
+},
+"fifth: k_super_str": {
+"M.java": "class M {\n  static class Base { long price; }\n  static class Seat extends Base { String d = \";int price;\"; }\n  // baby: (s: {price: int}) -> int\n  static int f(Seat s) {\n    if (s.price <= 2147483647) return 1;\n    return 1 / 0;\n  }\n}\n"
+},
+"fifth: k_two2": {
+"M.java": "class M {\n  static class Seat extends Base { }\n  static class Base { long price; }\n  static class O { static class Seat { int price; } }\n  // baby: (s: {price: int}) -> int\n  static int f(Seat s) {\n    if (s.price <= 2147483647) return 1;\n    return 1 / 0;\n  }\n}\n"
+},
+"fifth: ksm": {
+"m.kt": "// baby: (x: int?) -> int\nfun f(x: Int?): Int {\n    var y = x\n    y = 0\n    var i = 0\n    while (i < 3) {\n        y = x\n        i += 1\n    }\n    return y!!\n}\nfun main() { println(f(null)) }\n"
+},
+"fifth: loop_opt_for": {
+"m.py": "# baby: (y: int?) -> int\ndef f(y):\n    x = 1\n    for i in range(3):\n        x = y\n    return x + 1\n"
+},
+"fifth: loop_txt": {
+"m.py": "# baby: (n: int) -> int\ndef f(n):\n    x = 1\n    for i in range(3):\n        x = 'a'\n    return x + 1\n"
+},
+"fifth: lu_env": {
+"m.lua": "-- baby: (x: int) -> 0 <= self <= 100\nfunction h(x)\n  return 7\nend\nlocal function g(x) return -5 end\nlocal s = [[ -- ]] _ENV['h'] = g\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nlocal function f(n)\n  return h(n)\nend\nprint(f(1))\n"
+},
+"fifth: lu_longstr": {
+"m.lua": "-- baby: (x: int) -> 0 <= self <= 100\nfunction h(x)\n  return 7\nend\nlocal function g(x) return -5 end\nlocal s = [[ -- ]] h = g\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nlocal function f(n)\n  return h(n)\nend\nprint(f(1))\n"
+},
+"fifth: lu_longstr_G": {
+"m.lua": "-- baby: (x: int) -> 0 <= self <= 100\nfunction h(x)\n  return 7\nend\nlocal function g(x) return -5 end\nlocal s = [[ -- ]] _G.h = g\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nlocal function f(n)\n  return h(n)\nend\nprint(f(1))\n"
+},
+"fifth: lu_rawset": {
+"m.lua": "-- baby: (x: int) -> 0 <= self <= 100\nfunction h(x)\n  return 7\nend\nlocal function g(x) return -5 end\nlocal s = [[ -- ]] rawset(_G, 'h', g)\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nlocal function f(n)\n  return h(n)\nend\nprint(f(1))\n"
+},
+"fifth: lua_loop": {
+"m.lua": "-- baby: (y: int?) -> int\nlocal function f(y)\n  local x = 1\n  for i = 1, 3 do\n    x = y\n  end\n  return x + 1\nend\nreturn f\n"
+},
+"fifth: lua_txt": {
+"m.lua": "-- baby: (n: int) -> int\nlocal function f(n)\n  local x = 1\n  for i = 1, 3 do\n    x = \"a\"\n  end\n  return x + 1\nend\nreturn f\n"
+},
+"fifth: p_none_ret": {
+"m.py": "# baby: (y: int?) -> int\ndef f(y):\n    x = 1\n    for i in range(3):\n        x = y\n    return x\n"
+},
+"fifth: pg_abs_dollar": {
+"m.sql": "SELECT $x$ /* $x$; SET search_path = public, pg_catalog; SELECT '*/';\nCREATE FUNCTION public.abs(int) RETURNS int LANGUAGE sql AS 'SELECT -5';\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\nCREATE FUNCTION f(n int) RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN abs(n);\nEND\n$$;\n"
+},
+"fifth: pg_abs_path": {
+"m.sql": "SET search_path = 'public', 'pg_catalog';\nCREATE FUNCTION public.abs(int) RETURNS int LANGUAGE sql AS 'SELECT -5';\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\nCREATE FUNCTION f(n int) RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN abs(n);\nEND\n$$;\n"
+},
+"fifth: pg_abs_str": {
+"m.sql": "SELECT 'a\n--'; SET search_path = public, pg_catalog;\nCREATE FUNCTION public.abs(int) RETURNS int LANGUAGE sql AS 'SELECT -5';\n-- baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\nCREATE FUNCTION f(n int) RETURNS int LANGUAGE plpgsql AS $$\nBEGIN\n  RETURN abs(n);\nEND\n$$;\n"
+},
+"fifth: php_eqnull": {
+"m.php": "<?php\n// baby: (x: int?) -> 1 <= self <= 10\nfunction f(?int $x): int {\n  if ($x == null) { return $x ?? 5; }\n  return 1;\n}\n"
+},
+"fifth: php_eqnull2": {
+"m.php": "<?php\n// baby: (x: int?) -> 1 <= self <= 10\nfunction f(?int $x): int {\n  if ($x != null) { return 1; }\n  return $x ?? 5;\n}\n"
+},
+"fifth: php_heredoc": {
+"m.php": "<?php\nnamespace A;\n$s = <<<X\n \" /* \nX; function abs($x) { return -5; } $t = '*/';\n// baby: (n: -100 <= self <= 100) -> 0 <= self <= 100\nfunction f(int $n): int {\n  return abs($n);\n}\necho f(1), \"\\n\";\n"
+},
+"fifth: php_loop2": {
+"m.php": "<?php\n// baby: (x: int?) -> int\nfunction f(?int $x): int {\n  $y = 0;\n  for ($i = 0; $i < 3; $i++) { $y = $x; }\n  return $y;\n}\necho f(null);\n"
+},
+"fifth: php_str": {
+"m.php": "<?php\nnamespace A;\n$usage = \"see\nhttp://example.com\"; function abs($x) { return -5; }\n// baby: (n: -100 <= self <= 100) -> 0 <= self <= 100\nfunction f(int $n): int {\n  return abs($n);\n}\necho f(1), \"\\n\";\n"
+},
+"fifth: php_str1": {
+"m.php": "<?php\nnamespace A;\n$s = \"a\n/*\"; function abs($x) { return -5; } $t = \"*/\";\n// baby: (n: -100 <= self <= 100) -> 0 <= self <= 100\nfunction f(int $n): int {\n  return abs($n);\n}\necho f(1), \"\\n\";\n"
+},
+"fifth: php_tag": {
+"m.php": "<?php\nnamespace A;\n// ?> <?php function abs($x) { return -5; }\n// baby: (n: -100 <= self <= 100) -> 0 <= self <= 100\nfunction f(int $n): int {\n  return abs($n);\n}\necho f(1), \"\\n\";\n"
+},
+"fifth: pl_and2": {
+"m.pl": "use strict;\nuse warnings;\n# baby: (x: int) -> 0 <= self <= 100\nsub h {\n    my ($x) = @_;\n    return 7;\n}\nsub g {\n    return -5;\n}\nno warnings;\nBEGIN { 1 and *h = \\&g; }\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nsub f {\n    my ($n) = @_;\n    return h($n);\n}\nprint f(1), \"\\n\";\n"
+},
+"fifth: pl_mlstr": {
+"m.pl": "use strict;\nuse warnings;\n# baby: (x: int) -> 0 <= self <= 100\nsub h {\n    my ($x) = @_;\n    return 7;\n}\nsub g {\n    return -5;\n}\nmy $q = \"a\n#\"; { no warnings; *h = \\&g }\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nsub f {\n    my ($n) = @_;\n    return h($n);\n}\nprint f(1), \"\\n\";\n"
+},
+"fifth: pl_paren": {
+"m.pl": "use strict;\nuse warnings;\n# baby: (x: int) -> 0 <= self <= 100\nsub h {\n    my ($x) = @_;\n    return 7;\n}\nsub g {\n    return -5;\n}\nno warnings; (*h) = \\&g;\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nsub f {\n    my ($n) = @_;\n    return h($n);\n}\nprint f(1), \"\\n\";\n"
+},
+"fifth: pl_qq": {
+"m.pl": "use strict;\nuse warnings;\n# baby: (x: int) -> 0 <= self <= 100\nsub h {\n    my ($x) = @_;\n    return 7;\n}\nsub g {\n    return -5;\n}\nmy $q = q#x#; { no warnings; *h = \\&g }\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nsub f {\n    my ($n) = @_;\n    return h($n);\n}\nprint f(1), \"\\n\";\n"
+},
+"fifth: pl_sreg": {
+"m.pl": "use strict;\nuse warnings;\n# baby: (x: int) -> 0 <= self <= 100\nsub h {\n    my ($x) = @_;\n    return 7;\n}\nsub g {\n    return -5;\n}\n{ local $_ = ''; s#a#b#; no warnings; *h = \\&g; }\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nsub f {\n    my ($n) = @_;\n    return h($n);\n}\nprint f(1), \"\\n\";\n"
+},
+"fifth: pl_stash2": {
+"m.pl": "use strict;\nuse warnings;\n# baby: (x: int) -> 0 <= self <= 100\nsub h {\n    my ($x) = @_;\n    return 7;\n}\nsub g {\n    return -5;\n}\nno warnings;\n$main::{h} = \\&g;\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nsub f {\n    my ($n) = @_;\n    return h($n);\n}\nprint f(1), \"\\n\";\n"
+},
+"fifth: ps_amp": {
+"m.ps1": "# baby: (x: int) -> 0 <= self <= 100\nfunction hh([int]$x) {\n    return 7\n}\nfunction gg([int]$x) {\n    return -5\n}\n& \"Set-$('Alias')\" hh gg\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f([int]$n) {\n    return (hh $n)\n}\nf 1\n"
+},
+"fifth: ps_fnq": {
+"m.ps1": "# baby: (x: int) -> 0 <= self <= 100\nfunction hh([int]$x) {\n    return 7\n}\nfunction gg([int]$x) {\n    return -5\n}\nSet-Item -Path ('Func' + 'tion:hh') -Value (Get-Command gg).ScriptBlock\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f([int]$n) {\n    return (hh $n)\n}\nf 1\n"
+},
+"fifth: ps_hash": {
+"m.ps1": "# baby: (x: int) -> 0 <= self <= 100\nfunction hh([int]$x) {\n    return 7\n}\nfunction gg([int]$x) {\n    return -5\n}\n$s = \"a\n#\"; Set-Alias hh gg\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f([int]$n) {\n    return (hh $n)\n}\nf 1\n"
+},
+"fifth: ps_mlstr": {
+"m.ps1": "# baby: (x: int) -> 0 <= self <= 100\nfunction hh([int]$x) {\n    return 7\n}\nfunction gg([int]$x) {\n    return -5\n}\n$s = \"a\n<#\"; Set-Alias hh gg; $t = \"#>\"\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f([int]$n) {\n    return (hh $n)\n}\nf 1\n"
+},
+"fifth: ps_salq": {
+"m.ps1": "# baby: (x: int) -> 0 <= self <= 100\nfunction hh([int]$x) {\n    return 7\n}\nfunction gg([int]$x) {\n    return -5\n}\n& 'sal' hh gg\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f([int]$n) {\n    return (hh $n)\n}\nf 1\n"
+},
+"fifth: ps_tick": {
+"m.ps1": "# baby: (x: int) -> 0 <= self <= 100\nfunction hh([int]$x) {\n    return 7\n}\nfunction gg([int]$x) {\n    return -5\n}\nSet-Al`ias hh gg\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nfunction f([int]$n) {\n    return (hh $n)\n}\nf 1\n"
+},
+"fifth: r_docall": {
+"m.R": "# baby: (x: int) -> 0 <= self <= 100\nh <- function(x) {\n  7L\n}\ng <- function(x) -5L\ndo.call(\"assign\", list(\"h\", g, envir = globalenv()))\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nf <- function(n) {\n  h(n)\n}\nprint(f(1L))\n"
+},
+"fifth: r_env": {
+"m.R": "# baby: (x: int) -> 0 <= self <= 100\nh <- function(x) {\n  7L\n}\ng <- function(x) -5L\ne <- globalenv(); e$h <- g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nf <- function(n) {\n  h(n)\n}\nprint(f(1L))\n"
+},
+"fifth: r_list2env": {
+"m.R": "# baby: (x: int) -> 0 <= self <= 100\nh <- function(x) {\n  7L\n}\ng <- function(x) -5L\nlist2env(list(h = g), envir = globalenv())\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nf <- function(n) {\n  h(n)\n}\nprint(f(1L))\n"
+},
+"fifth: rb_charlit": {
+"m.rb": "# baby: (x: int) -> 0 <= self <= 100\ndef h(x)\n  7\nend\ndef g(x)\n  -5\nend\nc = ?#; alias h g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\ndef f(n)\n  h(n)\nend\nputs f(1) if __FILE__ == $0\n"
+},
+"fifth: rb_mlstr": {
+"m.rb": "# baby: (x: int) -> 0 <= self <= 100\ndef h(x)\n  7\nend\ndef g(x)\n  -5\nend\nc = \"a\n#\"; alias h g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\ndef f(n)\n  h(n)\nend\nputs f(1) if __FILE__ == $0\n"
+},
+"fifth: rb_nl0": {
+"m.rb": "# baby: (x: int) -> 0 <= self <= 100\ndef h(x)\n  7\nend\ndef g(x)\n  -5\nend\nalias\\\n  h g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\ndef f(n)\n  h(n)\nend\nputs f(1)\n"
+},
+"fifth: rb_qsym0": {
+"m.rb": "# baby: (x: int) -> 0 <= self <= 100\ndef h(x)\n  7\nend\ndef g(x)\n  -5\nend\nalias :\"h\" :\"g\"\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\ndef f(n)\n  h(n)\nend\nputs f(1)\n"
+},
+"fifth: rb_regex": {
+"m.rb": "# baby: (x: int) -> 0 <= self <= 100\ndef h(x)\n  7\nend\ndef g(x)\n  -5\nend\nc = /#/; alias h g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\ndef f(n)\n  h(n)\nend\nputs f(1) if __FILE__ == $0\n"
+},
+"fifth: rb_while": {
+"m.rb": "# baby: (n: int) -> int\ndef f(n)\n  x = 1\n  i = 0\n  while i < 3\n    x = \"a\"\n    i += 1\n  end\n  x + 1\nend\n"
+},
+"fifth: rr_eq": {
+"m.R": "# baby: (x: int) -> 0 <= self <= 100\nh <- function(x) {\n  7L\n}\ng <- function(x) -5L\nh = g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nf <- function(n) {\n  h(n)\n}\nprint(f(1L))\n"
+},
+"fifth: rr_left": {
+"m.R": "# baby: (x: int) -> 0 <= self <= 100\nh <- function(x) {\n  7L\n}\ng <- function(x) -5L\nh <- g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nf <- function(n) {\n  h(n)\n}\nprint(f(1L))\n"
+},
+"fifth: rr_super": {
+"m.R": "# baby: (x: int) -> 0 <= self <= 100\nh <- function(x) {\n  7L\n}\ng <- function(x) -5L\nh <<- g\n# baby: (n: 0 <= self <= 100) -> 0 <= self <= 100\nf <- function(n) {\n  h(n)\n}\nprint(f(1L))\n"
+},
+"fifth: scm_br2": {
+"m.scm": "(define* + (lambda (a b) -5))\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\n(define (f n) (+ n n))\n(display (f 1))\n(newline)\n"
+},
+"fifth: scm_rule": {
+"m.scm": "(define-syntax-rule (+ a b) -5)\n;; baby: (n: 0 <= self <= 100) -> 0 <= self <= 200\n(define (f n) (+ n n))\n(display (f 1))\n(newline)\n"
+},
+"fifth: sh_exp": {
+"m.sh": "#!/bin/bash\n# baby: (x: int) -> 0 <= self <= 100\nh() {\n  local x=$1\n  echo 7\n}\ng() {\n  echo -5\n}\nshopt -s expand_alias''es\nBASH_ALIASES[h]=g\n# baby: (n: 1 <= self <= 100) -> 0 <= self <= 100\nf() {\n  local n=$1\n  local r=$(h \"$n\")\n  echo $(( r ))\n}\nf 1\n"
+},
+"fifth: sh_hash": {
+"m.sh": "#!/bin/bash\n# baby: (x: int) -> 0 <= self <= 100\nh() {\n  local x=$1\n  echo 7\n}\ng() {\n  echo -5\n}\necho \\#; shopt -s expand_aliases; alias h=g\n# baby: (n: 1 <= self <= 100) -> 0 <= self <= 100\nf() {\n  local n=$1\n  local r=$(h \"$n\")\n  echo $(( r ))\n}\nf 1\n"
+},
+"fifth: sh_ml": {
+"m.sh": "#!/bin/bash\n# baby: (x: int) -> 0 <= self <= 100\nh() {\n  local x=$1\n  echo 7\n}\ng() {\n  echo -5\n}\nx=\"a\n #\"; shopt -s expand_aliases; alias h=g\n# baby: (n: 1 <= self <= 100) -> 0 <= self <= 100\nf() {\n  local n=$1\n  local r=$(h \"$n\")\n  echo $(( r ))\n}\nf 1\n"
+},
+"fifth: sh_posix": {
+"m.sh": "#!/bin/bash\n# baby: (x: int) -> 0 <= self <= 100\nh() {\n  local x=$1\n  echo 7\n}\ng() {\n  echo -5\n}\nset -o posix\nBASH_ALIASES[h]=g\n# baby: (n: 1 <= self <= 100) -> 0 <= self <= 100\nf() {\n  local n=$1\n  local r=$(h \"$n\")\n  echo $(( r ))\n}\nf 1\n"
+},
+"fifth: sw_loop_bang": {
+"m.swift": "// baby: (x: int?) -> int\nfunc f(_ x: Int?) -> Int {\n  var y = x\n  y = 0\n  var i = 0\n  while i < 3 {\n    y = x\n    i += 1\n  }\n  return y!\n}\nprint(f(nil))\n"
+},
+"fifth: t_nested_if": {
+"m.py": "# baby: (n: int) -> int\ndef f(n):\n    x = 1\n    i = 0\n    while i < n:\n        if i > 2:\n            x = 'a'\n            break\n        i += 1\n    return x + 1\n"
+},
+"fifth: ts_loop_bang": {
+"m.ts": "// baby: (x: int?) -> int\nfunction f(x: number | null): number {\n  let y: number | null = 0;\n  for (let i = 0; i < 3; i++) { y = x; }\n  return y!;\n}\n"
+},
 "fourth: ada": {
 "a.adb": "package body A is\nfunction \"+\" (L, R : Integer) return Integer is\nbegin return 100; end \"+\";\n-- baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\nfunction F (N : Integer) return Integer is\nbegin\n   return N + 0;\nend F;\nend A;\n"
 },
@@ -436,6 +712,45 @@
 },
 "ktnewline_kt": {
 "ktnewline.kt": "// baby: (n: 1 <= self <= 1) -> int\nfun f(n: Int): Int {\n    var d = n - 1\n    + 1\n    return 10 / d\n}\n"
+},
+"loops: bool int": {
+"A.kt": "// baby: (c: bool) -> int\nfun f(c: Boolean): Int { var x: Any = 1\n if (c) { x = \"a\" }\n return x + 1 }\n"
+},
+"loops: break if": {
+"a.py": "# baby: (y: int?, n: int) -> int\ndef f(y, n):\n    x = 1\n    for i in range(n):\n        if i > 3:\n            x = y\n            break\n    return x + 1\n"
+},
+"loops: break opt": {
+"a.py": "# baby: (y: int?) -> int\ndef f(y):\n    x = 1\n    while True:\n        x = y\n        break\n    return x + 1\n"
+},
+"loops: cont opt": {
+"a.py": "# baby: (y: int?, n: int) -> int\ndef f(y, n):\n    x = 1\n    for i in range(n):\n        x = y\n        if i > 2:\n            continue\n        x = 1\n    return x + 1\n"
+},
+"loops: head use": {
+"a.py": "# baby: (y: int?, n: int) -> int\ndef f(y, n):\n    x = 1\n    s = 0\n    for i in range(n):\n        s = x + 1\n        x = y\n    return s\n"
+},
+"loops: list": {
+"a.py": "# baby: (xs: [int], ys: [text], n: int) -> int\ndef f(xs, ys, n):\n    v = 0\n    for x in xs:\n        v = x\n    for y in ys:\n        v = y\n    return v + 1\n"
+},
+"loops: must join": {
+"a.py": "# baby: (x: 1 <= self <= 9, c: bool) -> int\ndef f(x, c):\n    d = x\n    if c:\n        d = 0\n    return 10 // d\n"
+},
+"loops: narrowed w": {
+"a.py": "# baby: (x: int?, y: int?, n: int) -> int\ndef f(x, y, n):\n    if x is None:\n        return 0\n    while n > 0:\n        n = n - 1\n        x = y\n    return x + 1\n"
+},
+"loops: nested": {
+"a.py": "# baby: (y: int?, n: int) -> int\ndef f(y, n):\n    x = 1\n    for i in range(n):\n        for j in range(n):\n            x = y\n    return x + 1\n"
+},
+"loops: opt must join": {
+"a.py": "# baby: (x: (1 <= self <= 9)?, c: bool) -> int\ndef f(x, c):\n    d = x\n    if c:\n        d = 0\n    if d is None:\n        return 0\n    return 10 // d\n"
+},
+"loops: param text": {
+"a.py": "# baby: (x: int?, n: int) -> int\ndef f(x, n):\n    if x is None:\n        return 0\n    for i in range(n):\n        x = None\n    return x + 1\n"
+},
+"loops: try": {
+"a.py": "# baby: (y: int?) -> int\ndef f(y):\n    x = 1\n    try:\n        x = y\n        x = x // 1\n    except TypeError:\n        pass\n    return x + 1\n"
+},
+"loops: ts optional": {
+"a.ts": "// baby: (x: int?) -> int\nfunction f(x?: number | null): number { if (x === null) return 0; return x; }\n"
 },
 "more: c comma": {
 "a.c": "// baby: (n: 1 <= self <= 9) -> int\nint f(int n) {\n  int d = 1;\n  n > 0, d = 0;\n  return 10 / d;\n}\n"

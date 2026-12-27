@@ -397,22 +397,32 @@ def field_kind(p, bodies, f):
         return out
     for body in bodies:
         s = re.sub(r"/\*.*?\*/|//[^\n]*|--[^\n]*" if p.name == "ada" else r"/\*.*?\*/|//[^\n]*", " ", body, flags=re.S)
-        s = s if p.name in ("pascal", "ada") else own(s)
+        s = s if p.name in ("pascal", "ada") else own(re.sub(r"(?s)\"\"\".*?\"\"\"|\"(?:\\.|[^\"\\\n])*\"|`[^`]*`|'(?:\\.|[^'\\\n])'", "0", s))
         flags = re.I if p.ignores_case else 0
         if p.name in FIRST:
-            for piece in re.split(r"[;{}()]|=>", s):
+            pieces = re.split(r"([;{}()]|=>)", s)
+            for piece, end in zip(pieces[::2], [*pieces[1::2], ""]):
                 m = re.search(rf"^(.*?)\b{re.escape(f)}\b\s*(=|,|\[|$)", piece.strip(), flags | re.S)
-                if not m or "=" in m[1] or "return" in m[1]:
+                if m and end == "(" and not m[2] and p.name in ("java", "csharp", "dart"):
+                    continue                                   # a method that is called the same
+                if not m or "return" in m[1]:
                     continue
                 before = m[1].split(",")
+                if "=" in m[1]:                                # long sold = 0, price
+                    if before[-1].strip() or "=" not in before[0] and len(before) > 1 and any("=" in q for q in before[1:]) and not words_of(before[0]):
+                        continue
+                    before[0] = before[0].split("=")[0]
                 mine = before[-1].strip()
                 t = mine if words_of(mine) else before[0].rsplit(None, 1)[0] if words_of(before[0]) else ""
-                t = re.sub(r"@\w+|\b(public|private|protected|internal|required|unowned|weak|init)\b", " ", t)
-                if words_of(t) and not re.search(r"[-+/%.]", t.replace("::", "")):
+                t = re.sub(r"@\w+|\b(public|private|protected|internal|required|unowned|weak|init|final|static|volatile|transient|readonly)\b", " ", t).strip()
+                if words_of(t) and not re.search(r"[-+/%]" if re.fullmatch(r"[\w.]+(?:\s*<[\w.,?<>\[\]\s]*>)?[\[\]\s?]*", t) else r"[-+/%.]", t.replace("::", "")):
                     out.add(kind(p, t + ("[]" if m[2] == "[" else "")))
         elif p.name == "go":
             for m in re.finditer(rf"(?m)^\s*(?:\w+\s*,\s*)*{re.escape(f)}\b(?:\s*,\s*\w+)*\s+([^\s`]+)", s.replace("{", "\n").replace(";", "\n")):
                 out.add(kind(p, m[1]))
+        elif p.name == "kotlin":                               # a parameter without val is no field
+            for m in re.finditer(rf"\bva[lr]\s+{re.escape(f)}\b(?:\s*:\s*([^,;=)}}\n]+))?", s):
+                out.add(kind(p, m[1]) if m[1] else ("odd", "of the value it gets"))
         else:
             for m in re.finditer(rf"\b{re.escape(f)}\b(?:\s*,\s*\w+)*\s*:\s*([^,;=)}}\n]+)", s, flags):
                 out.add(kind(p, m[1]))
