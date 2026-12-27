@@ -129,7 +129,94 @@ def count(f, n):
     return len(ps) - free, None if any("..." in text(x) or re.search(r"\b(params|vararg)\b|^\*", text(x)) for x in ps) else len(ps)
 
 
-def find(p, by, f, caller, name, n):
+# What loads another file, or names what it holds: the first group that is there says which.
+LOADS = {
+    "php": r"\b(?:require|include)(?:_once)?\b[^;\n]*?['\"]([^'\"\n]+)['\"]",
+    "ruby": r"^[ \t]*(?:require|require_relative|load)\b[ (]*['\"]([^'\"\n]+)",
+    "r": r"^[^#\n]*\bsource\(\s*['\"]([^'\"\n]+)",
+    "shell": r"^[ \t]*(?:source|\.)[ \t]+[\"']?([^\s\"';]+)",
+    "lua": r"^(?:(?!--)[^\n])*\b(?:require|dofile)\s*\(?\s*['\"]([^'\"\n]+)",
+    "julia": r"^[^#\n]*\binclude\(\s*\"([^\"\n]+)\"|^[ \t]*(?:using|import)[ \t]+([\w., :\t]+)",
+    "perl": r"^[ \t]*(?:use|require|do)[ \t]+['\"]?([\w:./]+)",
+    "powershell": r"^[ \t]*\.[ \t]+[\"']?([^\"'\n]+)|^[ \t]*(?:Import-Module|using module)[ \t]+[\"']?([^\s\"']+)",
+    "dart": r"^[ \t]*(?:import|part|part of)[ \t]+['\"]([^'\"\n]+)",
+    "fortran": r"^[ \t]*use\b[ \t]*(?:,[^:\n]*)?(?:::)?[ \t]*(\w+)",
+    "pascal": r"\buses\s+([^;]+);",
+    "ada": r"\buse\s+(?!type\b)([^;]+);",
+    **dict.fromkeys(("c", "cpp", "objc"), r"^[ \t]*#[ \t]*(?:include|import)[ \t]+\"([^\"\n]+)\""),
+    **dict.fromkeys(("commonlisp", "scheme"), r"^[^;\n]*\((?:load|include|require)\s+[#']*[\":]?([^\"\s()]+)"),
+    "clojure": r"^[^;\n]*(?:\(load-file\s+\"([^\"\n]+)\"|\[([\w.-]+)[^\]]*:(?:refer|as)\b|\(:use\s+\[?([\w.-]+))",
+}
+ONE_SPACE = ("php", "ruby", "r", "shell", "lua", "julia", "perl", "powershell", "commonlisp", "scheme")     # a file that loads both puts them in one space of names
+PACKAGE = {"kotlin": r"^[ \t]*package[ \t]+([\w.]+)", "scala": r"^[ \t]*package[ \t]+([\w.]+)", "php": r"^[ \t]*namespace[ \t]+([\w\\]+)", "perl": r"^[ \t]*package[ \t]+([\w:]+)",
+           "commonlisp": r"^\(in-package\s+[#:'\"]*([\w.-]+)", "clojure": r"^\(ns\s+([\w.-]+)"}
+
+
+def package(p, source):
+    m = re.search(PACKAGE[p.name], source, re.M)
+    return m[1].lower() if m else ""
+
+
+def stem(path):
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def loaded(p, source, path, name, holds):
+    """Does this text load the file `path`, or the module that it holds?"""
+    flags = re.M | (re.I if p.ignores_case or p.name in ("powershell", "commonlisp") else 0)
+    fold = lambda x: x.lower().replace("-", "_")
+    want = {fold(stem(path)), *map(fold, holds)}
+    for m in re.finditer(LOADS[p.name], source, flags):
+        for one in re.split(r"[,\s]+", next(g for g in m.groups() if g)):
+            one = one.strip("\"'$ ")
+            if os.path.splitext(one)[1].lower() in (*p.ext, ".h", ".hpp", ".pm", ".psm1"):
+                one = os.path.splitext(one)[0]
+            parts = [fold(x) for x in re.split(r"[/\\.:]+", one) if x]
+            if parts and parts[-1] in want:
+                return True
+    return False
+
+
+def visible(p, f, h, g, files):
+    """May code in the file f mean the free function g of the file h by its bare name? files: [(path, text)] of the language."""
+    if h is f:
+        return True
+    text_of = lambda data: data.decode("utf-8", "replace")
+    here, there, name = text_of(f.data), text_of(h.data), g.name
+    if p.name in ("kotlin", "scala"):
+        a, b = package(p, here), package(p, there)
+        return a == b or p.name == "scala" and a.startswith(b + ".") or bool(re.search(rf"(?mi)^[ \t]*import[ \t]+{re.escape(b)}\.(?:{re.escape(name)}|\*|_|given)[ \t]*;?[ \t]*(//.*)?$", here))
+    if p.name == "rust":
+        home_ = stem(h.path) if stem(h.path) != "mod" else os.path.basename(os.path.dirname(os.path.abspath(h.path)))
+        for m in re.finditer(r"(?m)^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([^;]+);", here):
+            words = re.findall(r"\w+|\*", m[1])
+            if " as " not in m[1] and (name in words or "*" in words) and words[0] in ("crate", "super", "self", home_) and (home_ in words or home_ in ("lib", "main") and words[1:2] in ([name], ["*"], []) or home_ in ("lib", "main") and len(words) > 1 and name in words and m[1].count("::") == 1):
+                return True
+        return False
+    if p.name == "matlab" or p.name == "r" and os.path.basename(os.path.dirname(os.path.abspath(h.path))) == "R":      # a folder is looked in before all else; a package of R is one
+        return os.path.dirname(os.path.abspath(h.path)) == os.path.dirname(os.path.abspath(f.path))
+    if p.name == "swift":                                        # a module sees all of itself, and before what it imports
+        module = lambda x: (m[1] if (m := re.search(r"/Sources/([^/]+)/", os.path.abspath(x).replace(os.sep, "/"))) else "")
+        return module(f.path) == module(h.path)
+    if p.name in PACKAGE and p.name != "scala" and package(p, here) == package(p, there) != "":
+        return True
+    if p.name not in LOADS:
+        return True
+    if p.name in ("c", "cpp", "objc"):
+        if re.match(r"\s*(?:inline\s+)?static\b", text(g.node)):
+            return stem(h.path) + os.path.splitext(h.path)[1] in here and loaded(p, here, h.path, name, ()) and h.path.endswith((".h", ".hpp"))
+        if re.search(rf"(?m)^[A-Za-z_][\w \t*:<>]*\b{re.escape(name)}\s*\([^;{{}}]*\)\s*;", here) or loaded(p, here, h.path, name, ()):
+            return True
+        return any(re.search(rf"\b{re.escape(name)}\s*\([^;{{}}]*\)\s*;", text_of(data)) and loaded(p, here, path, name, ()) for path, data in files if path.endswith((".h", ".hpp")))
+    holds = re.findall(r"(?im)^\s*(?:module|unit|package\s+body|package|\(ns|\(defpackage)\s+[#:]*([\w.:-]+)", there)
+    if p.name in PACKAGE and package(p, there) and p.name not in ("clojure", "perl", "commonlisp"):
+        return False                                             # it lies in a namespace that this file is not in
+    if loaded(p, here, h.path, name, holds):
+        return True
+    return p.name in ONE_SPACE and any(loaded(p, t, h.path, name, holds) and loaded(p, t, f.path, name, ()) for path, data in files if (t := text_of(data)))
+
+
+def find(p, by, f, caller, name, n, files=()):
     """[(file, function)] that `name` may mean where the node n calls it in the file f. `by`: all functions of a name."""
     *before, last = re.split(r"\.|::", name)
     got = [(h, g) for h, g in by.get(last, []) if not (p.name == "typescript" and g.node.type == "function_signature")]
@@ -159,7 +246,8 @@ def find(p, by, f, caller, name, n):
             got = [x for x in got if same_class(*x)] if inside is not None or mine else [x for x in got if x[0] is f and of_class(p, x[1]) is None]
         else:
             by_import = [x for x in got if of_class(p, x[1]) is None and x[0] is not f and any(names is None and p.fold(here) == q and lies_in(p, module, f.path, x[0].path) for module, names, here in known)]
-            got = by_import or [x for x in got if q in outer(p, *x)]
+            colons = "::" in text(n).split("(")[0]
+            got = by_import or [x for x in got if q in outer(p, *x) and (of_class(p, x[1]) is not None or p.name in LISTED or p.name == "rust" and colons or qualified(p, before, f, *x, files))]
     else:
         free = [x for x in got if of_class(p, x[1]) is None]
         if p.name in LISTED:
@@ -168,6 +256,8 @@ def find(p, by, f, caller, name, n):
                 free = [x for x in free if os.path.dirname(os.path.abspath(x[0].path)) == os.path.dirname(os.path.abspath(f.path))]
             else:
                 free = own_file or [x for x in free if any(names and names.get(last) == last and lies_in(p, module, f.path, x[0].path) for module, names, _ in known)]
+        else:
+            free = [x for x in free if visible(p, f, *x, files)]
         near = [x for x in got if x not in free and of_class(p, x[1]) is not None and same_class(*x)] if p.name in OPEN else []
         if not near and p.name == "java":                        # import static shop.Rules.fare;
             said = re.findall(rf"(?m)^\s*import\s+static\s+[\w.]*?(\w+)\.(?:{re.escape(last)}|\*)\s*;", f.data.decode("utf-8", "replace"))
@@ -181,6 +271,17 @@ def find(p, by, f, caller, name, n):
             fits = got
         got = fits if fits else got
     return got
+
+
+def qualified(p, before, f, h, g, files):
+    """`fares.fare()` for a free function: in Kotlin and Scala by its whole package, in the others as a file or module that is loaded here."""
+    if h is f:
+        return True
+    if p.name in ("kotlin", "scala"):
+        return ".".join(before).lower() == package(p, h.data.decode("utf-8", "replace"))
+    if p.name in LOADS:
+        return visible(p, f, h, g, files)
+    return p.name != "rust"
 
 
 def outer(p, h, g):

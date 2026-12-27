@@ -595,7 +595,7 @@ class Syntax:
             target = self.named(target)[0]
         who = self.name(target)
         left_ = ("var", who, target) if who else self.expr(target)
-        if left_[0] not in ("var", "index"):
+        if left_[0] not in ("var", "index") and not (left_[0] == "method" and isinstance(left_[3], Field)):      # lower.py: a field of the line
             raise Refused(target, f"a store into {short(target)}")
         kind = self.p.assigns[op]
         if kind == "=":

@@ -19,6 +19,7 @@ from .syntax import FITS_IN, Field, Refused, place, short, text, walk
 
 BOOL, TEXT, FLOAT, NONE, LIT = ("bool",), ("text",), ("float",), ("none",), ("lit",)
 PLAIN = ("int", "must", "lit", "bool", "text", "dec")            # what no call can change
+BARE_FIELDS = ("java", "csharp", "cpp", "kotlin", "swift", "scala", "dart")      # `seats` alone may be this.seats
 BARE = ("ruby", "scala", "pascal", "perl")                       # x.name is a call of name there
 JOINS = ("javascript", "typescript", "java", "csharp", "kotlin", "scala")      # "a" + 1 is a text there
 KINDS = {"int": "int", "must": "int", "lit": "int", "bool": "bool", "text": "text", "float": "float", "none": "none", "list": "list", "map": "map", "dec": "int"}
@@ -233,6 +234,7 @@ class Lower:
         """resolve(name, node) -> (unit, Signature) of a function that has a `baby:` line, or raises Refused."""
         self.p, self.sig, self.fn, self.node, self.resolve, self.out = profile, sig, name, node, resolve, result
         self.declared, self.steps, self.calls, self.refused = dict(sig.params), [], {}, []
+        self.stored = set()                                    # the fields of the object that it sets
         self.scales, self.between = {}, between                # {variable: how many decimals it has} (decimals.py)
         self.kinds = {}                                        # {variable: what its declaration says} (declared.py)
 
@@ -290,6 +292,8 @@ class Lower:
         """T.Function, or None with the reasons in self.refused."""
         before = list(self.refused)
         try:
+            if self.sig.receiver:
+                body = self.own_fields(body)
             body = folds.expand(self, body)
         except Refused as e:
             self.refused.append((e.at, e.why))
@@ -303,6 +307,39 @@ class Lower:
                     self.refused.append((self.at(self.node)[:2], f"{max(self.scales, key=self.scales.get)} gets more and more decimals: round it"))
                     return None
 
+    def own_fields(self, body):
+        """The fields of the object, as the line names them: `this.seats`, and `seats` alone where the language lets it mean that. Each is a
+        variable of its own from here on, and what is put in it has to be what the line says."""
+        r, fields = self.sig.receiver, dict(self.sig.records[self.sig.receiver])
+        here = (self.at(self.node)[0], 0)
+        taken = {p for p, _ in self.sig.shape_of} | set(self.kinds)
+        bare = {f for f in fields if f not in taken} if self.p.name in BARE_FIELDS else set()
+        looped = {s[1] for s in every(body) if s[0] in ("range", "each")}
+        for f in sorted(bare & looped):
+            self.refused.append((here, f"{f} is set, and it is a field of {r} in the line"))
+        stored = set()
+
+        def go(e, target=False):
+            if isinstance(e, list):
+                return [go(x) for x in e]
+            if not isinstance(e, tuple) or not e:
+                return e
+            f = e[2] if e[0] == "method" and e[1][:2] == ("var", r) and isinstance(e[3], Field) else e[1] if e[0] == "var" and e[1] in bare else None
+            if f in fields:
+                if target:
+                    stored.add(f)
+                return "var", f"{r}__{f}", e[-1]
+            if e[0] == "var" and str(e[1]).startswith(f"{r}__"):
+                raise Refused(e[-1], f"the name {e[1]}")
+            if e[0] in ("set", "aug") and len(e) == 5:
+                return (e[0], go(e[1], True), *(go(x) for x in e[2:-1]), e[-1])
+            return type(e)([*(go(x) for x in e[:-1]), e[-1]]) if not isinstance(e, Field) else e
+        body = go(body)
+        if stored and len(self.sig.records) > 1:
+            self.refused.append((here, f"{min(stored)} is set, and another record of the line may be the same object"))
+        self.stored = stored
+        return body
+
     def once(self, body):
         given = []
         here = self.at(self.node)
@@ -315,10 +352,8 @@ class Lower:
             given.append(("ge", T.Prim("len", (T.Name(p, "local", at=here),), at=here), size, ("declared", f"{p} has at least {n} items")))
         env = dict(self.sig.params)
         for r in sorted(self.sig.records):
-            if r in assigned(body) or any(x.startswith(f"{r}__") for x in assigned(body)) or bound(body, r):
+            if r in assigned(body) or r != self.sig.receiver and any(x.startswith(f"{r}__") for x in assigned(body)) or bound(body, r):
                 self.refused.append(((here[0], 0), f"the record {r} is set anew: its fields are what the line says only as long as it is not"))
-            if r == self.sig.receiver and (hit := assigned(body) & {f for f, _ in self.sig.records[r]}):      # `seats = 0` is `this.seats = 0`
-                self.refused.append(((here[0], 0), f"{min(hit)} is set, and it is a field of {r} in the line"))
         if self.p.last_value and self.sig.result != NONE and self.out is None:
             body = self.last(body)
         try:
@@ -370,7 +405,7 @@ class Lower:
     def s_set(self, s, env):
         _, target, e, kind, n = s
         if s[1][0] not in ("var", "index"):
-            raise Refused(s[-1], f"a store into {short(s[-1])}")
+            raise Refused(s[-1], f"a store into {short(target[-1])}" + (f". Name the field in the line, as in `{target[1][1]}: {{{target[2]}: int}}`" if target[0] == "method" and target[1][0] == "var" and target[1][1] in ("this", "self") else ""))
         if target[0] == "index":
             seq, i, elem = self.place_of(target, env)
             return [T.Assign((T.Item(seq, i, at=self.at(target[-1])),), self.give(e, env, elem, "the item"), at=self.at(n))], env

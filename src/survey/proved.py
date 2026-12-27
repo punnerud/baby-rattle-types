@@ -78,7 +78,56 @@ def word(p, t):
     raise NoWord("an object or a type of the project")
 
 
-def signature(f, g):
+KIND = {"go": "type_spec", "java": "class_declaration", "typescript": "class_declaration", "python": "class_definition"}
+HOLDS = {"go": "field_declaration", "java": "field_declaration", "typescript": "public_field_definition", "python": "assignment"}
+
+
+def record(f, g, taken, homes):
+    """`this: {seats: int}` with the fields that the method names and whose own type baby has a word for, or None."""
+    p, n = f.p.name, g.node
+    if p == "go":
+        r = n.child_by_field_name("receiver")
+        m = re.fullmatch(r"\(\s*(\w+)\s+\*?(\w+)\s*\)", text(r)) if r is not None else None
+        if not m:
+            return None
+        who, home = m[1], homes.get((os.path.dirname(f.path), m[2]))
+    else:
+        head = text(n).split("(")[0]
+        if re.search(r"\bstatic\b", head) or p == "python" and not re.match(r"\(\s*self\b", text(n.child_by_field_name("parameters"))):
+            return None
+        who, home = "self" if p == "python" else "this", n.parent
+        while home is not None and home.type != KIND[p]:
+            if "function" in home.type or "method" in home.type or home.type in ("object_creation_expression", "enum_declaration"):
+                return None
+            home = home.parent
+    if home is None:
+        return None
+    body, out = text(n.child_by_field_name("body")), []
+    todo, held = [home], []
+    while todo:                                                  # its own fields, and not those of what is declared inside it
+        for c in todo.pop().children:
+            if c.type == HOLDS[p]:
+                held.append(c)
+            elif c.type in ("class_body", "block", "struct_type", "field_declaration_list", "expression_statement"):
+                todo.append(c)
+    for c in held:
+        t = c.child_by_field_name("type")
+        if t is None or p == "java" and re.search(r"\bstatic\b", text(c).split(text(t))[0]):
+            continue
+        names = [text(x.child_by_field_name("name")) for x in c.children if x.type == "variable_declarator"] if p == "java" else [text(x) for x in c.children if x.type == "field_identifier"] if p == "go" \
+            else [text(c.child_by_field_name("name" if p == "typescript" else "left"))]
+        for x in names:
+            used = rf"\b{who}\s*\.\s*{re.escape(x)}\b(?!\s*\()" if p != "java" or x in taken else rf"(?<![\w.]){re.escape(x)}\b(?!\s*\()|\bthis\.{re.escape(x)}\b(?!\s*\()"
+            try:
+                w = word(p, text(t).lstrip(": "))
+            except NoWord:
+                continue
+            if w in ("int", "bool", "text") and re.fullmatch(r"\w+", x) and re.search(used, body):
+                out.append(f"{x}: {w}")
+    return f"{who}: {{{', '.join(dict.fromkeys(out))}}}" if out else None
+
+
+def signature(f, g, homes):
     """(the baby line, None), or (None, (what it ends as, why))."""
     p, n = f.p.name, g.node
     out = []
@@ -121,7 +170,15 @@ def signature(f, g):
         got = word(p, t)
     except NoWord as e:
         return None, ("no word", str(e))
+    if got_ := record(f, g, {x.split(":")[0] for x in out}, homes):
+        out.insert(0, got_)
     return f"baby: ({', '.join(out)})" + (f" -> {got}" if got != "none" else ""), None
+
+
+def small(g):
+    """Does it only give back or set one thing, or nothing at all?"""
+    s = re.sub(r"/\*.*?\*/|//[^\n]*|#[^\n]*|\"\"\".*?\"\"\"", " ", text(g.body) if g.sig and not g.why and g.body is not None else "", flags=re.S).strip().strip("{}").strip()
+    return bool(re.fullmatch(r"(return\b\s*)?!?(\w+(\.#?\w+)?|\"[^\"]*\"|'[^']*'|`[^`]*`|-?\d+)?\s*;?|pass|(\w+\.)?\w+\s*=\s*[\w.\"]+\s*;?", s))
 
 
 def plain(why):
@@ -140,13 +197,15 @@ def measure(folder):
     rows = []
     for name, files in by.items():
         p, project, lined = check.BY[name], check.Project(), []
-        for path, data in files:
-            f = check.File(p, path, data, {})
+        read = [check.File(p, path, data, {}) for path, data in files]
+        homes = {(os.path.dirname(f.path), text(c.child_by_field_name("name"))): c for f in read for c in walk(f.tree) if c.type == "type_spec"} if name == "go" else {}
+        for f in read:
+            path, data = f.path, f.data
             put, lines = {}, data.splitlines(keepends=True)
             for g in f.functions:
                 if g.node.child_by_field_name("body") is None:
                     continue                                     # only declared here
-                line, end = signature(f, g)
+                line, end = signature(f, g, homes)
                 if line is None or g.line in put:
                     end = end or ("no word", "two functions on one line")
                     rows.append({"file": os.path.relpath(path, folder), "name": g.name, "language": name, "end": end[0], "why": [end[1]]})
@@ -177,7 +236,7 @@ def measure(folder):
                     said = [w for l, w in at.get(f.path, []) if g.line <= l <= last]
                     end = ("not shown", said) if said else ("proved", [])
                     state[u.name] = u
-                found.append((u, {"file": os.path.relpath(f.path, folder), "name": g.name, "language": name, "line": g.text, "end": end[0], "why": end[1]}))
+                found.append((u, {"file": os.path.relpath(f.path, folder), "name": g.name, "language": name, "line": g.text, "small": small(g), "end": end[0], "why": end[1]}))
         good = {u.name for u, r in found if r["end"] == "proved"}
         while True:                                              # all below has to be shown too
             less = {n for n in good if all(k not in units or k in good for k in units[n].calls)}

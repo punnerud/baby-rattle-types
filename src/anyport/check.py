@@ -283,7 +283,9 @@ class File:
             return sqlw.header(p.name, f, f.sig, lower.whole)
         node = n
         if n.type == "function_signature":                     # Dart: the body stands beside it
-            f.body = n.next_named_sibling
+            f.body = (n.parent if n.parent.type == "method_signature" else n).next_named_sibling      # in a class it is wrapped once more
+            if f.body is not None and f.body.type != "function_body":
+                f.body = None
             node = n
         else:
             f.body = n.child_by_field_name("body") or next((c for c in n.children if c.type in ("block", "function_body", "script_block", "body_statement", "compound_statement", "Block")), n if p.name in ("fortran", "ada") else None)
@@ -378,9 +380,8 @@ class File:
         bodies = [text(home)] if home is not None and "impl" not in home.type else []
         names = {p.fold(w) for w in names} - {p.fold(q)}
         for data in {self.data, *self.others}:
-            source = data.decode("utf-8", "replace")
             for w in names:
-                bodies += declared.bodies(p, source, w)
+                bodies += declared.bodies_in(p, data, w)
         out = []
         for name, ft in t[1]:
             got = declared.field_kind(p, bodies, p.fold(name))
@@ -532,8 +533,12 @@ class Checked:
             for g in f.functions:
                 self.by.setdefault(g.name, []).append((f, g))
         typed = [g.name.encode() for f in self.files for g in f.functions if g.sig and not g.why]
+        self.texts = files
         fold = lambda data: data.lower().replace(b"-", b"_") if p.name == "cobol" or own.module(p.name) else data.lower() if p.ignores_case else data
         self.quiet = [File(p, path, data, types) for path, data, types in quiet if any(n in fold(data) for n in typed)]
+        for f in self.quiet:                                   # one of the same name without a line is another one all the same
+            for g in f.functions:
+                self.by.setdefault(g.name, []).append((f, g))
 
     def speaks(self, f):
         return any(g.said or g.trust for g in f.functions) or f.bad
@@ -576,13 +581,17 @@ class Checked:
         def resolve(name, n):
             *before, last = re.split(r"\.|::", name)
             if self.p.name not in DIALECTS and self.p.name != "cobol" and own.module(self.p.name) is None:
-                got = names.find(self.p, self.by, f, caller, name, n)
+                got = names.find(self.p, self.by, f, caller, name, n, self.texts)
                 if not got and before:
                     raise Refused(n, f"{name}() is not in the files that were given: no {last} of theirs lies in a class, module or file called {before[-1]}")
                 if not got and self.by.get(last):
-                    raise Refused(n, f"{name}() is not in the files that were given: a function of that name is in another class or file, and nothing here says that it is meant")
+                    raise Refused(n, f"{name}() is not in the files that were given: a function of that name is in another class or file, and nothing here says that it is meant: import it")
                 return self.promise(f, caller, name, n, got)
             got = self.by.get(last, [])
+            if self.p.name in names.LOADS and not before and got:       # the Lisps
+                got = [x for x in got if names.visible(self.p, f, *x, self.texts)]
+                if not got:
+                    raise Refused(n, f"{name}() is in another file, and nothing here says that it is meant: load that file")
             if before:                                          # `Rules.fare`: only the fare that lies in something called Rules
                 q = self.p.fold(before[-1])
                 got = [x for x in got if (x[0] is f if q in ("this", "self", "me") else q in self.places(*x))]
@@ -652,6 +661,10 @@ class Checked:
                         low.refused.append((place(n), f"{x} is not declared in this function, so others may change it"))
         u.tree = low.function(body)
         u.calls = low.calls
+        for x in sorted(low.stored):
+            if n := declared.accessor(self.p, [f.data, *f.others], x):
+                low.refused.append((place(g.node), f"{x} is set, and `{n}` may do something else with the value"))
+                u.tree = None
         why = sorted(set(low.refused))
         u.why = tuple(f"line {at[0]}: {what}" for at, what in why[:6]) + ((f"and {len(why) - 6} more",) if len(why) > 6 else ())
         if u.tree is not None:
@@ -666,7 +679,9 @@ class Checked:
             return sqlw.body(self.p.name, g)
         if (mine := own.module(self.p.name)) is not None:
             return mine.body(f, g, self.p, self.resolver(f, g))
-        return [] if g.body is None else f.syntax.body(f.syntax.named(g.body)) if g.body is g.node else f.syntax.block(g.body)
+        if g.body is None:
+            raise Refused(g.node, "it has no body here, so there is nothing to check")
+        return f.syntax.body(f.syntax.named(g.body)) if g.body is g.node else f.syntax.block(g.body)
 
     def gaps(self, f, g, tree, body=()):
         """What the text has and the tree has not: a gap in the reader must not be a gap in the check."""

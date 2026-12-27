@@ -224,6 +224,8 @@ def dart_chain(s, n, first, rest):
 
 def dart_expression(s, n):
     k = s.kids(n)
+    if n.type == "assignable_expression" and len(k) == 2 and re.fullmatch(r"\.\w+", text(k[1])):      # this.seats = 1
+        return "method", s.expr(k[0]), text(k[1])[1:], FIELD, n
     if any(c.type == "selector" for c in k):
         j = next(i for i, c in enumerate(k) if c.type == "selector")
         end = next((i for i in range(j, len(k)) if k[i].type != "selector"), len(k))

@@ -271,7 +271,7 @@ def check_methods():
     out = []
     for what, body, fine in (("reads a field", b"    def f(self):\n        return 100 // self.seats\n", True),
                              ("calls what is not checked, then reads", b"    def f(self):\n        self.reset()\n        return 100 // self.seats\n", False),
-                             ("sets the field", b"    def f(self):\n        self.seats = 0\n        return 100 // self.seats\n", False),
+                             ("sets the field to what the line forbids", b"    def f(self):\n        self.seats = 0\n        return 100 // self.seats\n", False),
                              ("reads a field its line lacks", b"    def f(self):\n        return 100 // self.price\n", False),
                              ("sets self anew", b"    def f(self):\n        self = 0\n        return 100 // self.seats\n", False),
                              ("is called from checked code", b"    def f(self):\n        return 100 // self.seats\n\n    # baby: () -> int\n    def g(self):\n        return self.f()\n", False)):
@@ -283,12 +283,60 @@ def check_methods():
         out.append("a function that is no method took a self")
     other = b"  // baby:trust it sets a field\n  // baby: () -> int\n  int r() { seats = 0; return 1; }\n"
     for ext, dot in (("java", b"."), ("cs", b"."), ("cpp", b"->")):          # here a field is also set without saying whose it is
-        for what, body, fine in (("reads", b"", True), ("sets seats", b"seats = 0; ", False), ("counts down", b"this" + dot + b"seats--; ", False),
+        for what, body, fine in (("reads", b"", True), ("sets seats", b"seats = 0; ", False), ("sets seats to what it may be", b"seats = 7; ", True), ("counts down", b"this" + dot + b"seats--; ", False),
                                  ("loops over it", b"for (seats = 0; seats < 3; seats++) { } ", False), ("calls one that sets it", b"int a = r(); ", False)):
             got = problems({f"Trip.{ext}": b"class Trip { int seats;\n" + other + b"  // baby: (this: {seats: 1 <= self <= 500}) -> int\n  int f() { "
                             + body + b"return 100 / this" + dot + b"seats; }\n};\n"[:None if ext == "cpp" else -2] + (b"" if ext == "cpp" else b"\n")})
             if bool(got) == fine:
                 out.append(f"{ext}, {what}: {got or 'accepted'}")
+    return out
+
+
+def check_fields():
+    """A field that the line names: read and set with `this` or without, and always what the line says."""
+    out = []
+    line = "// baby: (this: {seats: 0 <= self <= 500}, n: 0 <= self <= 9) -> int\n"
+    kinds = {"java": ("class Trip { int seats; int other;\n", "int f(int n) { BODY }\n}\n", "this."), "cs": ("class Trip { int seats; int other;\n", "int f(int n) { BODY }\n}\n", "this."),
+             "cpp": ("class Trip { int seats; int other;\n", "int f(int n) { BODY }\n};\n", "this->"), "ts": ("class Trip { seats: number; other: number;\n", "f(n: number): number { BODY }\n}\n", "this."),
+             "php": ("<?php\nclass Trip { public int $seats; public int $other;\n", "function f(int $n): int { BODY }\n}\n", "$this->"),
+             "dart": ("class Trip { int seats = 0; int other = 0;\n", "int f(int n) { BODY }\n}\n", "this.")}
+    for ext, (head, tail, this) in kinds.items():
+        bare = ext not in ("ts", "php")
+        for what, body, fine, need in (
+                ("reads it", "return @seats / 10;", True, False), ("divides by it", "return 100 / (@seats + 1);", True, False), ("may divide by 0", "return 100 % @seats;", False, False),
+                ("sets it", "@seats = n; return n;", True, False), ("sets it too high", "@seats = n * 100; return n;", False, False), ("sets it below 0", "@seats = n - 1; return n;", False, False),
+                ("adds with a test", "if (@seats < 490) { @seats += n; } return n;", True, False), ("adds without one", "@seats += n; return n;", False, False),
+                ("reads what it has set", "@seats = n; return 100 / (10 - @seats);", True, False), ("believes what was before", "if (@seats > 0) { @seats = n; return 100 % @seats; } return n;", False, False),
+                ("sets another field", "@other = 1; return n;", False, True), ("sets it in a loop", "while (@seats < 400) { @seats += 1; } return n;", True, False),
+                ("sets it in a loop too often", "while (@seats < 501) { @seats += 1; } return n;", False, False)):
+            if ext in ("ts", "php", "dart"):                     # their / gives a fraction
+                body = body.replace("@seats / 10", "@seats % 10").replace("100 / (", "100 % (")
+            for how in (this, *([""] if bare else [])):
+                code = body.replace("@", how)
+                if ext == "php":
+                    code = re.sub(r"\bn\b", "$n", code)
+                got = problems({f"Trip.{ext}": (head + line + tail.replace("BODY", code)).encode()})
+                if bool(got) == fine:
+                    out.append(f"{ext}, {what} ({how or 'bare'}): {got or 'accepted'}")
+    java = lambda body, head="int seats;", more="", what=line: {"T.java": f"class T {{ {head}\n{more}{what}int f(int n) {{ {body} }}\n}}\n".encode()}
+    for what, files, fine in (
+            ("a parameter of its name", java("return 100 / seats;", what=line.replace("n: 0 <= self <= 9", "seats: 1 <= self <= 9").replace("this: {seats: 0 <= self <= 500}", "this: {seats: 0 <= self <= 500}")), False),
+            ("set from a parameter of its name", {"T.java": b"class T { int seats;\n// baby: (this: {seats: 0 <= self <= 500}, seats: 0 <= self <= 9)\nvoid f(int seats) { this.seats = seats; }\n}\n"}, True),
+            ("a local of its name", java("int seats = 7; return 100 / seats;"), True), ("a local of its name, and then the field", java("int seats = 7; return 100 / this.seats;"), False),
+            ("a loop over it", java("int s = 0; for (int seats : new int[]{1}) { s = seats; } return s;"), False),
+            ("another object that may be the same", {"T.java": b"class T { int seats;\n// baby: (this: {seats: 0 <= self <= 9}, o: {seats: 1 <= self <= 9}) -> int\nint f(T o) { this.seats = 0; return 9 / o.seats; }\n}\n"}, False),
+            ("a call after it is set", java("this.seats = 1; int a = g(); return 100 / this.seats;", more="// baby: () -> int\nint g() { return 1; }\n"), False),
+            ("a caught error", java("try { this.seats = 1; int[] a = {1}; } catch (Exception e) { return 100 / this.seats; } return n;"), False),
+            ("a setter in C#", {"T.cs": b"class T { int s; int seats { get { return s; } set { s = 0; } }\n" + line.encode() + b"int f(int n) { this.seats = 7; return 100 / this.seats; }\n}\n"}, False),
+            ("a plain property in C#", {"T.cs": b"class T { int seats { get; set; }\n" + line.encode() + b"int f(int n) { this.seats = 7; return 100 / this.seats; }\n}\n"}, True),
+            ("a setter in Python", {"t.py": b"class T:\n    @property\n    def seats(self):\n        return 0\n\n    @seats.setter\n    def seats(self, v):\n        pass\n\n    # baby: (self: {seats: 0 <= self <= 9}) -> int\n    def f(self):\n        self.seats = 7\n        return 9 // self.seats\n"}, False),
+            ("in Python", {"t.py": b"class T:\n    # baby: (self: {seats: 0 <= self <= 9}) -> int\n    def f(self):\n        self.seats = 7\n        return 9 // self.seats\n"}, True),
+            ("a bare name in Python is no field", {"t.py": b"class T:\n    # baby: (self: {seats: 0 <= self <= 9}) -> int\n    def f(self):\n        seats = 7\n        return 9 // self.seats\n"}, False),
+            ("in Go", {"t.go": b"package t\n\ntype T struct {\n\tseats int\n}\n\n// baby: (t: {seats: 0 <= self <= 9}) -> int\nfunc (t *T) f() int {\n\tt.seats = 7\n\treturn 9 / t.seats\n}\n"}, True),
+            ("in Go, a record that is no receiver", {"t.go": b"package t\n\ntype T struct {\n\tseats int\n}\n\n// baby: (t: {seats: 0 <= self <= 9}) -> int\nfunc f(t *T) int {\n\tt.seats = 7\n\treturn 9 / t.seats\n}\n"}, False)):
+        got = problems(files)
+        if bool(got) == fine:
+            out.append(f"{what}: {got or 'accepted'}")
     return out
 
 
@@ -336,6 +384,66 @@ def check_names():
             ("the other of the two", {"queue.ts": ts, "b/queue.ts": ts.replace(b"1 <= self <= 100", b"int").replace(b"7", b"0"), "s.ts": share(b'import { size } from "./b/queue";', b"size()")}, False),
             ("a variable called as a package in Go", {"queue/q.go": go, "app/a.go": asks(b"var queue Q")}, False),
             ("a package in Go", {"queue/q.go": go, "app/a.go": asks(b'import "x/queue"')}, True)):
+        got = problems(files)
+        if bool(got) == fine:
+            out.append(f"{what}: {got or 'accepted'}")
+    return out
+
+
+L, I = "() -> 1 <= self <= 100", "() -> int"
+FREE = {                                                       # ending: (a file with a function, its text, the text of a caller, what loads that file)
+    "php": ("fares.php", f"<?php\n// baby: {L}\nfunction fare(): int {{ return 7; }}\n", "<?php\nIMP// baby: %s\nfunction share(): int { return intdiv(100, fare()); }\n" % I, "require_once 'fares.php';\n"),
+    "cpp": ("fares.cpp", f"// baby: {L}\nint fare() {{ return 7; }}\n", "IMP// baby: %s\nint share() { return 100 / fare(); }\n" % I, '#include "fares.h"\n'),
+    "c": ("fares.c", f"// baby: {L}\nint fare() {{ return 7; }}\n", "IMP// baby: %s\nint share() { return 100 / fare(); }\n" % I, '#include "fares.h"\n'),
+    "rb": ("fares.rb", f"# baby: {L}\ndef fare()\n  7\nend\n", "IMP# baby: %s\ndef share()\n  100 / fare()\nend\n" % I, "require_relative 'fares'\n"),
+    "r": ("fares.r", f"# baby: {L}\nfare <- function() {{ 7L }}\n", "IMP# baby: %s\nshare <- function() { 100L %%/%% fare() }\n" % I, 'source("fares.r")\n'),
+    "sh": ("fares.sh", f"# baby: {L}\nfare() {{\n  local\n  echo 7\n}}\n", "IMP# baby: %s\nshare() {\n  local\n  echo $(( 100 / $(fare) ))\n}\n" % I, ". ./fares.sh\n"),
+    "kt": ("fares.kt", f"package a\n\n// baby: {L}\nfun fare(): Int = 7\n", "package b\n\nIMP// baby: %s\nfun share(): Int = 100 / fare()\n" % I, "import a.fare\n\n"),
+    "scala": ("fares.scala", f"package a\n\n// baby: {L}\ndef fare(): Int = {{ 7 }}\n", "package b\n\nIMP// baby: %s\ndef share(): Int = { 100 / fare() }\n" % I, "import a.fare\n\n"),
+    "dart": ("fares.dart", f"// baby: {L}\nint fare() {{ return 7; }}\n", "IMP// baby: %s\nint share() { return 100 ~/ fare(); }\n" % I, "import 'fares.dart';\n"),
+    "rs": ("fares.rs", f"// baby: {L}\npub fn fare() -> i64 {{ return 7; }}\n", "IMP// baby: %s\nfn share() -> i64 { return 100 / fare(); }\n" % I, "use crate::fares::fare;\n"),
+    "lua": ("fares.lua", f"-- baby: {L}\nfunction fare()\n  return 7\nend\n", "IMP-- baby: %s\nfunction share()\n  return 100 // fare()\nend\n" % I, 'require("fares")\n'),
+    "jl": ("fares.jl", f"# baby: {L}\nfunction fare()\n    7\nend\n", "IMP# baby: %s\nfunction share()\n    100 ÷ fare()\nend\n" % I, 'include("fares.jl")\n'),
+    "pl": ("fares.pl", f"# baby: {L}\nsub fare {{\n    return 7;\n}}\n", "IMP# baby: %s\nsub share {\n    return int(100 / fare());\n}\n" % I, "require './fares.pl';\n"),
+    "ps1": ("fares.ps1", f"# baby: {L}\nfunction Get-Fare() {{\n    return 7\n}}\n", "IMP# baby: %s\nfunction Get-Share() {\n    return [math]::Floor(100 / (Get-Fare))\n}\n" % I, ". ./fares.ps1\n"),
+    "m": ("fare.m", f"% baby: {L}\nfunction r = fare()\n  r = 7;\nend\n", "IMP%% baby: %s\nfunction r = share()\n  r = floor(100 / fare());\nend\n" % I, ""),
+    "f90": ("fares.f90", f"module fares\ncontains\n! baby: {L}\ninteger function fare()\n  fare = 7\nend function\nend module\n", "module shares\nIMPcontains\n! baby: %s\ninteger function share()\n  share = 100 / fare()\nend function\nend module\n" % I, "  use fares\n"),
+    "pas": ("fares.pas", f"unit fares;\ninterface\nfunction Fare(): Integer;\nimplementation\n// baby: {L}\nfunction Fare(): Integer;\nbegin\n  Result := 7;\nend;\nend.\n", "unit shares;\ninterface\nIMPfunction Share(): Integer;\nimplementation\n// baby: %s\nfunction Share(): Integer;\nbegin\n  Result := 100 div Fare();\nend;\nend.\n" % I, "uses fares;\n"),
+    "vb": ("fares.vb", f"Public Module Fares\n    ' baby: {L}\n    Public Function Fare() As Integer\n        Return 7\n    End Function\nEnd Module\n", "Public Module Shares\n    ' baby: %s\n    Public Function Share() As Integer\n        Return 100 \\ Fare()\n    End Function\nEnd Module\n" % I, ""),
+    "lisp": ("fares.lisp", f"; baby: {L}\n(defun fare () 7)\n", "IMP; baby: %s\n(defun share () (floor 100 (fare)))\n" % I, '(load "fares.lisp")\n'),
+    "scm": ("fares.scm", f"; baby: {L}\n(define (fare) 7)\n", "IMP; baby: %s\n(define (share) (quotient 100 (fare)))\n" % I, '(load "fares.scm")\n'),
+    "clj": ("fares.clj", f"; baby: {L}\n(defn fare [] 7)\n", "IMP; baby: %s\n(defn share [] (quot 100 (fare)))\n" % I, '(load-file "fares.clj")\n'),
+}
+
+
+def check_loads():
+    """A free function of another file is meant only by code that loads that file, in the way of its language."""
+    out = []
+    for ext, (name, there, here, load) in FREE.items():
+        ask = lambda head, more={}: problems({f"x/{name}": there.encode(), f"x/share.{ext}": here.replace("IMP", head).encode(), **more})
+        everywhere = ext in ("m", "vb")                          # the folder, or the project, is one space of names there
+        if bool(ask("")) == everywhere:
+            out.append(f"{ext}: {'refused' if everywhere else 'taken from a file that is not loaded'}: {ask('')}")
+        if load and (got := ask(load)):
+            out.append(f"{ext}: refused though it is loaded: {got}")
+        if load and not ask(load.replace("fares", "others").replace("a.fare", "a.other")):
+            out.append(f"{ext}: taken from another file than the one that is loaded")
+    php, there = FREE["php"][2].replace("IMP", ""), FREE["php"][1].encode()
+    kt = FREE["kt"]
+    for what, files, fine in (
+            ("one file loads both", {"fares.php": there, "share.php": php.encode(), "main.php": b"<?php\nrequire 'fares.php';\nrequire 'share.php';\n"}, True),
+            ("one file loads the other only", {"fares.php": there, "share.php": php.encode(), "main.php": b"<?php\nrequire 'share.php';\n"}, False),
+            ("the same package in Kotlin", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "").replace("package b", "package a").encode()}, True),
+            ("one without a line has the same name", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "").replace("package b", "package a").encode(), "more.kt": b"package a\n\nfun fare(): Int = 0\n"}, False),
+            ("a value called as the file in Kotlin", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "val fares = Other()\n\n").replace("fare()", "fares.fare()").encode()}, False),
+            ("the whole package in Kotlin", {"fares.kt": kt[1].encode(), "share.kt": kt[2].replace("IMP", "").replace("fare()", "a.fare()").encode()}, True),
+            ("static in C", {"fares.c": FREE["c"][1].replace("int fare", "static int fare").encode(), "share.c": FREE["c"][2].replace("IMP", FREE["c"][3]).encode()}, False),
+            ("a prototype in C", {"fares.c": FREE["c"][1].encode(), "share.c": FREE["c"][2].replace("IMP", "int fare();\n").encode()}, True),
+            ("a header of the project", {"fares.c": FREE["c"][1].encode(), "api.h": b"int fare();\n", "share.c": FREE["c"][2].replace("IMP", '#include "api.h"\n').encode()}, True),
+            ("a load that is only a comment", {"fares.r": FREE["r"][1].encode(), "share.r": FREE["r"][2].replace("IMP", "# source('fares.r')\n").encode()}, False),
+            ("a list in Rust", {"fares.rs": FREE["rs"][1].encode(), "share.rs": FREE["rs"][2].replace("IMP", "use crate::fares::{other, fare};\n").encode()}, True),
+            ("another name in Rust", {"fares.rs": FREE["rs"][1].encode(), "share.rs": FREE["rs"][2].replace("IMP", "use crate::fares::other;\n").encode()}, False),
+            ("a crate from outside", {"fares.rs": FREE["rs"][1].encode(), "share.rs": FREE["rs"][2].replace("IMP", "use rail::fares::fare;\n").encode()}, False)):
         got = problems(files)
         if bool(got) == fine:
             out.append(f"{what}: {got or 'accepted'}")
@@ -565,7 +673,7 @@ def main(argv):
         bad = check_qualified()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  a function called by the name of another module" + "".join("\n    " + x for x in bad))
-        bad = check_methods() + check_names() + check_characters()
+        bad = check_methods() + check_names() + check_fields() + check_loads() + check_characters()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  methods that read fields of their object" + "".join("\n    " + x for x in bad))
         bad = check_caught()

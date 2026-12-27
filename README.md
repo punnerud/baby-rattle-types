@@ -170,7 +170,7 @@ languages' own compilers, and mistakes have been found there. If you find one, p
 
 **How much it can prove.** Little of ordinary code, so far. We gave every function of 16 known open source projects in Java, TypeScript, Go and
 Python the baby line that its own types say, and changed nothing else. Of 13,017 functions, 2,322 have only types that baby has a word for, and
-**138 of those (6%) are proved** as they stand; that is 1% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
+**303 of those (13%) are proved** as they stand, most of them small; that is 2% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
 is mostly objects and calls to libraries is refused, not guessed. [The numbers, and what stops the rest](src/survey/PROVED.md).
 
 ## Install
@@ -285,6 +285,21 @@ function is written, and it is proved again as code of the new language. What ca
 
 A line in full: `baby: (total: int, xs: [Money], off: Percent?) -> Money`. `[ ]` is a list, `?` may be missing, `[Money; n]` has at least `n`
 items. A cache that several machines share: `RATTLE_TYPES_CACHE_URL` (off until you set it).
+
+A method names the fields that it reads or sets, and what is put in them has to fit:
+
+```java
+class Trip {
+    int seats;
+
+    // baby: (this: {seats: 0 <= self <= 500}, n: 1 <= self <= 9)
+    void book(int n) {
+        if (seats >= n) { seats -= n; }        // without the test: may be below 0
+    }
+}
+```
+
+A function of another file is found if the code imports or loads that file, in the way of its language. A name alone is not enough.
 
 ## Licence
 

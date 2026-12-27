@@ -5,6 +5,7 @@ never below 0, an `int x` inside a block is another x than the one outside, and 
 it is read here, once for every language. What is not known to be harmless is refused.
 """
 import re
+from functools import lru_cache
 
 from .syntax import Refused, short, text, walk
 
@@ -232,6 +233,19 @@ DECIMAL = {"csharp": "decimal", "java": "BigDecimal", "kotlin": "BigDecimal", "s
 
 # ---------------------------------------------------------------- fields
 
+@lru_cache(maxsize=None)
+def types_in(p, data):
+    """The words of a file that may be the name of a type that it declares: `bodies` looks for no others."""
+    s = data.decode("utf-8", "replace")
+    looks = r"(?i)^[ \t]*type\b[^\n]*" if p.name == "fortran" else r"(?i)\b\w+\s*(?:=|is\b)\s*(?:packed\s+)?record\b" if p.name in ("pascal", "ada") else r"\b(?:struct|class|record|type|object|union|interface|const)\s+\w+|\}\s*\w+\s*;"
+    return frozenset(w.lower() for m in re.finditer(looks, s, re.M) for w in re.findall(r"\w+", m[0]))
+
+
+@lru_cache(maxsize=None)
+def bodies_in(p, data, name):
+    return tuple(bodies(p, data.decode("utf-8", "replace"), name)) if name.lower() in types_in(p, data) else ()
+
+
 def bodies(p, source, name):
     """What stands in the type of this name, wherever the text declares one."""
     source = source.replace("\r\n", "\n")                    # a checkout on Windows
@@ -251,6 +265,20 @@ def bodies(p, source, name):
     for m in re.finditer(rf"\}}\s*{w}\s*;", source):         # typedef struct { ... } Seat;
         out.append(source[source.rfind("struct", 0, m.start()):m.end()])
     return out
+
+
+def accessor(p, sources, f):
+    """Code of the project that runs when the field f is set, as it is written; or None. After such a store nobody knows what the field holds."""
+    x = re.escape(f)
+    looks = {"csharp": rf"\b{x}\s*\{{(?!\s*get;\s*(?:(?:private|protected|internal)\s+)?(?:set|init);\s*\}})[^\n]*|\b{x}\s*=>[^\n]*",
+             "kotlin": rf"\bva[lr]\s+{x}\b[^\n]*\bby\b[^\n]*|\bva[lr]\s+{x}\b[^\n]*\n(?:\s*(?:private\s+|protected\s+)?(?:get|set)\b[^\n]*)", "swift": rf"\bvar\s+{x}\b[^\n{{=]*(?:=[^\n{{]*)?\{{[^\n]*",
+             "python": rf"@{x}\.setter|def\s+{x}\b|\b{x}\s*=\s*property\b|__setattr__", "php": r"function\s+__set\b", "ruby": rf"def\s+{x}=", "scala": rf"def\s+{x}_=", "dart": rf"\bset\s+{x}\s*\(",
+             "javascript": rf"\bset\s+{x}\s*\(|defineProperty|new\s+Proxy|@\w+[^\n]*\n?\s*{x}\b"}
+    looks["typescript"] = looks["javascript"]
+    for data in sources if p.name in looks else ():
+        if m := re.search(looks[p.name], data.decode("utf-8", "replace")):
+            return " ".join(m[0].split())[:50]
+    return None
 
 
 def own(s):

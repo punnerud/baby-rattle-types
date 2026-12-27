@@ -4,7 +4,7 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 ## The shared prover
 
-- [x] Measure how much real code with baby lines passes, and publish the number whatever it is: [6%](src/survey/PROVED.md) in four languages
+- [x] Measure how much real code with baby lines passes, and publish the number whatever it is: [13%](src/survey/PROVED.md) in four languages
 - [ ] The same for the other languages, and with lines written by a person
 - [ ] Products and quotients of two variables, such as the average of a list
 - [ ] Say why a proof failed with an example that breaks it, wherever there is one
@@ -16,7 +16,9 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 - [ ] `float` and `double`: ranges, with what rounding may add
 - [ ] What a text holds: its length, and texts that are numbers
-- [ ] Fields that are named without `this`, and fields that a method sets: what stops most functions in the measurement
+- [x] Fields that are named without `this`, and fields that a method sets
+- [ ] Lists, maps and objects as fields: what stops most functions in the measurement
+- [ ] Calls of methods that read or set fields
 - [ ] A word for a value that is only kept and handed on, such as an object of the project
 - [ ] Overloads that differ only in their types
 - [ ] Objects: more than fields and simple methods
@@ -28,7 +30,7 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 ## Trust
 
-- [ ] Imports in every language: Java, TypeScript, JavaScript, Python and Go look at classes and imports; elsewhere a free function is taken to be the one of its name in the files given
+- [x] Imports: a function of another file is meant only by code that loads it. MATLAB and Swift see their folder or module, Visual Basic, COBOL and SQL the whole project
 - [ ] Compare more of each language's rules with its own compiler, with random programs
 - [ ] Let AnTT check more than the proofs: the step from the shared tree to what is proved
 - [ ] Two threads: refuse what is shared and changed, where the language shows it
