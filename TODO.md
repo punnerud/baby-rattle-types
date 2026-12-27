@@ -4,7 +4,7 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 ## The shared prover
 
-- [x] Measure how much real code with baby lines passes, and publish the number whatever it is: [7% of those that can have a line, 5% of all](src/survey/PROVED.md) in four languages
+- [x] Measure how much real code with baby lines passes, and publish the number whatever it is: [8% of those that can have a line, 6% of all](src/survey/PROVED.md) in four languages
 - [ ] The same for the other languages, and with lines written by a person
 - [ ] Products and quotients of two variables, such as the average of a list
 - [ ] Say why a proof failed with an example that breaks it, wherever there is one

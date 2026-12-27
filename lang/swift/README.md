@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - `int` has 64 bits. A result that may not fit is a problem: Swift would stop the program.
 - `/` and `%` cut towards 0.
 - `guard`, `for x in xs`, `0..<n` and `if let` free code with whole numbers are read.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.6 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

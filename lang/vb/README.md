@@ -36,3 +36,7 @@ Examples, each with mistakes put there on purpose (`want`): [`Fares.vb`](example
 - `For i = 0 To n` counts one past `n`, so `n + 1` has to fit in an `Integer` too.
 - Read: `Integer`, `Long`, `Short`, `Boolean`, `String` with `&`, arrays, `If`, `Select Case`, `For`, `For Each`, `While`, `Do`, `Exit`, `Continue`, `Math.Min`, `Math.Max` and `Math.Abs`.
 - Not read yet: `Structure`, `Dictionary`, `Decimal`, `Try`, LINQ, `ByRef`.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.9 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

@@ -36,3 +36,7 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.lisp`](examp
 - A number is always true here, 0 too, so a number as a condition is refused: write the comparison.
 - A file with a `defmacro`, or one that gives a word such as `floor` another meaning, is not read: a macro may change any line.
 - Not read yet: `defstruct`, hash tables, `format`, `handler-case`, optional and keyword parameters.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 20.9 ns here, 5.2 times Rust and 5.0 times Blood. Baby adds nothing to it.
+<!-- end bench -->

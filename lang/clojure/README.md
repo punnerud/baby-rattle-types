@@ -36,3 +36,7 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.clj`](exampl
 - `case` without a last value stops the program when nothing fits, so that has to be shown not to happen.
 - A file with a `defmacro`, with `unchecked-math`, or one that gives a word such as `mod` another meaning, is not read.
 - Not read yet: maps such as `{:price 3}`, atoms, `try`, several arities.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 20.2 ns here, 5.0 times Rust and 4.9 times Blood. Baby adds nothing to it.
+<!-- end bench -->

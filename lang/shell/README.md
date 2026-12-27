@@ -35,3 +35,7 @@ line can say: [the front page](../../README.md).
 - Every variable is `local`, also the one of a loop: `local x`. Without it a function changes the variables of whoever calls it.
 - The first line of a function names its arguments: `local total=$1 seats=$2`, and a list comes last: `xs=("${@:2}")`.
 - The result is what the function writes with `echo`, followed by `return` or the end. Whole numbers only.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3,860 ns here, 960 times Rust and 929 times Blood. Baby adds nothing to it.
+<!-- end bench -->

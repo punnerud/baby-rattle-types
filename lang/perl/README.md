@@ -34,3 +34,7 @@ line can say: [the front page](../../README.md).
 - Numbers are exact up to 2^53. A result that may be larger is a problem, because the language would round it without a word.
 - The first line of a function names its arguments: `my ($base, $off) = @_;`. A list is a reference: `$xs->[$i]`, `scalar(@$xs)`.
 - `int(a / b)` cuts towards 0; `%` rounds down.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 126 ns here, 31.2 times Rust and 30.2 times Blood. Baby adds nothing to it.
+<!-- end bench -->

@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - Overflow of a signed number is undefined behaviour, so it is a problem. An unsigned one goes round.
 - `xs[i]` of a `std::vector` outside its items is undefined behaviour, and a problem here.
 - References to a list are read as the list; other pointers are not followed yet.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.5 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

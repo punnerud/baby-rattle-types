@@ -37,3 +37,7 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.scm`](exampl
 - 0 is true here, so a number as a condition is refused: write the comparison.
 - A file with `define-syntax`, or one that gives a word of the language another meaning, is not read.
 - `.rkt` files are read where they keep to these words. Tested against Guile.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 17.4 ns here, 4.3 times Rust and 4.2 times Blood. Baby adds nothing to it.
+<!-- end bench -->

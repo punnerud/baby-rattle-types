@@ -20,6 +20,7 @@ CAP, STEPS, WORK, ROUNDS, DEPTH = 8, 30_000, 12_000, 6, 3    # paths kept apart,
                                                              # turns of a loop's analysis, nested loops
 SCALAR = {"int", "bool", "float", "none", "text", "bytes"}
 SIZED = {"text", "bytes", "tuple", "list", "range"}
+BUDGET = [WORK]                                                # the work, for one function: anyport/ gives more
 KEEP = [CAP]                                                   # paths kept apart from one statement to the next: anyport/ asks for more
 FACE_STEPS, TREE = 30_000, 90_000                            # nodes run for one interface, and for the interfaces below one
 ALWAYS = ("always",)
@@ -509,6 +510,8 @@ class Run:
                 s.env[name] = s.any(name, f"{name}, which some path does not set")
             elif any(v is not vs[0] for v in vs):
                 s.env[name] = self.join(s, name, vs)
+                if self.refined:
+                    self.still_between(s, s.env[name], vs, states)
         s.lens, kinds = {}, {}
         for x in states:
             kinds.update(x.kind)
@@ -855,6 +858,22 @@ class Run:
                 if f[0] == "le" and f[1].atoms() & tops and all(a in tops or a in self.entry or a in {c for g in h.hyps for c in g[0][1].atoms()} or self.old(a, h) for a in f[1].atoms()):
                     out += [f, ("le", f[1] - 1)]
         out = [f for f in dict.fromkeys(out) if f[1].parts][:60]
+        out = [f for f in dict.fromkeys([*out, *self.between(h, m, known, backs)[:50]]) if f[1].parts]
+        origin = dict.fromkeys(out, "auto")
+        if self.extra.get("templates") and "templates" not in OFF:      # tried in this order, after the simple shapes
+            counters = [atom(*a) for a, (what, n) in m if what == "name" and n.startswith("#")]
+            for f in templates.candidates([(atom(*a), t) for a, t in known[:8]], sizes, counters):
+                if f[1].parts and origin.setdefault(f, "template") == "template" and f not in out and len(out) < 110:
+                    out.append(f)
+        for f, where in self.proposed(h, x):
+            if f[1].parts and f not in origin:
+                origin[f] = where
+                out.append(f)
+        out = [f for f in out if self.screen(s, self.at(f, m, s), origin[f], True)]
+        return [(f, origin[f]) for f in self.kept(s, h, m, out, x, seq, k, origin)]
+
+    def between(self, h, m, known, backs):
+        """Guesses: the least and the most of what a turn sets."""
         more = []
         for _, n in [key for _, key in m if key[0] == "name" and not key[1].startswith("#")][:6]:      # the least and the most of the values that a
             y, at = h.env[n].num, next((t for (a, t), (b, key) in ((x, z) for x in known for z in m if x[0] == z[0]) if key == ("name", n)), None)      # turn sets
@@ -871,27 +890,19 @@ class Run:
             more += [("le", y - c if up else -y + c) for up, c in sorted(ends)[:6]]
             for z, t in [(atom(*a), t) for a, t in known if atom(*a) != y][:3]:
                 more += [("le", y - at - (z - t) * c if up else at - y + (z - t) * c) for up, c in sorted(steps)[:6] if c]
-        out = [f for f in dict.fromkeys([*out, *more[:50]]) if f[1].parts]
-        origin = dict.fromkeys(out, "auto")
-        if self.extra.get("templates") and "templates" not in OFF:      # tried in this order, after the simple shapes
-            counters = [atom(*a) for a, (what, n) in m if what == "name" and n.startswith("#")]
-            for f in templates.candidates([(atom(*a), t) for a, t in known[:8]], sizes, counters):
-                if f[1].parts and origin.setdefault(f, "template") == "template" and f not in out and len(out) < 110:
-                    out.append(f)
-        for f, where in self.proposed(h, x):
-            if f[1].parts and f not in origin:
-                origin[f] = where
-                out.append(f)
-        out = [f for f in out if self.screen(s, self.at(f, m, s), origin[f], True)]
+        return more
+
+    def kept(self, s, h, m, out, x, seq, k, origin):
+        """Those of the candidates that a turn keeps, when all of them hold at its top."""
         for _ in range(ROUNDS):
             if not out:
                 break
             q = h.copy()
             q.hyps += tuple((f, frozenset(), ("inv", 0, i)) for i, f in enumerate(out))
             backs, _ = self.turn(q, x, seq, k)
-            keep = [f for f in out if all(self.screen(b, self.at(f, m, b), origin[f]) for b in backs)]
+            keep = [f for f in out if all(self.screen(b, self.at(f, m, b), origin.get(f, "auto")) for b in backs)]
             if len(keep) == len(out):
-                return [(f, origin[f]) for f in out]
+                return out
             out = keep
         return []
 
@@ -901,6 +912,8 @@ class Run:
         for a, k in u.parts:
             says = [(f[1].parts[0][1], f[1].const) for f, _, _ in q.hyps if f[0] == "le" and len(f[1].parts) == 1 and f[1].parts[0][0] == a and abs(f[1].parts[0][1]) == 1]
             least, most = max((c for j, c in says if j < 0), default=None), min((-c for j, c in says if j > 0), default=None)
+            if a[0] == "rem" and not a[2][1] and a[2][0]:         # a rest by a known number says its own ends
+                least, most = (0, a[2][0] - 1) if a[2][0] > 0 else (a[2][0] + 1, 0)
             if k < 0:
                 least, most = most, least
             lo, hi = None if None in (lo, least) else lo + k * least, None if None in (hi, most) else hi + k * most
@@ -1838,6 +1851,8 @@ class Run:
             c = n.const & ((1 << e.bits) - 1)
             c = c - (1 << e.bits) if e.signed and c > hi else c
             return [(s, V("int", v.tags, Lin(c), name=v.name))]
+        if n is not None and self.refined and follows(s.hyps, ("le", Lin(lo) - n)) and follows(s.hyps, ("le", n - Lin(hi))):
+            return [self.kept_whole(s, n, lo, hi, v)]
         out = []
         if n is not None:
             for a, above in self.split(s, n - Lin(lo), v.tags):            # n >= lo ?
@@ -1862,6 +1877,39 @@ class Run:
                 w = V("int", v.tags, t, name=f"{v.name}, wrapped")
             done.append((a, w))
         return done
+
+    def still_between(self, s, v, vs, states):
+        """A number that differs between paths lies between the least and the most that they say of theirs: a fact like that of a loop, to be
+        proved for each of the paths."""
+        if v.kind != "int" or v.num is None or any(x.kind != "int" or x.num is None for x in vs):
+            return
+        ends = [self.ends(q, x.num) for q, x in zip(states, vs)]
+        self.loops += 1
+        for i, some in enumerate(zip(*ends)):
+            if None in some:
+                continue
+            c = max(some) if i else min(some)
+
+            def say(t, i=i, c=c):
+                return ("le", t - c) if i else ("le", Lin(c) - t)
+            key = ("inv", 0 if self.mute else self.loops, i)
+            if not self.mute:
+                self.invs[key] = [Goal((say(x.num),), q.hyps, frozenset(x.tags), q.typed) for q, x in zip(states, vs)]
+                self.origins[key], self.said[key] = "auto", (0, None)
+            s.hyps += ((say(v.num), frozenset().union(*(x.tags for x in vs)), key),)
+
+    def kept_whole(self, s, n, lo, hi, v):
+        """n fits, says the helper: one path in place of three. That the result is n is a fact like that of a loop: what rests on it
+        is proved only if AnTT proves, from what held here, that n fits. While guessing nothing is claimed, and n itself will do."""
+        if self.mute:
+            return s, v
+        self.loops += 1
+        key = ("inv", self.loops, 0)
+        self.invs[key] = [Goal((("le", Lin(lo) - n), ("le", n - Lin(hi))), s.hyps, frozenset(v.tags), s.typed)]
+        self.origins[key], self.said[key] = "auto", (0, None)
+        t = s.fresh("z", v.tags, v.name)
+        s.hyps += ((("eq", t - n), frozenset(v.tags), key),)
+        return s, V("int", v.tags, t, name=v.name)
 
     def fits(self, s, e, v):
         """Obligation of kind e.kind: v lies in the width. The value is v; past this point it is known to fit."""
@@ -2215,7 +2263,7 @@ def check(f, language, context=None, extra=None, face=False):
     face: the run is for an interface only: no loop facts (an interface reads none), and a smaller budget."""
     outer = Meter.left                             # a check inside a check (a callee's interface) has a budget of its own,
     for simple in ((True,) if face else (False, True)):      # and gives the outer one back as it was
-        run, Meter.left = Run(f, language, simple, context, extra, FACE_STEPS if face else STEPS), WORK
+        run, Meter.left = Run(f, language, simple, context, extra, FACE_STEPS if face else STEPS), BUDGET[0]
         try:
             return run.run()
         except (TooLarge, Work):

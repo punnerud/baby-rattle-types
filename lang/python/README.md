@@ -148,3 +148,7 @@ collide, but does not look at conditions in `Annotated` yet: run `rtcheck types`
 `python3 -I src/cli/tests_python_types.py`: 102 ways to break the promise, each of which must be an error, and no other line; ordinary
 code that must pass; and random functions that Python then runs on many arguments, where no accepted one may raise or give a
 forbidden value. Random weak functions are run too: every line that raises (other than by a wrong type) must have had an error or a warning.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 90.5 ns here, 22.5 times Rust and 21.8 times Blood. Baby adds nothing to it.
+<!-- end bench -->

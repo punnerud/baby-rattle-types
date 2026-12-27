@@ -204,3 +204,7 @@ make a forbidden value in 4,000 calls. The adapter is `javaport/jcover.py` and `
 `rtcheck check src/File.java` looks for index and division faults in one file that nobody has marked. It gives each place a
 proof plan (or, with `--antt`, a proof that Rattle's proof checker accepted), the reason why there is none, or the condition
 that callers must meet. **Not there yet for Java:** a check inside the ordinary build, and `merge-check`.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.3 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - `int` has 32 bits and goes round when it is full. The check follows it round, so a value that may go round does not meet a type by luck.
 - `/` and `%` cut towards 0.
 - `Math.Abs` of the lowest number throws, so that is a problem too.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.8 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

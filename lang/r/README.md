@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - `int` has 32 bits. A result that may not fit is a problem: R would give `NA`. The lowest number of 32 bits is `NA` in R and counts as not fitting.
 - `%/%` and `%%` round down, and **bind tighter than `*`**: `a * b %/% c` is `a * (b %/% c)`. The check knows, and has found that mistake in our own example.
 - Lists start at 1. `1:n` counts down when `n` is 0, so it is refused: write `seq_len(n)` or `seq_along(xs)`.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 288 ns here, 71.7 times Rust and 69.3 times Blood. Baby adds nothing to it.
+<!-- end bench -->

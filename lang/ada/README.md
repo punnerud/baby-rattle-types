@@ -36,3 +36,7 @@ line can say: [the front page](../../README.md).
 - A list is an array type of the same file, `array (Positive range <>) of Integer`. **It is taken to start at 1**; slices, which may start elsewhere, are refused.
 - Conditions are written with `and then` and `or else`: the plain `and` and `or` ask both sides.
 - Ada's own subtypes such as `Positive` are not read yet. Say it in the baby line.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.5 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

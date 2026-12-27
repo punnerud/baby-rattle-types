@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - Overflow is a problem: it stops a safe build, and is undefined in a fast one.
 - `@divTrunc`, `@divFloor`, `@rem`, `@mod`, `@min` and `@max` are read. A conversion is written `@as(usize, @intCast(i))`, and has to fit.
 - `while (...) : (i += 1)`, `for (xs) |x|` and `for (0..n) |i|` are read. Errors, optionals and `defer` are not yet.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.5 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

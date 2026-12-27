@@ -34,3 +34,7 @@ line can say: [the front page](../../README.md).
 - `÷`, `div` and `%` cut towards 0, `fld` and `mod` round down. The least number divided by -1 stops the program, and is a problem.
 - Parameters need `::Int`, and lists `::Vector{Int}`. An `AbstractVector` may start anywhere, so it is refused.
 - The last expression is the result. `for x in xs`, `1:n` and `eachindex(xs)` are read.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 5.5 ns here, 1.4 times Rust and 1.3 times Blood. Baby adds nothing to it.
+<!-- end bench -->

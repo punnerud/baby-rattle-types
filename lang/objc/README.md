@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - The C part of the language is read; messages in `[ ]` are not yet, except in functions marked `baby:trust`.
 - A pointer has no length, so the line says it: `xs: [Money; n]` means that `xs` has at least `n` items.
 - `.m` is MATLAB's ending too. A file with `#import`, `@interface` or `//` counts as Objective-C.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.1 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - Whole numbers have no upper end. `/` and `%` round down.
 - `xs[-1]` is the last item, and is allowed where the list has one. Outside the list Ruby gives `nil`; here it is a problem.
 - `xs.each`, `(0...n).each`, `n.times`, `while` and the short `... if ...` are read.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 56.6 ns here, 14.1 times Rust and 13.6 times Blood. Baby adds nothing to it.
+<!-- end bench -->

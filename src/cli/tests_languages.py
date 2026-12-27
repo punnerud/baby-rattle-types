@@ -300,6 +300,19 @@ def check_holes():
     return [f"a hole is open again: {name}" for name, files in holes.items() if not problems({path: said.encode() for path, said in files.items()})]
 
 
+def check_bench():
+    """The loop of src/bench is proved in every language, as its page says."""
+    wrong, here = [], os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bench", "programs")
+    for folder, _, names in os.walk(here):
+        for name in sorted(names):
+            if name.endswith(".blood"):                         # there to compare with
+                continue
+            with open(os.path.join(folder, name), "rb") as f:
+                if got := problems({name: f.read()}):
+                    wrong.append(f"src/bench/programs: {name}: {got[0][3][:200]}")
+    return wrong
+
+
 def check_texts():
     """A text is what it says and not how it is written; and a value that is `any` is only kept and handed on."""
     j = lambda sig, params, body, ret="int": {"A.java": f"class A {{\n// baby: {sig}\nstatic {ret} f({params}) {{ {body} }}\n}}\n".encode()}
@@ -339,6 +352,10 @@ def check_fields():
              "cpp": ("class Trip { int seats; int other;\n", "int f(int n) { BODY }\n};\n", "this->"), "ts": ("class Trip { seats: number; other: number;\n", "f(n: number): number { BODY }\n}\n", "this."),
              "php": ("<?php\nclass Trip { public int $seats; public int $other;\n", "function f(int $n): int { BODY }\n}\n", "$this->"),
              "dart": ("class Trip { int seats = 0; int other = 0;\n", "int f(int n) { BODY }\n}\n", "this.")}
+    twice = "class A { static class Builder { int size;\n // baby: (this: {size: int}) -> int\n int get() { return this.size; } } }\nclass B { static class Builder { String other; } }\n"
+    for what, code, fine in (("the class around a method says what it holds", twice, True), ("and is believed when it says something else", twice.replace("int size;", "String size;"), False)):
+        if (not problems({"A.java": code.encode()})) != fine:
+            out.append(f"check_fields: {what}")
     for ext, (head, tail, this) in kinds.items():
         bare = ext not in ("ts", "php")
         for what, body, fine, need in (
@@ -720,7 +737,7 @@ def main(argv):
         bad = check_qualified()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  a function called by the name of another module" + "".join("\n    " + x for x in bad))
-        bad = check_methods() + check_texts() + check_holes() + check_names() + check_fields() + check_loads() + check_characters()
+        bad = check_methods() + check_texts() + check_holes() + check_bench() + check_names() + check_fields() + check_loads() + check_characters()
         failed += len(bad)
         print(f"{'FAIL' if bad else 'ok  '}  methods that read fields of their object" + "".join("\n    " + x for x in bad))
         bad = check_caught()

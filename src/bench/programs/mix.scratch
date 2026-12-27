@@ -1,0 +1,10 @@
+// baby: (n: 1 <= self <= 100000000) -> 0 <= self <= 1000002
+define mix (n)
+set [x v] to (1)
+set [mix v] to (0)
+set [i v] to (1)
+repeat until <(i) > (n)>
+  set [x v] to ((((x) * (1103)) + (12345)) mod (65536))
+  set [mix v] to (((mix) + ([floor v] of ((x) / (3)))) mod (1000003))
+  change [i v] by (1)
+end

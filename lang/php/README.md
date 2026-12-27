@@ -34,3 +34,7 @@ line can say: [the front page](../../README.md).
 - Whole division is `intdiv(a, b)`; `%` takes its sign from the left side.
 - A key that is not there is a problem and not a warning.
 - A value that may be missing is tested with `=== null`: `== null` holds for 0 too, and is refused.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 25.0 ns here, 6.2 times Rust and 6.0 times Blood. Baby adds nothing to it.
+<!-- end bench -->

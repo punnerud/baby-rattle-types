@@ -36,3 +36,7 @@ line can say: [the front page](../../README.md).
 - Functions with `result(...)` or their own name as the result, `do i = a, b`, `do while` and `if` are read.
 - A record (`type :: seat`) is read as `s%price`, with `(s: {price: Money})` in the line. It has to be `intent(in)`, or the function could change it for its
   caller. See [`records.f90`](examples/records.f90).
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.7 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

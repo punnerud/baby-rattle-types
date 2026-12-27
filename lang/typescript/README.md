@@ -34,3 +34,7 @@ line can say: [the front page](../../README.md).
 - Numbers are exact up to 2^53. A result that may be larger is a problem, because the language would round it without a word.
 - `/` gives a decimal number, so a whole number is asked for: `Math.floor(a / b)` or `Math.trunc(a / b)`.
 - This stands beside `tsc`, which checks that a value is a `number`. This checks which numbers it can be.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.6 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

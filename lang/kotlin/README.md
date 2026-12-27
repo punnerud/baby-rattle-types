@@ -164,3 +164,7 @@ check inside `kotlinc` yet; [Go](../go/README.md) has both.
 
 The adapter is [`javaport/`](../../src/javaport/README.md): `kmodel.py` (the project), `kmust.py` (the reader of covered code) and
 `cli/app/ktypes.py` (what is covered).
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.5 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

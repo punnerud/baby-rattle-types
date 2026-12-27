@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - `int` has 64 bits and goes round when it is full. The check follows it round, so a value that may go round does not meet a type by luck. On the web Dart's numbers are JavaScript's, and that is not checked.
 - `~/` cuts towards 0, and `%` is never negative.
 - `xs[i]`, `xs.length`, `xs.add(x)` and both kinds of `for` are read.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 5.6 ns here, 1.4 times Rust and 1.3 times Blood. Baby adds nothing to it.
+<!-- end bench -->

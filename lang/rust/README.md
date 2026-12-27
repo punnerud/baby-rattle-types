@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - Overflow is a problem, as it stops a debug build.
 - The borrow checker stays Rust's own; this adds what a number may be. `a.rem_euclid(b)`, `%`, `/`, `xs.len() as i64` and `xs[i as usize]` are read.
 - For whole crates there is [Rattle](https://github.com/punnerud/rattle), a Rust with proofs.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.0 ns here, about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

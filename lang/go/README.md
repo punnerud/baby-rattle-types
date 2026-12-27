@@ -129,3 +129,7 @@ that it cannot tell. Test files and files for other platforms are not read.
 `python3 -I src/cli/tests_go.py`: every line marked `want` in `tests/holes` and `tests/cover` must be an error and no other line may
 be; `tests/fine` must build; 300 random functions, where no accepted one may give a forbidden value or panic in 20,000 calls;
 and 13 pairs of branches with known answers. The adapter itself is `goport/`.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.8 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

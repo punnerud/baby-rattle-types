@@ -1,0 +1,21 @@
+      * baby: (n: 1 <= self <= 100000000) -> 0 <= self <= 1000002
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MIX.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC S9(9) COMP-5.
+       01 X PIC S9(9) COMP-5.
+       01 Q PIC S9(9) COMP-5.
+       LINKAGE SECTION.
+       01 N PIC S9(9) COMP-5.
+       01 TOTAL PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING N TOTAL.
+           MOVE 1 TO X.
+           MOVE 0 TO TOTAL.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > N
+             COMPUTE X = FUNCTION MOD(X * 1103 + 12345, 65536)
+             DIVIDE X BY 3 GIVING Q
+             COMPUTE TOTAL = FUNCTION MOD(TOTAL + Q, 1000003)
+           END-PERFORM.
+           GOBACK.
+       END PROGRAM MIX.

@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - Overflow of a signed number is undefined behaviour, so it is a problem. An unsigned one goes round.
 - A pointer has no length, so the line says it: `xs: [Money; n]` means that `xs` has at least `n` items.
 - The older adapter in [`src/cport/`](../../src/cport/README.md) reads structs and pointers as well, without baby lines.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.1 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

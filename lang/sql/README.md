@@ -56,3 +56,7 @@ select :total / :seats;
 - PostgreSQL's `create function ... language sql immutable return ...`. `int` has 32 bits. A result that may not fit is a problem: the query would fail.
 - `case`, `least`, `greatest`, `cardinality` and items of arrays are read. Arrays start at 1; outside, SQL gives `NULL`, and here that is a problem.
 - Queries over tables are not checked. The rules of query plans are, in [`src/sqlport/`](../../src/sqlport/README.md).
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 155 ns here, 38.5 times Rust and 37.3 times Blood. Baby adds nothing to it.
+<!-- end bench -->

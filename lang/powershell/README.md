@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - `int` has 32 bits. A result that may not fit is a problem: PowerShell would turn it into a decimal number.
 - `/` gives a decimal number, so a whole number is asked for: `[math]::Truncate($a / $b)` or `[math]::Floor`.
 - `$xs[$i]` outside the list gives nothing and no error. Here it is a problem.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 137 ns here, 34.1 times Rust and 33.0 times Blood. Baby adds nothing to it.
+<!-- end bench -->

@@ -53,3 +53,7 @@ before a function with a baby line gets it.
 
 A parameter that may be missing is tested with `x == null`, which holds for `null` and `undefined`. `x === null` is refused there, and so is a
 function that promises `int?` and ends without `return null`.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.1 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+<!-- end bench -->

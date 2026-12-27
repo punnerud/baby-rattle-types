@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - MATLAB and Octave. Numbers are exact up to 2^52 here, one bit less than they are, since `mod` goes by way of a larger product.
 - Whole numbers come from `floor(a / b)` or `fix(a / b)`. Lists start at 1.
 - `.m` is Objective-C's ending too. A file without `#import`, `@interface` and `//` counts as MATLAB.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4,363 ns here, 1,086 times Rust and 1,050 times Blood. Baby adds nothing to it.
+<!-- end bench -->

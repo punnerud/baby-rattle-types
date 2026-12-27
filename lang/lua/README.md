@@ -33,3 +33,7 @@ line can say: [the front page](../../README.md).
 - `int` has 64 bits and goes round when it is full. The check follows it round, so a value that may go round does not meet a type by luck.
 - `//` and `%` round down. Lists start at 1, and `#xs` is the length.
 - `ipairs(xs)` and `for i = 1, #xs` are read. `xs[i]` outside the list gives `nil`; here it is a problem.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 19.1 ns here, 4.8 times Rust and 4.6 times Blood. Baby adds nothing to it.
+<!-- end bench -->

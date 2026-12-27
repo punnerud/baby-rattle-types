@@ -1489,5 +1489,32 @@
 },
 "tsdollar_ts": {
 "tsdollar.ts": "// baby: (n: 1 <= self <= 9) -> int\nfunction f(n: number): number {\n    const d = 0;\n    const $d = 5;\n    return Math.trunc(10 / d);\n}\n"
+},
+"wraps: a product that goes round is not above 0": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 2147483647\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      x = x * 1103 + 12345; y = x;\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"wraps: a rest of what went round may be below 0": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 65535\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      x = x * 1103 + 12345; y = x % 65536;\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"wraps: a rest reaches one below its divisor": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 65534\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      x = (x * 1103 + 12345) % 65536; y = x;\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"wraps: a divisor below 0 gives rests of both signs": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 6\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      x = 3 - i; y = x % -7;\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"wraps: a sum that is only bounded in the first turns": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 100000\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      x = (x * 1103 + 12345) % 65536; y = y + x;\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"wraps: joined paths keep the largest of the two and not the first": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 9\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      if (i > 50) { y = i % 100; } else { y = i % 10; }\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"wraps: joined paths keep the least of the two": {
+"A.java": "class A {\n  // baby: (n: 1 <= self <= 100) -> 0 <= self <= 99\n  static int f(int n) {\n    int x = 1;\n    int y = 0;\n    int i = 1;\n    while (i <= n) {\n      if (i > 50) { y = i % 100; } else { y = 5 - i % 10; }\n      i = i + 1;\n    }\n    return y;\n  }\n}\n"
+},
+"this: a class without a name has the fields of what it extends": {
+"A.java": "class P { String size; }\nclass A { int size; Object f() { return new P() {\n // baby: (this: {size: int}) -> int\n int get() { return this.size; } }; } }"
+},
+"this: an inner class does not have the field of the outer one": {
+"A.java": "class A { int size; class N {\n // baby: (this: {size: int}) -> int\n int get() { return this.size; } } }"
 }
 }

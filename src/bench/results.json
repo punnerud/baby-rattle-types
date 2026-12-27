@@ -1,0 +1,429 @@
+{
+ "languages": {
+  "rust": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.018960189601897,
+    "start": 0.007295000000000024
+   },
+   "zero": {
+    "built": true,
+    "code": 101,
+    "says": "thread 'main' (93151587) panicked at t.rs:31:5: attempt to divide by zero note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+   }
+  },
+  "blood": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.154581545815482,
+    "start": 0.0019879999999996567
+   },
+   "zero": {
+    "built": true,
+    "code": 101,
+    "says": "blood trap: division_by_zero in bench:bench.split at main.blood:4 backtrace: #0 #1 main () #2"
+   }
+  },
+  "python": {
+   "mix": {
+    "turns": 8515760,
+    "ns": 90.51999116827726,
+    "start": 0.01744099999999893
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "Traceback (most recent call last): File \"t.py\", line 35, in <module> print(split(1000, 0)) ~~~~~^^^^^^^^^ File \"t.py\", line 33, in split return total // people # want ~~~~~~^^~~~~~~~ ZeroDivisionError: division by zero"
+   }
+  },
+  "c": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.056590565905778,
+    "start": 0.007936000000004384
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "-296222464"
+   }
+  },
+  "javascript": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.087410874108771,
+    "start": 0.044478999999995494
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "Infinity"
+   }
+  },
+  "java": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.3162731627316635,
+    "start": 0.042217999999997424
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero at Fares.split(Fares.java:32) at Main.p0(Main.java:3) at Main.main(Main.java:5)"
+   }
+  },
+  "php": {
+   "mix": {
+    "turns": 72027700,
+    "ns": 25.047294961451733,
+    "start": 0.05084800000000467
+   },
+   "zero": {
+    "built": true,
+    "code": 255,
+    "says": "PHP Fatal error: Uncaught DivisionByZeroError: Division by zero in t.php:32 Stack trace: #0 t.php(32): intdiv(1000, 0) #1 t.php(35): split(1000, 0) #2 {main} thrown in t.php on line 32"
+   }
+  },
+  "csharp": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.7934779347792915,
+    "start": 0.034602000000001354
+   },
+   "zero": {
+    "built": true,
+    "code": -6,
+    "says": "Unhandled exception. System.DivideByZeroException: Attempted to divide by zero. at Fares.Split(Int32 total, Int32 people) in A.cs:line 32 at M.Main() in Main.cs:line 2"
+   }
+  },
+  "typescript": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.605466054660602,
+    "start": 0.012904999999994615
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "Infinity"
+   }
+  },
+  "cpp": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.4748647486475797,
+    "start": 0.01564099999999158
+   },
+   "zero": {
+    "built": true,
+    "code": -5,
+    "says": ""
+   }
+  },
+  "ruby": {
+   "mix": {
+    "turns": 41644132,
+    "ns": 56.58777058363428,
+    "start": 0.03132200000000651
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "t.rb:34:in 'Integer#/': divided by 0 (ZeroDivisionError) from t.rb:34:in 'Object#split' from t.rb:37:in '<main>'"
+   }
+  },
+  "swift": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.589495894958785,
+    "start": 0.00943200000001454
+   },
+   "zero": {
+    "built": true,
+    "code": -5,
+    "says": ""
+   }
+  },
+  "go": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.8499184991849726,
+    "start": 0.10392900000000971
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "panic: runtime error: integer divide by zero goroutine 1 [running]: main.split(...) a.go:40 main.main() main.go:6 + exit status 2"
+   }
+  },
+  "r": {
+   "mix": {
+    "turns": 3120000,
+    "ns": 288.070535428021,
+    "start": 0.15328500000000567
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "NA"
+   }
+  },
+  "shell": {
+   "mix": {
+    "turns": 205400,
+    "ns": 3860.0880626223266,
+    "start": 0.008588000000003149
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "t.sh: line 49: total / people : division by 0 (error token is \"people \")"
+   }
+  },
+  "kotlin": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.451114511145131,
+    "start": 0.0552430000000097
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero at TKt.split(t.kt:29) at TKt.main(t.kt:33) at TKt.main(t.kt)"
+   }
+  },
+  "scala": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.281272812727944,
+    "start": 0.18191800000001734
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero at Fares$.split(t.scala:28) at Main$.main(t.scala:34) at Main.main(t.scala)"
+   }
+  },
+  "powershell": {
+   "mix": {
+    "turns": 8343612,
+    "ns": 137.2332789778559,
+    "start": 0.3107850000000134
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "0",
+    "said": "RuntimeException: t.ps1:33 Line | 33 | return [math]::Truncate($total / $people) # want | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ | Attempted to divide by zero."
+   }
+  },
+  "dart": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 5.576855768557627,
+    "start": 0.28832399999999936
+   },
+   "zero": {
+    "built": true,
+    "code": 255,
+    "says": "Unhandled exception: IntegerDivisionByZeroException #0 int.~/ (dart:core-patch/integers.dart:27:7) #1 split (t.dart:31:16) #2 main (t.dart:35:7) #3 _d ... nonymous closure> (dart:isolate-patch/isolate_patch.dart:313:19) #4 _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)"
+   }
+  },
+  "objc": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.099710997109775,
+    "start": 0.007861000000009
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "-296222464"
+   }
+  },
+  "matlab": {
+   "mix": {
+    "turns": 232637,
+    "ns": 4362.882441060698,
+    "start": 0.5732790000000243
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "Inf"
+   }
+  },
+  "perl": {
+   "mix": {
+    "turns": 7866054,
+    "ns": 125.54090537712557,
+    "start": 0.00397100000001771
+   },
+   "zero": {
+    "built": true,
+    "code": 255,
+    "says": "Illegal division by zero at t.pl line 39."
+   }
+  },
+  "fortran": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.650636506365061,
+    "start": 0.011655000000000193
+   },
+   "zero": {
+    "built": true,
+    "code": -5,
+    "says": "Program received signal SIGTRAP: Trace/breakpoint trap. Backtrace for this error: #0 #1 #2 #3 #4"
+   }
+  },
+  "pascal": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 5.744057440574732,
+    "start": 0.00659999999997396
+   },
+   "zero": {
+    "built": true,
+    "code": 217,
+    "says": "An unhandled exception occurred at $0000000102AD58D0: EDivByZero: Division by zero $0000000102AD58D0"
+   }
+  },
+  "lua": {
+   "mix": {
+    "turns": 30420000,
+    "ns": 19.098786942371195,
+    "start": 0.0021130000000049165
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "lua: m.lua:34: attempt to divide by zero stack traceback: m.lua:34: in field 'split' t.lua:2: in main chunk [C]: in ?"
+   }
+  },
+  "cobol": {
+   "mix": {
+    "turns": 3120000,
+    "ns": 521.306187880731,
+    "start": 0.010159000000000029
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "0"
+   }
+  },
+  "julia": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 5.450474504745177,
+    "start": 0.45324699999998685
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "ERROR: LoadError: DivideError: integer division error Stacktrace: [1] div @ ./int.jl:346 [inlined] [2] split(total::Int64, people::Int64) @ Main t.jl: ... ./Base.jl:309 [5] exec_options(opts::Base.JLOptions) @ Base ./client.jl:344 [6] _start() @ Base ./client.jl:577 in expression starting at t.jl:37"
+   }
+  },
+  "zig": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 4.506785067850175,
+    "start": 0.007662000000010494
+   },
+   "zero": {
+    "built": true,
+    "code": -6,
+    "says": ""
+   }
+  },
+  "ada": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.4822548225480103,
+    "start": 0.008838000000025659
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "raised CONSTRAINT_ERROR : fares.adb:42 divide by zero"
+   }
+  },
+  "commonlisp": {
+   "mix": {
+    "turns": 30420000,
+    "ns": 20.91222591143589,
+    "start": 0.012870999999989863
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "Unhandled DIVISION-BY-ZERO in thread #<SB-THREAD:THREAD tid=259 \"main thread\" RUNNING {80053D0003}>: arithmetic error DIVISION-BY-ZERO signalled Opera ...  ((FLET \"WITHOUT-INTERRUPTS-BODY-3\" :IN SB-IMPL::START-LISP)) 19: (SB-IMPL::%START-LISP) unhandled condition in --disable-debugger mode, quitting"
+   }
+  },
+  "scheme": {
+   "mix": {
+    "turns": 25696280,
+    "ns": 17.44437110628879,
+    "start": 0.020603999999999997
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": ";;; note: auto-compilation is enabled, set GUILE_AUTO_COMPILE=0 ;;; or pass the --no-auto-compile argument to disable. ;;; compiling t.scm ;;; compile ... 8:2 0 (split _ _) t.scm:28:2: In procedure split: Throw to key `numerical-overflow' with args `(\"truncate-quotient\" \"Numerical overflow\" #f #f)'."
+   }
+  },
+  "clojure": {
+   "mix": {
+    "turns": 42868480,
+    "ns": 20.20799916393357,
+    "start": 1.3907340000000303
+   },
+   "zero": {
+    "built": true,
+    "code": 1,
+    "says": "Execution error (ArithmeticException) at user/split (t.clj:27). Divide by zero Full report at: clojure-.edn"
+   }
+  },
+  "scratch": {
+   "mix": {
+    "turns": 756984,
+    "ns": 1341.446379817568,
+    "start": 0.6690900000000397
+   },
+   "zero": {
+    "built": true,
+    "code": 0,
+    "says": "Infinity"
+   }
+  },
+  "vb": {
+   "mix": {
+    "turns": 100000000,
+    "ns": 3.929329293293169,
+    "start": 0.03374000000000876
+   },
+   "zero": {
+    "built": true,
+    "code": -6,
+    "says": "Unhandled exception. System.DivideByZeroException: Attempted to divide by zero. at Fares.Split(Int32 total, Int32 people) in A.vb:line 33 at Main_.Main() in Main.vb:line 3"
+   }
+  },
+  "sql": {
+   "mix": {
+    "turns": 10908047,
+    "ns": 154.85270284386013,
+    "start": 0.012154750002082437
+   },
+   "zero": {
+    "built": true,
+    "code": 3,
+    "says": "psql:t.sql:29: ERROR: division by zero CONTEXT: SQL function \"split\" statement 1"
+   }
+  }
+ },
+ "machine": {
+  "chip": "Apple M3 Pro",
+  "system": "Darwin"
+ }
+}

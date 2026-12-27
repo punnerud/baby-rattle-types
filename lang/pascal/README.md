@@ -34,3 +34,7 @@ line can say: [the front page](../../README.md).
 - Free Pascal and Delphi. `int` has 32 bits. A result that may not fit is a problem: what happens then depends on a switch of the compiler.
 - `div` and `mod` cut towards 0. `Length(xs)` and `High(xs)` are read.
 - The baby line stands above the function in the `implementation` part.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 5.7 ns here, 1.4 times Rust and 1.4 times Blood. Baby adds nothing to it.
+<!-- end bench -->

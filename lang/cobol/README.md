@@ -46,3 +46,7 @@ line can say: [the front page](../../README.md).
 - `/` keeps its decimals until the result is stored, so it is read last in a `COMPUTE`, in `DIVIDE`, and in `FUNCTION INTEGER` or `INTEGER-PART`.
 - Read: `COMPUTE`, `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `IF`, `PERFORM UNTIL` and `VARYING`, `CALL`, and tables with `OCCURS`. The name of a paragraph may stand there, but nothing can `PERFORM` it. `EVALUATE` is read with `WHEN`, `THRU` and `OTHER`. Not yet: files, `COPY`, decimals and text.
 - `baby translate PAYROLL.cbl --to python` writes a proved program as a function; the last name in `USING` becomes its result.
+
+<!-- bench -->
+**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 521 ns here, 130 times Rust and 125 times Blood. Baby adds nothing to it.
+<!-- end bench -->

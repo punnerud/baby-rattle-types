@@ -136,6 +136,9 @@ The number is how much of the plan is done, of what the language itself has: Scr
 At 60% own types, division, lists, overflow, loops, calls, strict files, merges and the cache work, and every example gives the same answers
 as the language's own compiler. What remains is text, decimals and maps in more of them, objects, functions as values, and a place in the language's own build.
 
+**[Benchmarks, beside Rust and Blood](src/bench/README.md).** The same loop, proved by Baby and timed in all 34 languages. Baby runs before your
+program and adds nothing to its time. Without Baby, 9 of the 34 go on after a division by zero with a value that means nothing.
+
 ## What it covers
 
 In a function with a baby line, and in all that it calls:
@@ -170,7 +173,7 @@ languages' own compilers, and mistakes have been found there. If you find one, p
 
 **How much it can prove.** Little of ordinary code, so far. We gave every function of 16 known open source projects in Java, TypeScript, Go and
 Python the baby line that its own types say, and changed nothing else. Of 13,864 functions, 9,857 have types that a line can name, if only as `any`,
-and **724 of those (7%) are proved** as they stand, most of them small; that is 5% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
+and **781 of those (8%) are proved** as they stand, most of them small; that is 6% of all. Baby fits functions that compute: prices, limits, dates, counters. Code that
 is mostly objects and calls to libraries is refused, not guessed. [The numbers, and what stops the rest](src/survey/PROVED.md).
 
 ## Install
@@ -280,6 +283,7 @@ function is written, and it is proved again as code of the new language. What ca
 | | |
 |---|---|
 | [`lang/`](lang/README.md) | one folder per language: examples, and what is particular to it |
+| [Benchmarks](src/bench/README.md) | every language beside Rust and Blood: speed, and what a division by zero does |
 | [`src/`](src/README.md) | the code, its tests, and what has been measured |
 | [`TODO.md`](TODO.md) | what is missing, and what comes next |
 

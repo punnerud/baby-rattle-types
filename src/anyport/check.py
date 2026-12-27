@@ -13,7 +13,7 @@ from pathlib import Path
 
 from shared import cover, refine
 from shared import tree as T
-from shared.check import CAP, KEEP
+from shared.check import BUDGET, CAP, KEEP, WORK
 from shared.tree import Language, Sig
 
 from . import cobol, decimals, declared, lower, cases, maps, names, own, rebound, shapes
@@ -371,6 +371,8 @@ class File:
         if f.sig.receiver:
             home = n
             while home is not None and (home.type.endswith("body") or not re.search(r"class|struct|object_declaration|impl_item|enum|extension|record_declaration", home.type)):
+                if home.type in ("object_creation_expression", "object_literal", "anonymous_object_creation_expression"):
+                    raise Refused(n, "a method of a class without a name: what `this` holds is said by the type that it extends")
                 home = home.parent
             r = f.sig.receiver
             said = declared.words_of(text(home).split("{")[0].split("(")[0]) if home is not None else declared.words_of(text(n).split("{")[0])
@@ -389,11 +391,12 @@ class File:
                 bodies += declared.bodies_in(p, data, w)
         out = []
         for name, ft in t[1]:
-            for w in names:
+            mine = declared.field_kind(p, bodies[:1], p.fold(name)) if home is not None and bodies and p.name in ("java", "csharp") else set()
+            for w in names if len(mine) != 1 else ():          # the class around a method says itself what it holds, whatever others are called the same
                 some = [bool(declared.field_kind(p, [b], p.fold(name))) for data in dict.fromkeys((self.data, *self.others)) for b in declared.bodies_in(p, data, w)]
                 if any(some) and not all(some):
                     raise Refused(x, f"there is more than one type called {w}, and not all of them have a field {name}")
-            got = declared.field_kind(p, bodies, p.fold(name))
+            got = mine if len(mine) == 1 else declared.field_kind(p, bodies, p.fold(name))
             if len(got) != 1:
                 raise Refused(x, f"the type of the field {q}.{name} is not found in the files that were given" if not got else f"the field {q}.{name} is declared with more than one type")
             k = got.pop()
@@ -694,10 +697,12 @@ class Checked:
         self.units = units
         words = WORDS(self.p)
         KEEP[0], before = 4 * CAP, KEEP[0]                     # its functions are small, and every number that may go round makes three paths
+        BUDGET[0], work = 3 * WORK, BUDGET[0]
         try:
             self.out += cover.problems(units, self.findings, words)
         finally:
             KEEP[0] = before
+            BUDGET[0] = work
         # a field is one value in the proof, and is named as the code names it
         fields = {f"{r}__{x}": f"{r}.{x}" for f in self.files for g in f.functions if g.sig for r, some in g.sig.records.items() for x, _ in some}
         if fields:
