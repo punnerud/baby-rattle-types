@@ -159,6 +159,18 @@ loop in a faster way. *Plain Rust* is the file as it is, by `rustc`. The others 
 Clock cycles for each turn on Apple M1, the median of 30 runs; fewer is better. In the mean the combined program is **2.2 times as fast as plain Rust**.
 <!-- end -->
 
+**What each step gives**, by the clock on the same machine. The first column is the geometric mean of the eight functions above. The second is [one loop](src/bench/programs/table.rs)
+that asks ten million times what a day costs:
+
+| | Eight functions, against plain Rust | One loop with a small function, ms |
+|---|---:|---:|
+| Plain Rust | 1 | 35.5 |
+| Baby, one core | 2.1 times as fast | 15.8 |
+| and [small functions as tables](lang/COMPILE.md#a-small-function-as-a-table) | nothing there to make a table of | 3.5 |
+| and `--cores`, on 8 cores | **6.2 times as fast** | **0.8** |
+
+Plain Rust was not told to use more than one core, so the last line shows what is gained without changing the file, and not which compiler is best.
+
 - **Most of the gain is in the rewriting**, which the proved ranges allow. Which compiler gets it matters less.
 - **Combined is the most even.** It wins no single function, but avoids the bad choices, such as Blood at `evens` and Rust at `power`. It is only 4%
   ahead of Baby by Rust alone, which may be noise.

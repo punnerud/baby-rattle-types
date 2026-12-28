@@ -77,15 +77,17 @@ cannot hide behind another. The *proofs* are not shared between languages: their
 ## A small function as a table
 
 A function that can only be asked for 1,024 things or fewer, for the line says how large its arguments may be, is also tried as a list of all its answers, if another function calls it. They are found from the
-proved tree when the program is built, unless that takes more than about a second. `--with auto` keeps it only where it is clearly faster, which it is if the function does some work and is called in a loop. C and Rust do this. In
-[this file](../src/bench/programs/table.rs) a loop asks ten million times what a day costs. By the clock on an Apple M1, the median of 41 runs:
+proved tree when the program is built, unless that takes more than about a second. `--with auto` keeps it only where it is clearly faster, which it is if the function does some work and is called in a loop. C, Rust and Blood do this. In
+[this file](../src/bench/programs/table.rs) a loop asks ten million times what a day costs. Milliseconds by the clock on an Apple M1, the median of 41 runs, where Rust's own compiler takes 35.5:
 
-| | ms |
-|---|---:|
-| Rust's own compiler | 34.7 |
-| Baby by C, without the table | 15.3 |
-| with the table | 3.2 |
-| with the table and `--cores`, on 8 cores | 1.0 |
+| Baby by | without the table | with it | times as fast |
+|---|---:|---:|---:|
+| Clang | 15.8 | 4.1 | 3.8 |
+| GCC | 24.9 | 5.2 | 4.8 |
+| Rust | 17.4 | 3.4 | 5.1 |
+| Blood | 18.4 | 6.9 | 2.7 |
+| `--with auto` | | 3.4 | |
+| `--with auto --cores`, on 8 cores | | 0.8 | |
 
 ## Split a loop over the cores
 
@@ -101,7 +103,7 @@ This holds for all 35 languages, for it is seen in the shared tree. Every other 
 
 - The program finds out by itself whether it is worth it: it does some turns alone, and wakes other cores only if more than about a third of a millisecond is left.
 - `BABY_CORES=4` in the environment is the most it may use, and `BABY_CORES=1` is one.
-- C, GCC and Clang do this, also with `--with auto`. Rust and Blood do not: in our measurements they were at most a tenth ahead of the best of those two, and the cores give several times that. On Windows one core does it all. A `.c` file that is built this way needs `-pthread`.
+- C, GCC and Clang do this, also with `--with auto`. The turns of a split loop are always made by one of those, and not by Rust or Blood. [We measured](../src/bench/README.md#loops-split-over-the-cores) what those would give: at most 8% more, and `--with auto` does not change road for less than 12%. On Windows its own threads are used. A `.c` file that is built this way needs `-pthread` elsewhere.
 - The tests run every split loop of all the examples on three cores, compare the answers with the tree, and let Clang's or GCC's thread sanitizer look for two cores at the same number. It is tested, not proved.
 
 [What it gives](../src/bench/README.md#loops-split-over-the-cores): on an M1 six of eight small functions became 3.6 to 5.5 times as fast as on one core.

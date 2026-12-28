@@ -29,7 +29,7 @@ jobs:
         run: baby --version && baby languages
       - run: python src/cli/tests_languages.py
       - name: What Baby builds gives the answers of what it proved
-        env: {PARTS: "${{ runner.os == 'Windows' && 'border' || 'languages rust blood pick mix cores share sums fuzz border' }}"}
+        env: {PARTS: "${{ runner.os == 'Windows' && 'cores border' || 'languages rust blood pick mix cores share sums fuzz border' }}"}
         run: MANY=60 python src/cli/tests_machine.py
       - name: MySQL and SQLite against the real databases (MySQL where it is set up)
         run: python src/cli/tests_sql.py
