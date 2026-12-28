@@ -74,14 +74,9 @@ def write():
         text = put(text, "together", table)
         front = HERE.parent.parent / "README.md"
         few = lambda v: f"{v:.2f}" if v < 10 else f"{v:.1f}"
-        cells = lambda x: " | ".join(f"**{few(x[w])}**" if w == "together" else few(x[w]) for w in ways)
-        full = ["| Function | Plain Rust | Clang | GCC | Rust | Blood | **Combined** | Chosen |", "|---|---:|---:|---:|---:|---:|---:|---|"]
-        full += [f"| `{k}` | {cells(x)} | {name[x['by']]} |" for k, x in r["functions"].items()] + [f"| **Geometric mean** | {cells(mean)} | |"]
-        cut = lambda x: [(few(x[w]),) if w == "together" else few(x[w]) for w in ways]
-        about = "Clock cycles for each turn of eight functions by plain Rust, Clang, GCC, Rust, Blood and all of them combined. The same numbers are written below."
-        (front.parent / "src" / "art" / "speed.svg").write_text(drawn(["Function", "Plain Rust", "Clang", "GCC", "Rust", "Blood", ("Combined",), "Chosen"],
-            [[k, *cut(x), name[x["by"]]] for k, x in r["functions"].items()] + [[("Mean",), *cut(mean), ""]], about), encoding="utf-8")
-        full = [f'<img src="src/art/speed.svg" alt="{about}" width="100%">', "", "<details><summary>The same numbers as text</summary>", "", *full, "", "</details>"]
+        cells = lambda x: [few(x[w]) for w in ways]
+        full = drawn(["Function", "Plain Rust", "Clang", "GCC", "Rust", "Blood", "Combined", "Chosen"],
+                     [[k, *cells(x), name[x["by"]]] for k, x in r["functions"].items()] + [["Mean", *cells(mean), ""]])
         full += ["", f"Clock cycles for each turn on {r['chip']}, the median of {r['runs']} runs; fewer is better. *Mean* is the geometric mean, where the combined program is **{mean['rustc'] / mean['together']:.1f} times as fast as plain Rust**."]
         if "cores" in said:
             c = said["cores"]
@@ -111,22 +106,13 @@ def write():
     return 0
 
 
-def drawn(head, rows, about):
-    """A table as in a terminal: green lines on dark blue, the same in light and dark. rows: cells, where (x,) is bold. The first and last column stand to the left."""
-    wide, high, pad = [146, 148, 104, 104, 104, 104, 142, 104], 44, 18
-    left, top, w, h = 26, 26, sum(wide), high * (len(rows) + 1)
-    at = [left + sum(wide[:k]) for k in range(len(wide) + 1)]
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w + 2 * left} {h + 2 * top}" width="{w + 2 * left}" height="{h + 2 * top}" role="img" aria-label="{about}">',
-           "<style>text{font:18px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;fill:#35c777}.b{font-weight:700}.n{fill:#b5d9ff}</style>",
-           f'<rect width="100%" height="100%" rx="14" fill="#14182a"/>', '<g stroke="#23a862" stroke-width="1.6" stroke-linecap="square">']
-    out += [f'<path d="M{left} {top + k * high}h{w}"/>' for k in range(len(rows) + 2)] + [f'<path d="M{x} {top}v{h}"/>' for x in at] + ["</g>"]
-    for r, cells in enumerate([head, *rows]):
-        for k, c in enumerate(cells):
-            bold, c = type(c) is tuple, c[0] if type(c) is tuple else c
-            x, side = ((at[k] + at[k + 1]) / 2, "middle") if r == 0 else (at[k] + pad, "start") if k in (0, len(wide) - 1) else (at[k + 1] - pad, "end")
-            kind = " ".join([*(["b"] if bold else []), *(["n"] if r and not k and not bold else [])])
-            out.append(f'<text x="{x:g}" y="{top + r * high + high / 2 + 6:g}" text-anchor="{side}"' + (f' class="{kind}"' if kind else "") + f">{c}</text>")
-    return "\n".join([*out, "</svg>"]) + "\n"
+def drawn(head, rows):
+    """A table with lines around every cell, as in a terminal. The first and last column stand to the left."""
+    wide = [max(len(r[k]) for r in [head, *rows]) for k in range(len(head))]
+    line = lambda a, b, c: a + b.join("─" * (w + 2) for w in wide) + c
+    row = lambda r: "│" + "│".join(f" {x:<{w}} " if k in (0, len(wide) - 1) else f" {x:>{w}} " for k, (x, w) in enumerate(zip(r, wide))) + "│"
+    top = "│" + "│".join(f" {x:^{w}} " for x, w in zip(head, wide)) + "│"
+    return ["```text", line("┌", "┬", "┐"), top, *(x for r in rows for x in (line("├", "┼", "┤"), row(r))), line("└", "┴", "┘"), "```"]
 
 
 def times(x):
