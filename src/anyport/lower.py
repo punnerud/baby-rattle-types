@@ -312,7 +312,7 @@ class Lower:
             if self.sig.receiver:
                 body = self.own_fields(body)
             body = folds.expand(self, body)
-            if self.p.name == "rust":
+            if self.p.name in ("rust", "blood"):
                 self.inferred = rust.Types(self, body).variables()
         except Refused as e:
             self.refused.append((e.at, e.why))
@@ -467,8 +467,10 @@ class Lower:
                 if t[0] == "lit" and not limits(kind)[0] <= self.constant(e, limits(kind)[0]) <= limits(kind)[1] or t[0] != "lit" and not self.wide(t, kind):
                     raise Refused(n, f"{x} is narrower than what it gets")
                 t = kind if t[0] != "must" else (*t[:3], *kind[1:])
+            elif t == LIT and self.p.name == "blood" and x not in self.inferred:
+                raise Refused(n, f"nothing says which whole number {text(target[-1])} is: `let {text(target[-1])}: i64`")
             elif t == LIT:                                     # r := 'a' + 1 is a rune in Go
-                t = ("int", 32, True) if self.p.name == "go" and any(c.type == "rune_literal" for c in walk(e[-1])) else self.inferred.get(x, self.p.int) if not self.p.infers or self.p.name == "rust" else ("int", None, True)
+                t = ("int", 32, True) if self.p.name == "go" and any(c.type == "rune_literal" for c in walk(e[-1])) else self.inferred.get(x, self.p.int) if not self.p.infers or self.p.name in ("rust", "blood") else ("int", None, True)
             old = env.get(x)
             if old and whole(old) and whole(t) and old[-2] is not None and not kind:
                 if t[-2] is not None and not self.wide(t, old):
@@ -849,6 +851,8 @@ class Lower:
         if e[1] == "-":
             if self.p.name == "csharp" and t[0] in ("int", "must") and not t[-1]:
                 raise Refused(e[-1], f"{short(e[-1])}: minus an unsigned number is a long there: convert it first")
+            if t == LIT and self.p.name == "blood":
+                raise Refused(e[-1], f"{short(e[-1])}: nothing says which whole number this is: say the type, as in `5i64`")
             return self.fit(T.Un("neg", a, at=self.at(e[-1])), self.promote(t), e[-1])
         raise Refused(e[-1], short(e[-1]))
 
@@ -948,6 +952,8 @@ class Lower:
         (a, s), (b, t) = self.number(l, env), self.number(r, env)
         if self.p.name == "csharp" and any(x[0] in ("int", "must") and x[-2] == 32 and not x[-1] and y == LIT and (between(c)[0] is None or between(c)[0] < 0) for x, y, c in ((s, t, b), (t, s, a))):
             raise Refused(n, f"{short(n)}: a uint and a negative number make a long there: convert it first")
+        if self.p.name == "blood" and s == t == LIT and op in ("+", "-", "*", "/", "%", "<<", ">>"):
+            raise Refused(n, f"{short(n)}: nothing says which whole numbers these are: say the type of one, as in `5i64`")
         if op in ("+", "-", "*"):
             if s == t == LIT and isinstance(a, T.Const) and isinstance(b, T.Const):
                 v = {"+": a.v + b.v, "-": a.v - b.v, "*": a.v * b.v}[op]
@@ -963,7 +969,7 @@ class Lower:
         if op in ("/", "%", "//"):
             return self.divide(self.p.division.get(op), a, b, self.widen(s, t, n), n, self.has_call(l) or self.has_call(r))
         if op in ("<<", ">>") and self.p.shift != "refuse":
-            w = self.promote(s) if s != LIT else self.p.int
+            w = self.promote(s) if s != LIT else ("int", *t[-2:]) if self.p.name == "blood" else self.p.int
             bits = w[1] or self.p.int[1]
             b = T.Op("bitand", b, T.Const(bits - 1, at=at), at=at) if self.p.shift == "mask" else T.Fits(bits.bit_length() - 1, False, b, "shift", at=at) if self.p.shift == "within" else b
             if op == ">>":

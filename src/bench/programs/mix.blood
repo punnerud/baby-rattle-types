@@ -1,5 +1,6 @@
 namespace bench
 
+// baby: (n: 1 <= self <= 100000000) -> 0 <= self <= 1000002
 fn mix(n: i32) -> i32 {
     let x: i32 = 1
     let total: i32 = 0

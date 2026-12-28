@@ -33,5 +33,5 @@ line can say: [the front page](../../README.md).
 - The last expression is the result, `for (x <- xs)` and `0 until n` are read. `match` is read for numbers, texts, true and false; one that can miss is an error.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.3 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 4.3 ns with the language's own compiler, about the same as Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

@@ -35,5 +35,5 @@ line can say: [the front page](../../README.md).
 - `xs.each`, `(0...n).each`, `n.times`, `while` and the short `... if ...` are read.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 56.6 ns here, 14.1 times Rust and 13.6 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 56.6 ns with the language's own compiler, 15.2 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

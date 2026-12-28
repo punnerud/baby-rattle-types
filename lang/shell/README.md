@@ -37,5 +37,5 @@ line can say: [the front page](../../README.md).
 - The result is what the function writes with `echo`, followed by `return` or the end. Whole numbers only.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3,860 ns here, 960 times Rust and 929 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 3,860 ns with the language's own compiler, 1,038 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

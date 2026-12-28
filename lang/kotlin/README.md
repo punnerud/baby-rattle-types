@@ -166,5 +166,5 @@ The adapter is [`javaport/`](../../src/javaport/README.md): `kmodel.py` (the pro
 `cli/app/ktypes.py` (what is covered).
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4.5 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 4.5 ns with the language's own compiler, about the same as Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

@@ -11,7 +11,7 @@ languages/tests/ runs every rule against the real language.
 import re
 from dataclasses import dataclass, field
 
-from . import cobol, lisp, scratch, vb, words
+from . import blood, cobol, lisp, scratch, vb, words
 from .declared import FLOATS
 from .syntax import FIELD, LEVEL, Refused, place, short, text, walk
 
@@ -948,6 +948,8 @@ ALL = [
     P("scheme", "Scheme", (".scm", ".ss", ".sld", ".rkt"), "", ";", BIG, "trap", division={"/": "float"}, ignores_case=False, known=lisp.KNOWN, text_equal=False),
     P("clojure", "Clojure", (".clj", ".cljc"), "", ";", I64, "trap", division={"/": "float"}, known=lisp.KNOWN),
     P("scratch", "Scratch", (".scratch",), "", "//", DOUBLE, "trap", division={"/": "float"}, base=1, ignores_case=True, text_equal=False, known=scratch.KNOWN),      # scratch.py
+    P("blood", "Blood", (".blood",), "", "//", I64, "trap", shift="within", infers=True, len=U64, level=BITS, native={**blood.INTS, **{f"to {w}": t for w, t in blood.INTS.items()}},      # blood.py
+      known={"std.num.min": "min", "std.num.max": "max", **{f"to {w}": w for w in blood.INTS}}, methods={"len": "len", "abs": "abs", "is_empty": "empty"}),
     P("vb", "Visual Basic", (".vb",), "", "'", I32, "trap", division={"//": "trunc", "%": "truncmod"}, ignores_case=True, known=vb.KNOWN),      # vb.py
 ]
 # Languages that join texts with an operator of their own, and how tightly it binds there; and Perl's comparisons of texts
@@ -1035,7 +1037,7 @@ for _name, _known in (("c", {"strcmp": "compare3"}), ("cpp", {"strcmp": "compare
     _p = next(x for x in ALL if x.name == _name)
     _p.known = {**_p.known, **_known}
 for _p in ALL:                                                  # by the language's rules, or by what an x86 processor does with it
-    _p.edge = {"csharp": "/%", "vb": "/%", "julia": "/", **dict.fromkeys(("c", "cpp", "objc", "swift", "rust", "fortran", "pascal", "zig"), "%")}.get(_p.name, "")
+    _p.edge = {"csharp": "/%", "vb": "/%", "julia": "/", **dict.fromkeys(("c", "cpp", "objc", "swift", "rust", "blood", "fortran", "pascal", "zig"), "%")}.get(_p.name, "")
 BY = {p.name: p for p in ALL}
 # The other SQLs: dialects of one language, not two more in the table of languages. Read by sqlw.py and not by tree-sitter
 _SQL = dict(comment="--", over="trap", level=FLAT, assigns={}, ignores_case=True, text_equal=False, edge="/")

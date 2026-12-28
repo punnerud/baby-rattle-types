@@ -39,5 +39,5 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.scm`](exampl
 - `.rkt` files are read where they keep to these words. Tested against Guile.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 17.4 ns here, 4.3 times Rust and 4.2 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 17.4 ns with the language's own compiler, 4.7 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.2 ns.
 <!-- end bench -->

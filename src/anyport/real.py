@@ -64,6 +64,7 @@ CHOICE = {
     "scala": "def pick(a: Int, b: Int): Int = a % 6 match {\n  case 1 => 10\n  case 2 | 3 => b\n  case -1 => 4\n  case _ => 0\n}",
     "powershell": "function Get-Ppick([int]$a, [int]$b) {\n    switch ($a % 6) {\n        1 { return 10 }\n        2 { return $b }\n        -1 { return 4 }\n        default { return 0 }\n    }\n}",
     "rust": "fn pick(a: i64, b: i64) -> i64 {\n    match a % 6 {\n        1 => 10,\n        2..=3 => b,\n        -1 | 5 => 4,\n        _ => 0,\n    }\n}",
+    "blood": "fn pick(a: i64, b: i64) -> i64 {\n    match a % 6 {\n        1 => 10\n        2 | 3 => b,\n        -1 => { let k = 4; k }\n        k if k < -3 && b > 0 => k * 2\n        _ => 0\n    }\n}\n\n// baby: (a: int, b: int) -> int\nfn shades(a: i64, b: i64) -> i64 {\n    let x = a % 100\n    let x = x * 3\n    if b > 0 {\n        let x = b % 7\n        x + 1\n    } else {\n        let y = { let x = x - 1; x * 2 }\n        y\n            - x\n    }\n}\n\n// baby: (a: int, b: int) -> int\nfn turns(a: i64, b: i64) -> i64 {\n    let low = std.num.clamp(a, -5, 5)\n    loop (i = low, sum: i64 = 0, last = 0i64) {\n        if i > 9 { break sum * 10 + last }\n        if i % 3 == 0 { continue(i + 1, sum, last) }\n        continue(i + 1, sum + i * last, i)\n    }\n}\n\n// baby: (a: int, b: int) -> int\nfn swaps(a: i64, b: i64) -> i64 {\n    let p = a % 50\n    let q = b % 50\n    loop (x = p, y = q, z = 1i64, i: u8 = 0) {\n        if i == 5 { break x * 1000 + y * 10 + z % 7 }\n        continue(y, x, z + x * y, i + 1)\n    }\n}\n\n// baby: (a: int, b: int) -> int\nfn around(a: i64, b: i64) -> i64 {\n    loop (x = a % 9, y = b % 9, z = 3i64, i = 0i64) {\n        if i > 3 { return x + y * 20 + z * 400 } else { continue(y + 1, z, x, i + 1) }\n    }\n}\n\n// baby: (a: int, b: int) -> int\nfn first(a: i64, b: i64) -> i64 {\n    let found = loop {\n        if a > b { break 1 }\n        if a == b { return 7 }\n        break if b > 100 { 2 } else { 3 }\n    }\n    let n = 0\n    for i in 0i64..=4 {\n        if i == 1 { continue }\n        for j in i..4 {\n            if j == 3 { break }\n            n += found * i + j\n        }\n    }\n    while n > 9 { n -= 2 }\n    n\n}\n\n// baby: (a: int, b: int) -> int\nfn bits(a: i64, b: i64) -> i64 {\n    let k = std.num.clamp(a, 0, 63)\n    let c = if k >> 1 == 3 || k > 8 && b > 0 { 1 } else { 0 }\n    (k + 9 >> 1) + (k >> 1 + c) + (3 << 2 + c)\n}\n\n// baby: (a: int, b: int) -> int\nfn widths(a: i64, b: i64) -> i64 {\n    let small: u8 = std.num.clamp(a, 0, 200).to_u8()\n    let k = small / 3 + 0x1F\n    let many = (std.num.max(b, 0) % 10).to_u64() + 1_0u64\n    k.to_i64() * 2 - many.to_i64() + (std.i32.MAX.to_i64() - 2147483647)\n}",
     "zig": "pub fn pick(a: i64, b: i64) i64 {\n    return switch (a) {\n        1 => 10,\n        2...9 => b,\n        -1, 15 => 4,\n        else => 0,\n    };\n}",
     "fortran": "integer function pick_(a, b)\n  integer, intent(in) :: a, b\n  integer :: k\n  k = mod(a, 6)\n  select case (k)\n  case (1)\n    pick_ = 10\n  case (2:3)\n    pick_ = b\n  case (-1, 5)\n    pick_ = 4\n  case default\n    pick_ = 0\n  end select\nend function",
     "pascal": "function pick_(a, b: Integer): Integer;\nbegin\n  case a mod 6 of\n    1: Result := 10;\n    2..3: Result := b;\n    -1, 5: Result := 4;\n  else\n    Result := 0;\n  end;\nend;",
@@ -241,6 +242,9 @@ def probes(p):
     elif n == "rust":
         ex |= {"least": "a.min(b)", "size": "a.abs()", "floor": "a.rem_euclid(b)"}
         del ex["left"], ex["floor"]
+    elif n == "blood":
+        ex |= {"least": "std.num.min(a, b)", "size": "a.abs()", "tight": "-a % 7 + b", "order": "if !(a < b) && a != 3 { 1 } else if b == 7 { 2 } else { a }"}
+        del ex["left"]
     elif n == "dart":
         ex |= {"quot": "a ~/ b", "size": "a.abs()", "least": "a < b ? a : b"}
         del ex["left"], ex["right"]
@@ -296,7 +300,7 @@ def probes(p):
         "objc": "int {f}_(int a, int b) {{ return {e}; }}", "ruby": "def {f}_(a, b)\n  {e}\nend", "swift": "func {f}(_ a: Int, _ b: Int) -> Int {{\n  return {e}\n}}",
         "go": "func {f}(a, b int) int {{\n\treturn {e}\n}}", "r": "{f}_ <- function(a, b) {{\n  {e}\n}}", "shell": "{f}_() {{\n  local a=$1 b=$2\n  echo $(( {e} ))\n}}",
         "kotlin": "fun {f}(a: Int, b: Int): Int = {e}", "scala": "def {f}(a: Int, b: Int): Int = {{ {e} }}", "powershell": "function Get-P{f}([int]$a, [int]$b) {{\n    return {e}\n}}",
-        "dart": "int {f}(int a, int b) {{ return {e}; }}", "rust": "fn {f}(a: i64, b: i64) -> i64 {{ {e} }}",
+        "dart": "int {f}(int a, int b) {{ return {e}; }}", "rust": "fn {f}(a: i64, b: i64) -> i64 {{ {e} }}", "blood": "fn {f}(a: i64, b: i64) -> i64 {{\n    {e}\n}}",
         "scratch": "define {f} (a) (b)\n{e}",
         "vb": "Public Function {f}(a As Integer, b As Integer) As Integer\n    Return {e}\nEnd Function",
         "commonlisp": "(defun p-{f} (a b)\n  {e})", "scheme": "(define (p-{f} a b)\n  {e})", "clojure": "(defn p-{f} [a b]\n  {e})",
@@ -353,7 +357,7 @@ def items(p, xs):
         return {"commonlisp": "(vector {})", "scheme": "(vector {})", "clojure": "[{}]"}[p.name].format(" ".join(map(str, xs)))
     return {"javascript": f"[{s}]", "typescript": f"[{s}]", "python": f"[{s}]", "java": f"new int[]{{{s}}}", "php": f"[{s}]", "csharp": f"new int[]{{{s}}}", "vb": f"New Integer() {{{s}}}", "cpp": f"std::vector<int>{{{s}}}",
             "c": f"(int[]){{{s or 0}}}", "objc": f"(int[]){{{s or 0}}}", "ruby": f"[{s}]", "swift": f"[{s}]", "go": f"[]int{{{s}}}", "r": f"c({s})" if xs else "integer(0)", "shell": " ".join(map(str, xs)),
-            "kotlin": f"intArrayOf({s})", "scala": f"Array[Int]({s})", "powershell": f"([int[]]@({s}))", "dart": f"<int>[{s}]", "rust": f"&[{s}]", "sql": f"array[{s}]::int[]", "matlab": f"[{s}]", "perl": f"[{s}]",
+            "kotlin": f"intArrayOf({s})", "scala": f"Array[Int]({s})", "powershell": f"([int[]]@({s}))", "dart": f"<int>[{s}]", "rust": f"&[{s}]", "blood": f"[{s}]", "sql": f"array[{s}]::int[]", "matlab": f"[{s}]", "perl": f"[{s}]",
             "lua": f"{{{s}}}", "fortran": f"[integer :: {s}]", "pascal": f"[{s}]", "julia": f"Int[{s}]", "zig": f"&[_]i64{{{s}}}",
             "ada": "Stock.Prices'(" + (", ".join(f"{i} => {x}" for i, x in enumerate(xs, 1)) or "1 .. 0 => 0") + ")", "cobol": list(xs), "scratch": list(xs)}[p.name]
 
@@ -409,6 +413,16 @@ def program(p, stem, text, calls, d):
         return sh(f"{tool('swiftc')} -Onone -o {d}/t {put('main.swift', text + chr(10) + dot('print({f}({a}))'))}", f"{d}/t")
     if n == "rust":
         return sh(f"{tool('rustc')} -A warnings -C debug-assertions=on -o {d}/t {put('t.rs', text + chr(10) + 'fn main() {' + chr(10) + dot('println!(chr, {f}({a}));').replace('chr', chr(34) + '{}' + chr(34)) + chr(10) + '}')}", f"{d}/t")
+    if n == "blood":
+        blood = os.environ.get("BLOOD") or tool("blood")
+        (d / "src").mkdir()
+        put("package.blood", 'Package {\n    name: "probe"\n    version: "0.1.0"\n    entry: "probe.main"\n}\n')
+        said = [f'    std.sys.Stdio.write_out("${{{f}({", ".join(a)})}}\\n")?' for f, a in args]
+        parts = ["\n".join(said[i:i + 200]) for i in range(0, len(said), 200)]
+        how = "needs { std.sys.Stdio } fails { std.sys.IoError } {\n"
+        put("src/main.blood", "namespace probe\n" + re.sub(r"(?m)^namespace .*$", "", text) + "\n" + "\n".join(f"fn part{i}() {how}{x}\n}}" for i, x in enumerate(parts))
+            + f"\npub fn main() {how}" + "\n".join(f"    part{i}()?" for i in range(len(parts))) + "\n}\n")
+        return sh(f"cd {d}", f"mkdir -p {d}/home p && mv package.blood src p && export HOME={d}/home && cd p", f"({blood} build -o {d}/t > log 2>&1 || (cat log; false))", f"{d}/t")
     if n == "objc" and sys.platform != "darwin":
         raise FileNotFoundError("Foundation (a Mac)")
     if n in ("c", "cpp", "objc"):

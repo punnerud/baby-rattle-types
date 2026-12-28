@@ -11,7 +11,8 @@ from functools import lru_cache
 from .syntax import walk
 
 HEAD = r"(?:^|(?<=[;{(\s]))"
-EVERYWHERE = {                                                  # in any of the files that were given
+EVERYWHERE = {
+    "blood": r"\bfn\s+(?:[iu](?:8|16|32|64)|Vec|str|bool)\s*(?:<[^>\n]*>\s*)?\.\s*(?:len|abs|is_empty|push|to_\w+)\b|\bnamespace\s+std\b",                                                  # in any of the files that were given
     "lua": r"\b_G\b|\b_ENV\b|\brawset\b|\bsetfenv\b|\bdebug\s*\.\s*set\w+|\bsetmetatable\s*\(\s*(?:_G|math|string|table)\b",
     "r": r"[`\"'](?:[^\w\s`\"'.]+|if|for|while|repeat|function|return|\[\[?)(?:<-)?[`\"']\s*(?:<<?-|=(?!=))|\b(?:assignInNamespace|assignInMyNamespace|makeActiveBinding|delayedAssign|assign|unlockBinding|setMethod|trace|list2env|attach|globalenv|environment)\s*\(|\.GlobalEnv\b|\bdo\.call\s*\(\s*[\"']",
     "perl": r"(?m)(?:^|[;{}])\s*(?:local\s+)?\*\s*[\w:{$]|\*\s*[\w:]+\s*\)?\s*=(?![=~])|\*\s*\{\s*[\"'$]|\$(?:main)?::\s*\{|\bCORE::GLOBAL\b|\bSub::Install\b|\bno\s+strict\b[^;]*\brefs\b|\bno\s+strict\s*;",
@@ -53,7 +54,7 @@ DEFINES = {
     "commonlisp": r"(?i)\(\s*(?:defun|defmacro|defgeneric|defmethod|define-compiler-macro|flet|labels|macrolet|setf|setq)\s+[\s(]*(?:[^\s()]*::?)?~~(?=[\s()])",
     "clojure": r"\(\s*(?:defn-?|def|defmacro|defmulti|defonce|declare|letfn)\s+[\s(\[]*(?:\^\S+\s+)*~~(?=[\s()\[])",
 }
-GAPS = {"php": r"//[^\n]*|#(?!\[)[^\n]*|/\*.*?\*/", "lua": r"--\[\[.*?\]\]|--[^\n]*", "ada": r"--[^\n]*", "scheme": r";[^\n]*|#\|.*?\|#", "commonlisp": r";[^\n]*|#\|.*?\|#", "clojure": r";[^\n]*", "fortran": r"![^\n]*", "vb": r"'[^\n]*",
+GAPS = {"blood": r"//[^\n]*", "php": r"//[^\n]*|#(?!\[)[^\n]*|/\*.*?\*/", "lua": r"--\[\[.*?\]\]|--[^\n]*", "ada": r"--[^\n]*", "scheme": r";[^\n]*|#\|.*?\|#", "commonlisp": r";[^\n]*|#\|.*?\|#", "clojure": r";[^\n]*", "fortran": r"![^\n]*", "vb": r"'[^\n]*",
         "postgresql": r"--[^\n]*|/\*.*?\*/", "plpgsql": r"--[^\n]*|/\*.*?\*/", "sql": r"--[^\n]*|/\*.*?\*/", "mysql": r"--[^\n]*|#[^\n]*|/\*(?!M?!).*?\*/", "pascal": r"//[^\n]*",
         "r": r"#[^\n]*", "perl": r"(?<![$@%\\])#[^\n]*", "ruby": r"#(?!\{)[^\n]*", "julia": r"#=.*?=#|#[^\n]*", "shell": r"(?<![\w$\{])#[^\n]*", "powershell": r"<#.*?#>|#[^\n]*"}
 KEEP = {"vb": r"\"[^\"\n]*\"", "ada": r"\"[^\"\n]*\"|'.'", "commonlisp": r"\"(?:\\.|[^\"\\])*\"|#\\.", "scheme": r"\"(?:\\.|[^\"\\])*\"|#\\.", "clojure": r"\"(?:\\.|[^\"\\])*\"|\\."}

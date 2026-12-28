@@ -16,7 +16,7 @@ from shared import tree as T
 from shared.check import BUDGET, CAP, KEEP, WORK
 from shared.tree import Language, Sig
 
-from . import cobol, decimals, declared, lower, cases, maps, names, own, rebound, shapes
+from . import blood, cobol, decimals, declared, lower, cases, maps, names, own, rebound, shapes
 from . import sqlw
 from .profiles import ALL, BY, DIALECTS, FUNCTIONS
 from .syntax import Refused, Syntax, place, short, text, walk
@@ -570,7 +570,7 @@ class Checked:
                 self.by.setdefault(g.name, []).append((f, g))
         typed = [g.name.encode() for f in self.files for g in f.functions if g.sig and not g.why]
         self.texts = files
-        fold = lambda data: data.lower().replace(b"-", b"_") if p.name == "cobol" or own.module(p.name) else data.lower() if p.ignores_case else data
+        fold = lambda data: data.lower().replace(b"-", b"_") if p.name == "cobol" or own.module(p.name) and p.name != "blood" else data.lower() if p.ignores_case else data
         self.quiet = [File(p, path, data, types) for path, data, types in quiet if any(n in fold(data) for n in typed)]
         for f in self.quiet:                                   # one of the same name without a line is another one all the same
             for g in f.functions:
@@ -633,6 +633,10 @@ class Checked:
                 got = [x for x in got if names.visible(self.p, f, *x, self.texts)]
                 if not got:
                     raise Refused(n, f"{name}() is in another file, and nothing here says that it is meant: load that file")
+            if self.p.name == "blood":                          # a bare name is of its own namespace, any other is written out
+                here = ".".join(before) or blood.namespace(f.data, n.start_byte)
+                got = [(h, g) for h, g in got if blood.namespace(h.data, g.node.start_byte) == here]
+                return self.promise(f, caller, name, n, got)
             if before:                                          # `Rules.fare`: only the fare that lies in something called Rules
                 q = self.p.fold(before[-1])
                 got = [x for x in got if (x[0] is f if q in ("this", "self", "me") else q in self.places(*x))]

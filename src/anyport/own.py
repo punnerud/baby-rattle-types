@@ -1,4 +1,4 @@
-"""Languages that are read here and not by tree-sitter: the Lisps, Visual Basic and Scratch. Each has a module with
+"""Languages that are read here and not by tree-sitter: the Lisps, Visual Basic, Scratch and Blood. Each has a module with
 
     root(data, p)           the file as a tree of Node, comments among them
     find(root, data, p)     [(node, name, line)] of its functions
@@ -60,8 +60,8 @@ class Places:
 
 def module(name):
     """The module that reads a language, or None."""
-    from . import lisp, scratch, vb
-    return {"commonlisp": lisp, "scheme": lisp, "clojure": lisp, "vb": vb, "scratch": scratch}.get(name)
+    from . import blood, lisp, scratch, vb
+    return {"commonlisp": lisp, "scheme": lisp, "clojure": lisp, "vb": vb, "scratch": scratch, "blood": blood}.get(name)
 
 
 def written(x, tag):

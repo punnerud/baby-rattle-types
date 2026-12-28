@@ -1,4 +1,4 @@
-"""baby: one type system for 34 languages.
+"""baby: one type system for 35 languages.
 
     baby [check] [PATH...]          check the baby lines below these folders (default: here)
     baby run [PATH...] -- COMMAND   check, and only then run your own build or tests
@@ -13,6 +13,12 @@
     baby translate FILE --to java   write the proved functions of a file in another language (--out PATH)
                                     in the shortest way found: --time 60s or --rounds 200 looks for longer
     baby translate FILE --to neural write them as neural networks (environment: PyTorch)
+    baby build FILE [--out PATH]    the proved functions as machine code: a program, or PATH.so, .dylib, .dll, .o,
+                                    or the source of it: PATH.c (and its .h), PATH.rt (Rattle). Needs cc, clang or gcc
+                                    --with auto: by C, Rust, Blood and Rattle, as far as they are here; all are tested,
+                                    and the fastest is kept. --with c,rust: only these. --with rattle: only that one
+                                    --try "FUNCTION ARGUMENT ...": what to time them by
+    baby call FILE FUNCTION ARG ... build it, and run one function: baby call shop.py fare 1000 20
     baby scratch FILE --out F.svg   the blocks of an .sb3 or .scratch file, or of any other language, drawn (or F.sb3, or F.scratch)
     baby languages                  the languages, and the ending of their files
     baby go build ...               and every other command of the older tool: `baby help-all`
@@ -37,7 +43,7 @@ from . import agents, cache, check, merge
 from .profiles import ALL, BY
 
 SKIP = {".git", ".hg", ".svn", "__pycache__", "node_modules", ".venv", "venv", ".tox", ".mypy_cache", "target", "build", "dist", "vendor"}
-VALUES = ("--antt", "--rattle", "--as", "--note", "--hours", "--to", "--out", "--cost", "--rounds", "--time")
+VALUES = ("--antt", "--rattle", "--as", "--note", "--hours", "--to", "--out", "--cost", "--rounds", "--time", "--with", "--try")
 
 
 class Usage(Exception):
@@ -502,6 +508,121 @@ def cmd_translate(args, opts):
     return 1 if refused else 0
 
 
+def built(path, opts, to="c"):
+    from . import machine
+    if not os.path.isfile(path):
+        raise Usage(f"{path} is no file")
+    try:
+        return machine.build(path, Judge(opts), to)
+    except machine.Cannot as e:
+        raise Usage(e.why) from None
+
+
+def ways_of(opts):
+    """The compilers that --with names."""
+    from . import pick
+    said = opts.get("--with", "c")
+    ways = pick.WAYS if said == "auto" else tuple(dict.fromkeys(said.split(",")))
+    if not ways or any(w not in pick.WAYS for w in ways):
+        raise Usage(f"--with auto, or some of {','.join(pick.WAYS)}")
+    return ways
+
+
+def cmd_build(args, opts):
+    """Machine code, or the source that it is made from, of what is proved. The rest is named, with its reason."""
+    from . import machine
+    if "--full" in opts:
+        full(opts)
+    ways = ways_of(opts)
+    if len(args) != 1:
+        raise Usage("baby build FILE [--with auto|c|rust|blood|rattle] [--out PROGRAM|NAME.so|NAME.dylib|NAME.dll|NAME.o|NAME.c|NAME.rt]")
+    stem = os.path.splitext(os.path.basename(args[0]))[0]
+    out = opts.get("--out") or stem + (".exe" if sys.platform == "win32" else "")
+    kind = os.path.splitext(out)[1].lower()
+    if ways != ("c",) and kind in (".c", ".so", ".dylib", ".dll", ".o"):
+        raise Usage("a library, an object file and C are made through C only: leave --with out")
+    beside = os.path.splitext(out)[0] + ".h" if kind in (".c", ".so", ".dylib", ".dll", ".o") else None
+    for x in filter(None, (out, beside)):                      # what an earlier build made may be made again
+        if os.path.isdir(x) or os.path.exists(x) and not any(w in open(x, "rb").read() for w in (b"baby build", b"a function and its arguments: ")):
+            raise Usage(f"{x} is there already, and baby did not build it: say another name with --out")
+    if ways != ("c",) and kind != ".rt":
+        return build_by(args[0], ways, out, opts)
+    program, refused = built(args[0], opts, "rattle" if kind == ".rt" else "c")
+    for line, name, why in refused:
+        print(f"not built: {args[0]}:{line}: {name}: {why}", file=sys.stderr)
+    done = program.order_of()
+    if not done:
+        raise Usage("no function of this file can be built" if refused else "no function here has a baby line")
+    source = os.path.basename(args[0])
+    try:
+        if kind == ".rt":
+            text, head = machine.to_rattle(program, source), None
+        else:
+            text, head = machine.to_c(program, source)
+        if kind in (".c", ".rt"):
+            with open(out, "w", encoding="utf-8") as f:
+                f.write(text)
+        else:
+            machine.make(text, os.path.abspath(out), {".so": "library", ".dylib": "library", ".dll": "library", ".o": "object"}.get(kind, "program"))
+    except machine.Cannot as e:
+        raise Usage(e.why) from None
+    if beside:
+        with open(beside, "w", encoding="utf-8") as f:
+            f.write(head)
+    print(f"{len(done)} function(s) in {out}" + (f", {len(refused)} not" if refused else ""), file=sys.stderr)
+    return 1 if refused else 0
+
+
+def picked(path, ways, opts):
+    from . import machine, pick
+    if not os.path.isfile(path):
+        raise Usage(f"{path} is no file")
+    try:
+        return pick.choose(path, Judge(opts), ways, [opts["--try"].split()] if opts.get("--try") else None)
+    except machine.Cannot as e:
+        raise Usage(e.why) from None
+
+
+def build_by(path, ways, out, opts):
+    """A program by the fastest of these compilers, each of them tested."""
+    from . import pick
+    exe, found, refused = picked(path, ways, opts)
+    for line, name, why in refused:
+        print(f"not built: {path}:{line}: {name}: {why}", file=sys.stderr)
+    if exe is None:
+        raise Usage("no function of this file can be built" if refused else "no function here has a baby line")
+    pick.put(exe, out)
+    print("\n".join([f"{out}, by {pick.TITLE[found['chosen']]}:", *pick.told(found)]), file=sys.stderr)
+    return 1 if refused else 0
+
+
+def cmd_call(args, opts):
+    from . import machine
+    if len(args) < 2:
+        raise Usage("baby call FILE FUNCTION ARGUMENT ..., a list as 1,2,3")
+    if (ways := ways_of(opts)) != ("c",):
+        exe, _, refused = picked(args[0], ways, opts)
+        if why := next((w for _, n, w in refused if n == args[1]), None if exe else "no function of this file can be built"):
+            print(f"not called: {args[1]}: {why}", file=sys.stderr)
+            return 1
+        got = subprocess.run([str(exe), *args[1:]])
+        return 1 if got.returncode == 3 else got.returncode
+    program, refused = built(args[0], opts)
+    name = args[1]
+    if name not in map(program.shown, program.order_of()):
+        why = next((w for _, n, w in refused if n == name), "it is not in this file, or has no baby line")
+        print(f"not called: {name}: {why}", file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory() as d:
+        exe = os.path.join(d, "a.exe" if sys.platform == "win32" else "a")
+        try:
+            machine.make(machine.to_c(program, os.path.basename(args[0]))[0], exe)
+        except machine.Cannot as e:
+            raise Usage(e.why) from None
+        got = subprocess.run([exe, *args[1:]])
+    return 1 if got.returncode == 3 else got.returncode
+
+
 def cmd_scratch(args, opts):
     """Blocks as text, as a project for Scratch, or as a picture. A file in another language is translated first."""
     from . import scratchfile, translate
@@ -549,7 +670,7 @@ def cmd_run(args, opts):
         raise Usage(f"{command[0]}: {e.strerror or e}")
 
 
-COMMANDS = {"run": cmd_run, "translate": cmd_translate, "scratch": cmd_scratch, "check": cmd_check, "init": cmd_init, "merge-check": cmd_merge_check, "merge-file": cmd_merge_file, "merge": cmd_merge, "claim": cmd_claim, "claims": cmd_claims, "release": cmd_release, "prs": cmd_prs, "languages": cmd_languages}
+COMMANDS = {"run": cmd_run, "translate": cmd_translate, "build": cmd_build, "call": cmd_call, "scratch": cmd_scratch, "check": cmd_check, "init": cmd_init, "merge-check": cmd_merge_check, "merge-file": cmd_merge_file, "merge": cmd_merge, "claim": cmd_claim, "claims": cmd_claims, "release": cmd_release, "prs": cmd_prs, "languages": cmd_languages}
 
 
 def main(argv=None):

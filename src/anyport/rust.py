@@ -93,7 +93,7 @@ class Types:
             return "literal", self.fresh
         if k == "bin":
             a, b = self.of(e[2]), self.of(e[3])
-            if e[1] in SAME:
+            if e[1] in SAME or low.p.name == "blood":           # both sides of a shift too
                 a = self.meet(a, b)
             return None if e[1] in ("==", "!=", "<", "<=", ">", ">=") else a
         if k in ("and", "or"):
@@ -131,6 +131,11 @@ class Types:
             args = [self.of(x) for x in e[2]]
             if e[1] in low.p.native:
                 return self.fixed(low.p.native[e[1]])
+            if low.p.known.get(e[1]) in ("min", "max"):
+                a = None
+                for x in args:
+                    a = self.meet(a, x)
+                return a
             if e[1] in low.p.known:
                 return None
             try:

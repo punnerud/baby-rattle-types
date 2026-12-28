@@ -18,7 +18,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@v4
@@ -28,6 +28,9 @@ jobs:
       - name: The command that people install
         run: baby --version && baby languages
       - run: python src/cli/tests_languages.py
+      - name: What Baby builds gives the answers of what it proved
+        env: {PARTS: "${{ runner.os == 'Windows' && 'border' || 'languages rust blood pick fuzz border' }}"}
+        run: MANY=60 python src/cli/tests_machine.py
       - name: MySQL and SQLite against the real databases (MySQL where it is set up)
         run: python src/cli/tests_sql.py
       - name: Scratch projects as text and back
@@ -47,8 +50,8 @@ jobs:
         with: {python-version: "3.13", cache: pip, cache-dependency-path: pyproject.toml}
       - uses: actions/cache@v4
         id: tools
-        with: {path: .tools, key: tools-3-dart-scala3.10.1-bun-julia1.13.5-zig0.17.1-clojure1.12.3-scratch5}
-      - name: Dart, Scala, Bun, Julia, Zig, Clojure and Scratch's engine
+        with: {path: .tools, key: tools-3-dart-scala3.10.1-bun-julia1.13.5-zig0.17.1-clojure1.12.3-scratch5-blood0.0.23}
+      - name: Dart, Scala, Bun, Julia, Zig, Clojure, Scratch's engine and Blood
         if: steps.tools.outputs.cache-hit != 'true'
         run: |
           mkdir -p .tools && cd .tools
@@ -61,6 +64,8 @@ jobs:
             curl -sfLo "clojure/$(basename "$x").jar" "https://repo1.maven.org/maven2/org/clojure/$x.jar"
           done
           npm install --silent --no-audit --no-fund --ignore-scripts --prefix scratch scratch-vm@5
+          mkdir -p blood && curl -sfL https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-linux-x86_64.tar.gz | tar xz -C blood
+      - run: echo "BLOOD=$(find "$LANG_TOOLS/blood" -name blood -type f -perm -u+x | head -1)" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with: {path: ~/debs, key: "debs-1-${{ runner.os }}-${{ github.run_id }}", restore-keys: "debs-1-${{ runner.os }}-"}
       - name: R, Octave, Lua, Pascal, Fortran, Ada, COBOL, SBCL and Guile

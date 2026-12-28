@@ -54,5 +54,5 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.scratch`](ex
 Scratch has no records, maps, objects, files or caught errors, so they are left out of its percentage on the front page.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 1,341 ns here, 334 times Rust and 323 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 1,341 ns with the language's own compiler, 361 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

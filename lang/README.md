@@ -21,7 +21,7 @@ A line marked `want` is a mistake put there on purpose. The tests demand that ea
 ## A new language
 
 One entry in [`src/anyport/profiles.py`](../src/anyport/profiles.py) says how it divides, counts, overflows and loops. A language that tree-sitter does not read gets a reader of its own, as the
-Lisps, Visual Basic and Scratch have ([`own.py`](../src/anyport/own.py) says what it has to give). `src/anyport/real.py` then runs its
+Lisps, Visual Basic, Scratch and Blood have ([`own.py`](../src/anyport/own.py) says what it has to give). `src/anyport/real.py` then runs its
 examples with the language's own compiler, and the answers have to be the same.
 
 ## Variables

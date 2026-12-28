@@ -150,5 +150,5 @@ code that must pass; and random functions that Python then runs on many argument
 forbidden value. Random weak functions are run too: every line that raises (other than by a wrong type) must have had an error or a warning.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 90.5 ns here, 22.5 times Rust and 21.8 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 84.1 ns with the language's own compiler, 22.6 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

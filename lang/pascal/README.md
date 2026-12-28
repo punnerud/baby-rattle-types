@@ -36,5 +36,5 @@ line can say: [the front page](../../README.md).
 - The baby line stands above the function in the `implementation` part.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 5.7 ns here, 1.4 times Rust and 1.4 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 5.7 ns with the language's own compiler, 1.5 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

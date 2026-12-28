@@ -36,5 +36,5 @@ line can say: [the front page](../../README.md).
 - `int(a / b)` cuts towards 0; `%` rounds down.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 126 ns here, 31.2 times Rust and 30.2 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 126 ns with the language's own compiler, 33.8 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

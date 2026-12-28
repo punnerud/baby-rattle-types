@@ -38,5 +38,5 @@ Examples, each with mistakes put there on purpose (`want`): [`Fares.vb`](example
 - Not read yet: `Structure`, `Dictionary`, `Decimal`, `Try`, LINQ, `ByRef`.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.9 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 3.9 ns with the language's own compiler, about the same as Rust. The same file [built by Baby](../COMPILE.md) takes 1.2 ns.
 <!-- end bench -->

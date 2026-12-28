@@ -131,5 +131,5 @@ be; `tests/fine` must build; 300 random functions, where no accepted one may giv
 and 13 pairs of branches with known answers. The adapter itself is `goport/`.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.8 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 3.8 ns with the language's own compiler, about the same as Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

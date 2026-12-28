@@ -35,5 +35,5 @@ line can say: [the front page](../../README.md).
 - `.m` is Objective-C's ending too. A file without `#import`, `@interface` and `//` counts as MATLAB.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 4,363 ns here, 1,086 times Rust and 1,050 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 4,363 ns with the language's own compiler, 1,173 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

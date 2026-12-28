@@ -35,5 +35,5 @@ line can say: [the front page](../../README.md).
 - `$xs[$i]` outside the list gives nothing and no error. Here it is a problem.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 137 ns here, 34.1 times Rust and 33.0 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 137 ns with the language's own compiler, 36.9 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

@@ -58,5 +58,5 @@ select :total / :seats;
 - Queries over tables are not checked. The rules of query plans are, in [`src/sqlport/`](../../src/sqlport/README.md).
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 155 ns here, 38.5 times Rust and 37.3 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 155 ns with the language's own compiler, 41.6 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

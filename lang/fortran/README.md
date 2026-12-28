@@ -38,5 +38,5 @@ line can say: [the front page](../../README.md).
   caller. See [`records.f90`](examples/records.f90).
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 3.7 ns here, about the same as Rust and about the same as Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 3.7 ns with the language's own compiler, about the same as Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

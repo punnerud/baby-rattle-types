@@ -6,7 +6,7 @@ A language agnostic Rattle Types system
 <img src="src/art/logo.svg" alt="A baby in a green romper sits and shakes a rattle" width="300">
 </p>
 
-**One type system for 34 languages.** Say in one comment what a function takes and what it gives back. Baby proves that it holds for every input
+**One type system for 35 languages.** Say in one comment what a function takes and what it gives back. Baby proves that it holds for every input
 of those types, not just the ones you test, and through every function that it calls. What could crash, overflow or give a value outside its
 type is stopped before the program runs. Your code, your compiler and your build stay as they are.
 
@@ -130,14 +130,18 @@ The number is how much of the plan is done, of what the language itself has: Scr
 32. [Zig](lang/zig/README.md) 77%
 33. [Ada](lang/ada/README.md) 70%
 34. [Scratch](lang/scratch/README.md) 100%
-35. [Neural networks](lang/neural/README.md) 42%
+35. [Blood](lang/blood/README.md) 68%
+36. [Neural networks](lang/neural/README.md) 42%
 <!-- end -->
 
 At 60% own types, division, lists, overflow, loops, calls, strict files, merges and the cache work, and every example gives the same answers
 as the language's own compiler. What remains is text, decimals and maps in more of them, objects, functions as values, and a place in the language's own build.
 
-**[Benchmarks, beside Rust and Blood](src/bench/README.md).** The same loop, proved by Baby and timed in all 34 languages. Baby runs before your
-program and adds nothing to its time. Without Baby, 9 of the 34 go on after a division by zero with a value that means nothing.
+**[Benchmarks: each language's own compiler, and Baby's](src/bench/README.md).** The same loop in all 35 languages, timed with the language's own compiler and
+[built by Baby](lang/COMPILE.md). As a type system Baby adds nothing to the time of your program. As a compiler it makes this loop about three times as fast as Rust and C do, since the
+proof knows how large each number can be; of three other functions one was 1.8 times as fast as with Rust, and two the same.
+With `--with auto` it tries C, Rust, Blood and Rattle and keeps the fastest. Without Baby, 9 of the 35 go on after a division by zero with a value
+that means nothing.
 
 ## What it covers
 
@@ -190,6 +194,20 @@ baby init       # writes rattle.types, a GitHub workflow, and lets git merge by 
 baby            # checks
 baby run -- make test     # checks, and only then builds or tests, in any language
 ```
+
+## Build with Baby, if you want faster code
+
+Baby checks, and your own compiler builds: that is how it is mostly used. As an option, what is proved can also be built by Baby, from any of the 35
+languages. The thought is Rattle's: what is proved need not be tested while it runs, and what is known can make the code faster.
+
+```sh
+baby call shop.py reduced 1000 20             # 800
+baby build shop.py --out shop.so              # a library with a header; or a program, .c, .o
+baby build shop.py --with auto --out shop     # by C, Rust, Blood and Rattle: all are tested, the fastest is kept
+```
+
+Nothing is tested again while it runs, except where code that nobody proved calls in, and the ranges make the numbers narrower and some divisions
+needless. It takes functions of whole numbers, bools and lists: [how, and what it cannot build](lang/COMPILE.md).
 
 ## What you get
 
@@ -283,7 +301,7 @@ function is written, and it is proved again as code of the new language. What ca
 | | |
 |---|---|
 | [`lang/`](lang/README.md) | one folder per language: examples, and what is particular to it |
-| [Benchmarks](src/bench/README.md) | every language beside Rust and Blood: speed, and what a division by zero does |
+| [Benchmarks](src/bench/README.md) | every language by its own compiler and by Baby's: speed, and what a division by zero does |
 | [`src/`](src/README.md) | the code, its tests, and what has been measured |
 | [`TODO.md`](TODO.md) | what is missing, and what comes next |
 

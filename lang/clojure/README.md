@@ -38,5 +38,5 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.clj`](exampl
 - Not read yet: maps such as `{:price 3}`, atoms, `try`, several arities.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 20.2 ns here, 5.0 times Rust and 4.9 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 20.2 ns with the language's own compiler, 5.4 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

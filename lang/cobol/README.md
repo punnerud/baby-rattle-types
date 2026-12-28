@@ -48,5 +48,5 @@ line can say: [the front page](../../README.md).
 - `baby translate PAYROLL.cbl --to python` writes a proved program as a function; the last name in `USING` becomes its result.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 521 ns here, 130 times Rust and 125 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 521 ns with the language's own compiler, 140 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

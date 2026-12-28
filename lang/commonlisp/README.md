@@ -38,5 +38,5 @@ Examples, each with mistakes put there on purpose (`want`): [`fares.lisp`](examp
 - Not read yet: `defstruct`, hash tables, `format`, `handler-case`, optional and keyword parameters.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 20.9 ns here, 5.2 times Rust and 5.0 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 20.9 ns with the language's own compiler, 5.6 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

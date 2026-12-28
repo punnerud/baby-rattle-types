@@ -35,5 +35,5 @@ line can say: [the front page](../../README.md).
 - `ipairs(xs)` and `for i = 1, #xs` are read. `xs[i]` outside the list gives `nil`; here it is a problem.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 19.1 ns here, 4.8 times Rust and 4.6 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 19.1 ns with the language's own compiler, 5.1 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.2 ns.
 <!-- end bench -->

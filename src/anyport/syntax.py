@@ -11,7 +11,7 @@ is in, body), ("each", name, e, body), ("return", e or None), ("break",), ("cont
 import re
 
 
-FITS_IN = ("go", "rust", "swift", "zig")      # a number that is written out takes its type from where it stands, and one that does not fit is no program
+FITS_IN = ("go", "rust", "swift", "zig", "blood")      # a number that is written out takes its type from where it stands, and one that does not fit is no program
 
 
 class Field(tuple):

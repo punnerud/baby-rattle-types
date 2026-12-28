@@ -3,32 +3,65 @@
   "rust": {
    "mix": {
     "turns": 100000000,
-    "ns": 4.018960189601897,
-    "start": 0.007295000000000024
+    "ns": 3.7193071930719315,
+    "start": 0.007599999999999996
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1586815868158853,
+    "start": 0.0012099999999992672,
+    "file": "mix.rs"
+   },
+   "rattle": {
+    "turns": 4295154,
+    "ns": 17.320990351066843,
+    "start": 0.009957000000024863
    },
    "zero": {
     "built": true,
     "code": 101,
-    "says": "thread 'main' (93151587) panicked at t.rs:31:5: attempt to divide by zero note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    "says": "thread 'main' (102567060) panicked at t.rs:31:5: attempt to divide by zero note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
    }
   },
   "blood": {
    "mix": {
     "turns": 100000000,
-    "ns": 4.154581545815482,
-    "start": 0.0019879999999996567
+    "ns": 4.122261222612207,
+    "start": 0.0019689999999989993
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1606416064160157,
+    "start": 0.0012330000000031482,
+    "file": "mix.blood"
+   },
+   "rattle": {
+    "turns": 11548098,
+    "ns": 18.20085011835307,
+    "start": 0.00965400000002603
    },
    "zero": {
     "built": true,
     "code": 101,
-    "says": "blood trap: division_by_zero in bench:bench.split at main.blood:4 backtrace: #0 #1 main () #2"
+    "says": "blood trap: division_by_zero in bench:bench.split at main.blood:33 backtrace: #0 #1 main () #2"
    }
   },
   "python": {
    "mix": {
-    "turns": 8515760,
-    "ns": 90.51999116827726,
-    "start": 0.01744099999999893
+    "turns": 6650997,
+    "ns": 84.13131614946614,
+    "start": 0.014447999999999794
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.146411464114638,
+    "start": 0.0011490000000000111,
+    "file": "mix.py"
+   },
+   "rattle": {
+    "turns": 5300621,
+    "ns": 17.05971049627857,
+    "start": 0.012050000000000116
    },
    "zero": {
     "built": true,
@@ -46,6 +79,17 @@
     "built": true,
     "code": 0,
     "says": "-296222464"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1117511175111705,
+    "start": 0.003722000000000336,
+    "file": "mix.c"
+   },
+   "rattle": {
+    "turns": 17041656,
+    "ns": 18.750862642844364,
+    "start": 0.006700000000000372
    }
   },
   "javascript": {
@@ -58,6 +102,17 @@
     "built": true,
     "code": 0,
     "says": "Infinity"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1157511575115755,
+    "start": 0.0034330000000000055,
+    "file": "mix.js"
+   },
+   "rattle": {
+    "turns": 16882528,
+    "ns": 18.103752219585697,
+    "start": 0.004092000000000429
    }
   },
   "java": {
@@ -70,6 +125,17 @@
     "built": true,
     "code": 1,
     "says": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero at Fares.split(Fares.java:32) at Main.p0(Main.java:3) at Main.main(Main.java:5)"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1202912029120282,
+    "start": 0.0032590000000000674,
+    "file": "Mix.java"
+   },
+   "rattle": {
+    "turns": 39512809,
+    "ns": 19.232807083066977,
+    "start": 0.0021540000000022097
    }
   },
   "php": {
@@ -82,6 +148,17 @@
     "built": true,
     "code": 255,
     "says": "PHP Fatal error: Uncaught DivisionByZeroError: Division by zero in t.php:32 Stack trace: #0 t.php(32): intdiv(1000, 0) #1 t.php(35): split(1000, 0) #2 {main} thrown in t.php on line 32"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1550915509155104,
+    "start": 0.0013620000000000854,
+    "file": "mix.php"
+   },
+   "rattle": {
+    "turns": 4157157,
+    "ns": 18.023380733695674,
+    "start": 0.00444999999999407
    }
   },
   "csharp": {
@@ -94,6 +171,17 @@
     "built": true,
     "code": -6,
     "says": "Unhandled exception. System.DivideByZeroException: Attempted to divide by zero. at Fares.Split(Int32 total, Int32 people) in A.cs:line 32 at M.Main() in Main.cs:line 2"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1666416664166632,
+    "start": 0.0011620000000000519,
+    "file": "Mix.cs"
+   },
+   "rattle": {
+    "turns": 30420000,
+    "ns": 29.815082678589157,
+    "start": 0.003471999999995923
    }
   },
   "typescript": {
@@ -106,6 +194,17 @@
     "built": true,
     "code": 0,
     "says": "Infinity"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.7545575455754563,
+    "start": 0.003985000000000016,
+    "file": "mix.ts"
+   },
+   "rattle": {
+    "turns": 5378406,
+    "ns": 17.962192179646216,
+    "start": 0.005685000000013929
    }
   },
   "cpp": {
@@ -118,6 +217,17 @@
     "built": true,
     "code": -5,
     "says": ""
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1193811938119398,
+    "start": 0.0036329999999996643,
+    "file": "mix.cpp"
+   },
+   "rattle": {
+    "turns": 14409804,
+    "ns": 18.850072497340804,
+    "start": 0.003224000000012328
    }
   },
   "ruby": {
@@ -130,6 +240,17 @@
     "built": true,
     "code": 1,
     "says": "t.rb:34:in 'Integer#/': divided by 0 (ZeroDivisionError) from t.rb:34:in 'Object#split' from t.rb:37:in '<main>'"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1379913799138008,
+    "start": 0.0011799999999996258,
+    "file": "mix.rb"
+   },
+   "rattle": {
+    "turns": 19986859,
+    "ns": 29.632201448034365,
+    "start": 0.0023199999999947707
    }
   },
   "swift": {
@@ -142,6 +263,17 @@
     "built": true,
     "code": -5,
     "says": ""
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.2569225692256834,
+    "start": 0.001160000000000272,
+    "file": "mix.swift"
+   },
+   "rattle": {
+    "turns": 14220848,
+    "ns": 18.693589411083106,
+    "start": 0.0047310000000040375
    }
   },
   "go": {
@@ -154,6 +286,17 @@
     "built": true,
     "code": 1,
     "says": "panic: runtime error: integer divide by zero goroutine 1 [running]: main.split(...) a.go:40 main.main() main.go:6 + exit status 2"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.0921209212092038,
+    "start": 0.0036460000000011483,
+    "file": "mix.go"
+   },
+   "rattle": {
+    "turns": 41321335,
+    "ns": 19.125474176334986,
+    "start": 0.004660999999988924
    }
   },
   "r": {
@@ -166,6 +309,17 @@
     "built": true,
     "code": 0,
     "says": "NA"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.0980409804098064,
+    "start": 0.0034570000000003764,
+    "file": "mix.R"
+   },
+   "rattle": {
+    "turns": 3441604,
+    "ns": 17.54401262103606,
+    "start": 0.0053890000000169636
    }
   },
   "shell": {
@@ -178,6 +332,17 @@
     "built": true,
     "code": 1,
     "says": "t.sh: line 49: total / people : division by 0 (error token is \"people \")"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1318113181131828,
+    "start": 0.0018689999999997875,
+    "file": "mix.sh"
+   },
+   "rattle": {
+    "turns": 3892215,
+    "ns": 19.0446942664526,
+    "start": 0.001872999999991798
    }
   },
   "kotlin": {
@@ -190,6 +355,17 @@
     "built": true,
     "code": 1,
     "says": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero at TKt.split(t.kt:29) at TKt.main(t.kt:33) at TKt.main(t.kt)"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1387313873138707,
+    "start": 0.0013689999999996205,
+    "file": "mix.kt"
+   },
+   "rattle": {
+    "turns": 5441519,
+    "ns": 18.788832462497723,
+    "start": 0.003791000000010314
    }
   },
   "scala": {
@@ -202,6 +378,17 @@
     "built": true,
     "code": 1,
     "says": "Exception in thread \"main\" java.lang.ArithmeticException: / by zero at Fares$.split(t.scala:28) at Main$.main(t.scala:34) at Main.main(t.scala)"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1314713147131334,
+    "start": 0.001220000000000665,
+    "file": "Mix.scala"
+   },
+   "rattle": {
+    "turns": 39905372,
+    "ns": 18.906499768997534,
+    "start": 0.0017999999999975813
    }
   },
   "powershell": {
@@ -215,6 +402,17 @@
     "code": 0,
     "says": "0",
     "said": "RuntimeException: t.ps1:33 Line | 33 | return [math]::Truncate($total / $people) # want | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ | Attempted to divide by zero."
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1331913319133373,
+    "start": 0.00402300000000011,
+    "file": "mix.ps1"
+   },
+   "rattle": {
+    "turns": 11354347,
+    "ns": 19.244016764390327,
+    "start": 0.0019510000000355632
    }
   },
   "dart": {
@@ -227,6 +425,17 @@
     "built": true,
     "code": 255,
     "says": "Unhandled exception: IntegerDivisionByZeroException #0 int.~/ (dart:core-patch/integers.dart:27:7) #1 split (t.dart:31:16) #2 main (t.dart:35:7) #3 _d ... nonymous closure> (dart:isolate-patch/isolate_patch.dart:313:19) #4 _RawReceivePort._handleMessage (dart:isolate-patch/isolate_patch.dart:192:12)"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.133081330813304,
+    "start": 0.003718999999999806,
+    "file": "mix.dart"
+   },
+   "rattle": {
+    "turns": 12183107,
+    "ns": 19.612617094887465,
+    "start": 0.0018740000000043722
    }
   },
   "objc": {
@@ -239,6 +448,17 @@
     "built": true,
     "code": 0,
     "says": "-296222464"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1623316233162053,
+    "start": 0.0012010000000013399,
+    "file": "mix.m"
+   },
+   "rattle": {
+    "turns": 30420000,
+    "ns": 27.153653966271563,
+    "start": 0.0037290000000096413
    }
   },
   "matlab": {
@@ -251,6 +471,17 @@
     "built": true,
     "code": 0,
     "says": "Inf"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1001110011100215,
+    "start": 0.0036749999999987626,
+    "file": "mix.m"
+   },
+   "rattle": {
+    "turns": 10569656,
+    "ns": 18.869097451932173,
+    "start": 0.005883000000057592
    }
   },
   "perl": {
@@ -263,6 +494,17 @@
     "built": true,
     "code": 255,
     "says": "Illegal division by zero at t.pl line 39."
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1250212502124972,
+    "start": 0.001312000000000868,
+    "file": "mix.pl"
+   },
+   "rattle": {
+    "turns": 9305882,
+    "ns": 18.880411379747994,
+    "start": 0.0018909999999792149
    }
   },
   "fortran": {
@@ -275,6 +517,17 @@
     "built": true,
     "code": -5,
     "says": "Program received signal SIGTRAP: Trace/breakpoint trap. Backtrace for this error: #0 #1 #2 #3 #4"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1061110611106053,
+    "start": 0.0036999999999991484,
+    "file": "mix.f90"
+   },
+   "rattle": {
+    "turns": 3854585,
+    "ns": 17.370837804258706,
+    "start": 0.005596000000029022
    }
   },
   "pascal": {
@@ -287,6 +540,17 @@
     "built": true,
     "code": 217,
     "says": "An unhandled exception occurred at $0000000102AD58D0: EDivByZero: Division by zero $0000000102AD58D0"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1406714067140917,
+    "start": 0.0018239999999987155,
+    "file": "mix.pas"
+   },
+   "rattle": {
+    "turns": 16258032,
+    "ns": 18.892747458454792,
+    "start": 0.0093890000000183
    }
   },
   "lua": {
@@ -299,6 +563,17 @@
     "built": true,
     "code": 1,
     "says": "lua: m.lua:34: attempt to divide by zero stack traceback: m.lua:34: in field 'split' t.lua:2: in main chunk [C]: in ?"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.171971719717197,
+    "start": 0.0011840000000001294,
+    "file": "mix.lua"
+   },
+   "rattle": {
+    "turns": 5846121,
+    "ns": 18.015538087235058,
+    "start": 0.0017539999999964806
    }
   },
   "cobol": {
@@ -311,6 +586,17 @@
     "built": true,
     "code": 0,
     "says": "0"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1459614596146583,
+    "start": 0.001301999999998138,
+    "file": "mix.cbl"
+   },
+   "rattle": {
+    "turns": 3507315,
+    "ns": 16.830775329655054,
+    "start": 0.007906000000017954
    }
   },
   "julia": {
@@ -323,6 +609,17 @@
     "built": true,
     "code": 1,
     "says": "ERROR: LoadError: DivideError: integer division error Stacktrace: [1] div @ ./int.jl:346 [inlined] [2] split(total::Int64, people::Int64) @ Main t.jl: ... ./Base.jl:309 [5] exec_options(opts::Base.JLOptions) @ Base ./client.jl:344 [6] _start() @ Base ./client.jl:577 in expression starting at t.jl:37"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1521415214152142,
+    "start": 0.0014070000000003802,
+    "file": "mix.jl"
+   },
+   "rattle": {
+    "turns": 6001302,
+    "ns": 19.048541223433467,
+    "start": 0.0025459999999419836
    }
   },
   "zig": {
@@ -335,6 +632,17 @@
     "built": true,
     "code": -6,
     "says": ""
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1653416534165097,
+    "start": 0.0013960000000001749,
+    "file": "mix.zig"
+   },
+   "rattle": {
+    "turns": 4265971,
+    "ns": 16.917113856094087,
+    "start": 0.008275000000059762
    }
   },
   "ada": {
@@ -347,6 +655,17 @@
     "built": true,
     "code": 1,
     "says": "raised CONSTRAINT_ERROR : fares.adb:42 divide by zero"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.158281582815836,
+    "start": 0.0014159999999989736,
+    "file": "mix.adb"
+   },
+   "rattle": {
+    "turns": 11996450,
+    "ns": 18.120870830183303,
+    "start": 0.008239000000084928
    }
   },
   "commonlisp": {
@@ -359,6 +678,17 @@
     "built": true,
     "code": 1,
     "says": "Unhandled DIVISION-BY-ZERO in thread #<SB-THREAD:THREAD tid=259 \"main thread\" RUNNING {80053D0003}>: arithmetic error DIVISION-BY-ZERO signalled Opera ...  ((FLET \"WITHOUT-INTERRUPTS-BODY-3\" :IN SB-IMPL::START-LISP)) 19: (SB-IMPL::%START-LISP) unhandled condition in --disable-debugger mode, quitting"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.148571485714789,
+    "start": 0.0012450000000028272,
+    "file": "mix.lisp"
+   },
+   "rattle": {
+    "turns": 4692814,
+    "ns": 18.92679462569927,
+    "start": 0.004920999999995956
    }
   },
   "scheme": {
@@ -371,6 +701,17 @@
     "built": true,
     "code": 1,
     "says": ";;; note: auto-compilation is enabled, set GUILE_AUTO_COMPILE=0 ;;; or pass the --no-auto-compile argument to disable. ;;; compiling t.scm ;;; compile ... 8:2 0 (split _ _) t.scm:28:2: In procedure split: Throw to key `numerical-overflow' with args `(\"truncate-quotient\" \"Numerical overflow\" #f #f)'."
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1771717717177008,
+    "start": 0.0012119999999986586,
+    "file": "mix.scm"
+   },
+   "rattle": {
+    "turns": 3120000,
+    "ns": 26.794485412005894,
+    "start": 0.003944999999998089
    }
   },
   "clojure": {
@@ -383,6 +724,17 @@
     "built": true,
     "code": 1,
     "says": "Execution error (ArithmeticException) at user/split (t.clj:27). Divide by zero Full report at: clojure-.edn"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1418514185141901,
+    "start": 0.003341999999999734,
+    "file": "mix.clj"
+   },
+   "rattle": {
+    "turns": 10527955,
+    "ns": 21.70836675942845,
+    "start": 0.002009999999989631
    }
   },
   "scratch": {
@@ -395,6 +747,17 @@
     "built": true,
     "code": 0,
     "says": "Infinity"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1494314943149435,
+    "start": 0.00177999999999999,
+    "file": "mix.scratch"
+   },
+   "rattle": {
+    "turns": 11764478,
+    "ns": 18.27979786250164,
+    "start": 0.007404000000001076
    }
   },
   "vb": {
@@ -407,6 +770,17 @@
     "built": true,
     "code": -6,
     "says": "Unhandled exception. System.DivideByZeroException: Attempted to divide by zero. at Fares.Split(Int32 total, Int32 people) in A.vb:line 33 at Main_.Main() in Main.vb:line 3"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1550415504155045,
+    "start": 0.0010730000000000045,
+    "file": "Mix.vb"
+   },
+   "rattle": {
+    "turns": 12548469,
+    "ns": 18.667350363645053,
+    "start": 0.004525000000041857
    }
   },
   "sql": {
@@ -419,11 +793,80 @@
     "built": true,
     "code": 3,
     "says": "psql:t.sql:29: ERROR: division by zero CONTEXT: SQL function \"split\" statement 1"
+   },
+   "baby": {
+    "turns": 100000000,
+    "ns": 1.1162411624116089,
+    "start": 0.0012030000000002872,
+    "file": "mix.sql"
+   },
+   "rattle": {
+    "turns": 3563375,
+    "ns": 16.16365486508819,
+    "start": 0.008634999999971527
    }
   }
  },
  "machine": {
   "chip": "Apple M3 Pro",
   "system": "Darwin"
+ },
+ "more": {
+  "shared": {
+   "rust": {
+    "turns": 20000000,
+    "ns": 6.613230661533073,
+    "start": 0.009222999999999981
+   },
+   "baby from rust": {
+    "turns": 20000000,
+    "ns": 6.574378718935978,
+    "start": 0.0017680000000002138
+   },
+   "rattle from rust": {
+    "turns": 20000000,
+    "ns": 122.84849242462118,
+    "start": 0.004281000000000201
+   }
+  },
+  "primes": {
+   "rust": {
+    "turns": 1000000,
+    "ns": 62.504504504505505,
+    "start": 0.010805999999998983
+   },
+   "baby from rust": {
+    "turns": 1000000,
+    "ns": 60.414414414415546,
+    "start": 0.0026969999999990613
+   },
+   "rattle from rust": {
+    "turns": 1000000,
+    "ns": 571.1131131131185,
+    "start": 0.002644999999997122
+   }
+  },
+  "digits": {
+   "rust": {
+    "turns": 20000000,
+    "ns": 8.775788789439233,
+    "start": 0.011422000000002708
+   },
+   "baby from rust": {
+    "turns": 20000000,
+    "ns": 5.022351117555885,
+    "start": 0.0017529999999963408
+   },
+   "rattle from rust": {
+    "turns": 20000000,
+    "ns": 139.69738486924325,
+    "start": 0.0023720000000047037
+   }
+  }
+ },
+ "hand": {
+  "turns": 100000000,
+  "ns": 1.1753517535175444,
+  "start": 0.0022250000000045844
  }
 }

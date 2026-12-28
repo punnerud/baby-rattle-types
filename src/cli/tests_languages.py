@@ -305,8 +305,6 @@ def check_bench():
     wrong, here = [], os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bench", "programs")
     for folder, _, names in os.walk(here):
         for name in sorted(names):
-            if name.endswith(".blood"):                         # there to compare with
-                continue
             with open(os.path.join(folder, name), "rb") as f:
                 if got := problems({name: f.read()}):
                     wrong.append(f"src/bench/programs: {name}: {got[0][3][:200]}")
@@ -471,6 +469,7 @@ FREE = {                                                       # ending: (a file
     "m": ("fare.m", f"% baby: {L}\nfunction r = fare()\n  r = 7;\nend\n", "IMP%% baby: %s\nfunction r = share()\n  r = floor(100 / fare());\nend\n" % I, ""),
     "f90": ("fares.f90", f"module fares\ncontains\n! baby: {L}\ninteger function fare()\n  fare = 7\nend function\nend module\n", "module shares\nIMPcontains\n! baby: %s\ninteger function share()\n  share = 100 / fare()\nend function\nend module\n" % I, "  use fares\n"),
     "pas": ("fares.pas", f"unit fares;\ninterface\nfunction Fare(): Integer;\nimplementation\n// baby: {L}\nfunction Fare(): Integer;\nbegin\n  Result := 7;\nend;\nend.\n", "unit shares;\ninterface\nIMPfunction Share(): Integer;\nimplementation\n// baby: %s\nfunction Share(): Integer;\nbegin\n  Result := 100 div Fare();\nend;\nend.\n" % I, "uses fares;\n"),
+    "blood": ("fares.blood", f"namespace shop\n\n// baby: {L}\npub fn fare() -> i64 {{ 7 }}\n", "namespace trips\n\n// baby: %s\nfn share() -> i64 { 100 / IMPfare() }\n" % I, "shop."),
     "vb": ("fares.vb", f"Public Module Fares\n    ' baby: {L}\n    Public Function Fare() As Integer\n        Return 7\n    End Function\nEnd Module\n", "Public Module Shares\n    ' baby: %s\n    Public Function Share() As Integer\n        Return 100 \\ Fare()\n    End Function\nEnd Module\n" % I, ""),
     "lisp": ("fares.lisp", f"; baby: {L}\n(defun fare () 7)\n", "IMP; baby: %s\n(defun share () (floor 100 (fare)))\n" % I, '(load "fares.lisp")\n'),
     "scm": ("fares.scm", f"; baby: {L}\n(define (fare) 7)\n", "IMP; baby: %s\n(define (share) (quotient 100 (fare)))\n" % I, '(load "fares.scm")\n'),
@@ -489,7 +488,7 @@ def check_loads():
         head = {"x/fares.h": b"int fare();\n"} if ".h\"" in load else {}
         if load and (got := ask(load, head)):
             out.append(f"{ext}: refused though it is loaded: {got}")
-        if load and not ask(load.replace("fares", "others").replace("a.fare", "a.other")):
+        if load and not ask(load.replace("fares", "others").replace("a.fare", "a.other").replace("shop.", "trips.")):
             out.append(f"{ext}: taken from another file than the one that is loaded")
     php, there = FREE["php"][2].replace("IMP", ""), FREE["php"][1].encode()
     kt = FREE["kt"]
@@ -505,6 +504,8 @@ def check_loads():
             ("a prototype in C", {"fares.c": FREE["c"][1].encode(), "share.c": FREE["c"][2].replace("IMP", "int fare();\n").encode()}, True),
             ("a header of the project", {"fares.c": FREE["c"][1].encode(), "api.h": b"int fare();\n", "share.c": FREE["c"][2].replace("IMP", '#include "api.h"\n').encode()}, True),
             ("a load that is only a comment", {"fares.r": FREE["r"][1].encode(), "share.r": FREE["r"][2].replace("IMP", "# source('fares.r')\n").encode()}, False),
+            ("the same namespace in Blood", {"fares.blood": FREE["blood"][1].encode(), "share.blood": FREE["blood"][2].replace("IMP", "").replace("trips", "shop").encode()}, True),
+            ("a namespace further down in Blood", {"fares.blood": FREE["blood"][1].replace("namespace shop", "namespace shop\nnamespace rail").encode(), "share.blood": FREE["blood"][2].replace("IMP", "shop.").encode()}, False),
             ("a list in Rust", {"fares.rs": FREE["rs"][1].encode(), "share.rs": FREE["rs"][2].replace("IMP", "use crate::fares::{other, fare};\n").encode()}, True),
             ("another name in Rust", {"fares.rs": FREE["rs"][1].encode(), "share.rs": FREE["rs"][2].replace("IMP", "use crate::fares::other;\n").encode()}, False),
             ("a crate from outside", {"fares.rs": FREE["rs"][1].encode(), "share.rs": FREE["rs"][2].replace("IMP", "use rail::fares::fare;\n").encode()}, False)):

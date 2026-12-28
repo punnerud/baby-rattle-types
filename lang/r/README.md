@@ -35,5 +35,5 @@ line can say: [the front page](../../README.md).
 - Lists start at 1. `1:n` counts down when `n` is 0, so it is refused: write `seq_len(n)` or `seq_along(xs)`.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 288 ns here, 71.7 times Rust and 69.3 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 288 ns with the language's own compiler, 77.5 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.1 ns.
 <!-- end bench -->

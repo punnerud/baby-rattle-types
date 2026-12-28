@@ -26,35 +26,61 @@ def number(x):
 
 
 def title(name):
-    return "Blood" if name == "blood" else (LANG / name / "README.md").read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
+    return (LANG / name / "README.md").read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
+
+
+def ranges(xs):
+    xs = sorted(xs)
+    return f"{number(xs[0])} to {number(xs[-1])}" if number(xs[0]) != number(xs[-1]) else number(xs[0])
 
 
 def write():
     said = json.loads(RESULTS.read_text())
     got = said["languages"]
-    ns = {n: r["mix"]["ns"] for n, r in got.items() if "ns" in r.get("mix", {})}
-    rust, rows = ns["rust"], []
+    of = lambda way: {n: r[way]["ns"] for n, r in got.items() if "ns" in r.get(way, {})}
+    ns, baby, rattle = of("mix"), of("baby"), of("rattle")
+    rows = []
     for n in sorted(ns, key=ns.get):
         wide = "64" if n in WIDE else "any" if n in ANY else "decimal" if n in ("javascript", "typescript", "matlab", "scratch", "powershell") else "32"
-        name = f"[Blood](https://github.com/anomalyco/blood)" if n == "blood" else f"[{title(n)}](../../lang/{n}/README.md)"
-        rows.append(f"| {name} | {HOW.get(n, 'as it is run')} | {wide if n != 'clojure' else '64'} | {number(ns[n])} | {ns[n] / rust:,.1f} | {outcome(got[n].get('zero'), n)} |")
+        mine = f"{number(baby[n])} | {times(ns[n] / baby[n])}" if n in baby else "not measured | "
+        rows.append(f"| [{title(n)}](../../lang/{n}/README.md) | {HOW.get(n, 'as it is run')} | {wide if n != 'clojure' else '64'} | {number(ns[n])} | {mine} | {number(rattle[n]) if n in rattle else 'not measured'} | {outcome(got[n].get('zero'), n)} |")
     left = [title(n) for n in got if n not in ns]
     goes = sum("goes on" in outcome(r.get("zero"), n) for n, r in got.items())
-    text = PAGE.read_text(encoding="utf-8")
-    table = ["| Language | Built or run | Bits of a whole number | ns for a turn | Times Rust | `split(1000, 0)` without Baby |", "|---|---|---|---:|---:|---|", *rows]
-    table += ["", f"Measured on {said['machine']['chip']}." + (f" Not measured: {', '.join(left)}." if left else "") + f" {goes} of the {len(got)} go on after a division by zero, with a value that means nothing."]
-    text = re.sub(r"(?s)(<!-- table -->\n).*?(<!-- end -->)", lambda m: m[1] + "\n".join(table) + "\n" + m[2], text)
+    table = ["| Language | Its own compiler | Bits of a whole number | Its own, ns | **Built by Baby, ns** | Times faster | Baby to Rattle, ns | `split(1000, 0)` without Baby |", "|---|---|---|---:|---:|---:|---:|---|", *rows]
+    table += ["", f"Measured on {said['machine']['chip']}, in nanoseconds for a turn." + (f" Not measured: {', '.join(left)}." if left else "")
+              + f" {goes} of the {len(got)} go on after a division by zero, with a value that means nothing."]
+    if "hand" in said:
+        table += ["", f"The same loop [written by hand](programs/hand/mix.c) in C, by somebody who worked out the ranges first: **{number(said['hand']['ns'])} ns**."]
+    text = put(PAGE.read_text(encoding="utf-8"), "table", table)
+    if "more" in said:
+        what = {"shared": "`shared`: the greatest common divisor, 20 million times", "primes": "`primes`: which numbers to a million are prime", "digits": "`digits`: the sum of the digits, 20 million times"}
+        ways = ("rust", "baby from rust", "rattle from rust")
+        rows = [f"| {what[k]} | " + " | ".join(number(r[w]["ns"]) for w in ways) + " |" for k, r in said["more"].items()]
+        text = put(text, "more", ["| | Rust's own compiler | Built by Baby | Baby to Rattle |", "|---|---:|---:|---:|", *rows])
     PAGE.write_text(text, encoding="utf-8")
     for f in sorted(LANG.glob("*/README.md")):
         n = f.parent.name
         if n not in ns:
             continue
+
         def beside(o):
             x = ns[n] / ns[o]
-            return f"about the same as {o.title()}" if 0.8 <= x <= 1.25 else f"{x:,.1f} times {o.title()}" if x < 100 else f"{x:,.0f} times {o.title()}"
-        others = [beside(o) for o in ("rust", "blood") if o != n and o in ns]
-        line = f"<!-- bench -->\n**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes {number(ns[n])} ns here, {' and '.join(others)}. Baby adds nothing to it.\n<!-- end bench -->"
+            return f"about the same as {title(o)}" if 0.8 <= x <= 1.25 else f"{x:,.1f} times {title(o)}" if x < 100 else f"{x:,.0f} times {title(o)}"
+        others = f", {beside('rust')}" if n != "rust" else ""
+        line = f"<!-- bench -->\n**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes {number(ns[n])} ns with the language's own compiler{others}."
+        line += f" The same file [built by Baby](../COMPILE.md) takes {number(baby[n])} ns." if n in baby else ""
+        line += "\n<!-- end bench -->"
         s = f.read_text(encoding="utf-8")
         s = re.sub(r"(?s)<!-- bench -->.*?<!-- end bench -->", lambda m: line, s) if "<!-- bench -->" in s else s.rstrip("\n") + "\n\n" + line + "\n"
         f.write_text(s, encoding="utf-8")
+    print("built by Baby:", ranges(baby.values()), " by Rattle:", ranges(rattle.values()), " missing:", sorted(set(ns) - set(baby)), sorted(set(ns) - set(rattle)))
     return 0
+
+
+def times(x):
+    return f"{x:,.1f}" if x < 100 else f"{x:,.0f}"
+
+
+def put(text, name, lines):
+    assert f"<!-- {name} -->" in text, name
+    return re.sub(rf"(?s)(<!-- {name} -->\n).*?(<!-- end -->)", lambda m: m[1] + "\n".join(lines) + "\n" + m[2], text)

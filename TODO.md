@@ -27,12 +27,22 @@ All languages share one tree and one prover, so what is done there counts for ev
 - [ ] Writing to maps, and loops over them
 - [ ] `map`, `filter` and `reduce` in Swift, Scala, Rust and more
 - [ ] `finally`, and `else` after `try`
-- [ ] Records in the Lisps and Visual Basic, and maps in Clojure
+- [ ] Records in the Lisps, Visual Basic and Blood, and maps in Clojure
+- [ ] `Option`, `fails` and `catch` in Blood
 - [ ] Translation to the Lisps, Visual Basic and Fortran
+
+## The compiler
+
+- [x] [Build what is proved](lang/COMPILE.md) as machine code, from all languages
+- [x] [Choose the compiler by itself](lang/COMPILE.md#let-baby-choose-the-compiler): C, Rust, Blood and Rattle are tested and timed, and the fastest is kept
+- [ ] Choose for each function, and not only for the whole program
+- [ ] Texts, exact decimals and records
+- [ ] Lists that are made inside a function
+- [ ] Prove, and not only test, that the C does what the tree says
 
 ## Trust
 
-- [x] Look for programs that are called safe and are not. Four searches found 483; all are refused now, and [kept as tests](src/cli/holes.json)
+- [x] Look for programs that are called safe and are not. Five searches found 492; all are refused now, and [kept as tests](src/cli/holes.json)
 - [ ] Do that search again after each larger change, and by people who did not write baby
 - [ ] A library's own class may have a method that suits a call better than the one that baby sees: only the project's classes are known
 - [x] Imports: a function of another file is meant only by code that loads it. MATLAB and Swift see their folder or module, Visual Basic, COBOL and SQL the whole project

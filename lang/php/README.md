@@ -36,5 +36,5 @@ line can say: [the front page](../../README.md).
 - A value that may be missing is tested with `=== null`: `== null` holds for 0 too, and is refused.
 
 <!-- bench -->
-**[Benchmarks](../../src/bench/README.md)**, against Rust and Blood: a turn of the same small loop takes 25.0 ns here, 6.2 times Rust and 6.0 times Blood. Baby adds nothing to it.
+**[Benchmarks](../../src/bench/README.md)**: a turn of the same small loop takes 25.0 ns with the language's own compiler, 6.7 times Rust. The same file [built by Baby](../COMPILE.md) takes 1.2 ns.
 <!-- end bench -->

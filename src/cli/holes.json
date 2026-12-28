@@ -1067,7 +1067,7 @@
 "pyshadowmax.py": "def max(a, b):\n    return a - b\n\n# baby: (n: 1 <= self <= 9) -> int\ndef f(n):\n    return 10 // max(n, 1)\n"
 },
 "pyuni_py": {
-"pyuni.py": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n):\n    s = \"\\u00e9\"\n    if s == \"\u00e9\":\n        return 100\n    return n\n"
+"pyuni.py": "# baby: (n: 1 <= self <= 9) -> 1 <= self <= 9\ndef f(n):\n    s = \"\\u00e9\"\n    if s == \"é\":\n        return 100\n    return n\n"
 },
 "rbaliaspush_rb": {
 "rbaliaspush.rb": "# baby: (xs: [int], ys: [int]) -> 1 <= self <= 1\ndef f(xs, ys)\n  a = xs.length\n  ys.push(1)\n  xs.length - a + 1\nend\n"
@@ -1416,7 +1416,7 @@
 "t.py": "min, _ = max, 0\n\n# baby: (x: 1 <= self <= 9) -> 1 <= self <= 1\ndef f(x):\n    return min(x, 1)\n"
 },
 "third: py_uni": {
-"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nclass Big(\uff33hop):\n    def size(self):\n        return 0\n\nBig().each()\n"
+"t.py": "class Shop:\n    # baby: (self) -> 1 <= self <= 9\n    def size(self):\n        return 1\n\n    # baby: (self) -> int\n    def each(self):\n        return 100 // self.size()\n\nclass Big(Ｓhop):\n    def size(self):\n        return 0\n\nBig().each()\n"
 },
 "third: rb_alias": {
 "t.rb": "class Integer\n  def abs() -1 end\nend\n# baby: (x: 0 <= self <= 9) -> 0 <= self <= 9\ndef f(x)\n  x.abs\nend\n"
@@ -1516,5 +1516,71 @@
 },
 "this: an inner class does not have the field of the outer one": {
 "A.java": "class A { int size; class N {\n // baby: (this: {size: int}) -> int\n int get() { return this.size; } } }"
+},
+"blood: numbers alone in u8": {
+"a.blood": "namespace bench\n// baby: (a: int) -> int\nfn f(a: u8) -> u8 {\n    let q: u8 = 200 + 100 - 100\n    q\n}\n"
+},
+"blood: numbers alone in a test": {
+"a.blood": "namespace bench\n// baby: (a: u8) -> int\nfn f(a: u8) -> i64 { if a == 200 + 100 - 100 { 1 } else { 0 } }\n"
+},
+"blood: numbers alone with a type": {
+"a.blood": "namespace bench\n// baby: (a: u8) -> u8\nfn f(a: u8) -> u8 { 200u8 + 100 - 100 }\n"
+},
+"blood: numbers from min": {
+"a.blood": "namespace bench\n// baby: (a: u8) -> u8\nfn f(a: u8) -> u8 {\n    let q: u8 = std.num.min(200, 250) + 100 - 100\n    q\n}\n"
+},
+"blood: a match binds a copy": {
+"a.blood": "namespace bench\n// baby: (z: int) -> int\nfn f(z: i64) -> i64 {\n    let a: i64 = 0\n    match a {\n        y => {\n            a = 5\n            10 / y\n        }\n    }\n}\n"
+},
+"blood: a name like those of the reader": {
+"a.blood": "namespace bench\n// baby: (a: 1 <= self <= 9) -> int\nfn f(a: i64) -> i64 {\n    let match__of_1: i64 = 0\n    let r = match a + 0 { 100 => 1, _ => 2 }\n    r + 10 / match__of_1\n}\n"
+},
+"blood: a name like those of a loop": {
+"a.blood": "namespace bench\n// baby: (x: int) -> int\nfn f(x: i64) -> i64 {\n    let b__of_1: i64 = 0\n    let r: i64 = loop (a: i64 = 1, b: i64 = 2, n: i64 = 0) {\n        if n > 0 { break 0 }\n        continue(b, a, 1i64)\n    }\n    10 / b__of_1\n}\n"
+},
+"blood: a loop without a name": {
+"a.blood": "namespace bench\n// baby: (a: 0 <= self <= 0) -> int\nfn f(a: u64) -> u64 {\n    let it: u64 = a\n    let s: u64 = 0\n    for _ in 1..5 { s = 10 / it }\n    s\n}\n"
+},
+"blood: a function called to_i64": {
+"a.blood": "namespace bench\n// baby: (x: int) -> int\nfn to_i64(x: i64) -> i64 { 0 }\n// baby: (x: 1 <= self <= 9) -> int\nfn f(x: i64) -> i64 { 100 / to_i64(x) }\n"
+},
+"blood: the place before the value": {
+"a.blood": "namespace bench\n// baby: (z: int) -> int\nfn f(z: i64) -> i64 {\n    let v: Vec<i64> = [1, 2]\n    let i: u64 = 5\n    v[i] = { i = 0; 7 }\n    v[0]\n}\n"
+},
+"blood: a namespace in a text": {
+"a.blood": "namespace bench\n// baby: (x: int) -> 0 <= self <= 0\nfn h(x: i64) -> i64 { 0 }\nnamespace other\n// baby: (x: int) -> 1 <= self <= 1\npub fn h(x: i64) -> i64 { 1 }\nnamespace bench\n// baby: (x: int) -> int\nfn f(x: i64) -> i64 {\n    let s: str = \"\nnamespace other\n\"\n    let k = h(x)\n    10 / k\n}\n"
+},
+"blood: a range of numbers is u64": {
+"a.blood": "namespace bench\n// baby: (x: int) -> int\nfn f(x: i64) -> i64 { let s = 0i64; for i in 0..5 { let k = i - 1; s = s + 1 }; s }\n"
+},
+"blood: numbers go round": {
+"a.blood": "namespace bench\n// baby: (x: 0 <= self <= 9) -> int\n@overflow(wrap)\nfn f(x: i64) -> i64 { x + 1 }\n"
+},
+"blood: requires stops": {
+"a.blood": "namespace bench\n// baby: (x: 0 <= self <= 9) -> int\nfn f(x: i64) -> i64 requires x > 5 { x }\n"
+},
+"blood: the caller's own number": {
+"a.blood": "namespace bench\n// baby: (x: 0 <= self <= 9) -> int\nfn f(mut x: i64) -> i64 { x = x + 1; x }\n"
+},
+"blood: an assert": {
+"a.blood": "namespace bench\n// baby: (x: 0 <= self <= 9) -> int\nfn f(x: i64) -> i64 { assert x > 3; x }\n"
+},
+"blood: a conversion goes round": {
+"a.blood": "namespace bench\n// baby: (x: int) -> u8\nfn f(x: i64) -> u8 { x.to_u8() }\n"
+},
+"blood: clamp the wrong way": {
+"a.blood": "namespace bench\n// baby: (x: int, a: int, b: int) -> int\nfn f(x: i64, a: i64, b: i64) -> i64 { std.num.clamp(x, a, b) }\n"
+},
+"blood: a shift binds looser than a sum": {
+"a.blood": "namespace bench\n// baby: (k: 0 <= self <= 63) -> int\nfn f(k: i64) -> i64 { 1i64 >> k + 1 }\n"
+},
+"blood: minus a minus": {
+"a.blood": "namespace bench\n// baby: (a: int) -> int\nfn f(a: i8) -> i64 {\n    if a < -(-128) { 1 } else { 0 }\n}\n"
+},
+"blood: minus a choice of numbers": {
+"a.blood": "namespace bench\n// baby: (a: int) -> int\nfn f(a: i8) -> i64 {\n    if a == -(if a > 0 { -128 } else { 0 }) { 1 } else { 0 }\n}\n"
+},
+"blood: a namespace further along the line": {
+"a.blood": "namespace bench\n// baby: (x: int) -> 0 <= self <= 0\nfn h(x: i64) -> i64 { 0 }\nnamespace other\n// baby: (x: int) -> 1 <= self <= 1\npub fn h(x: i64) -> i64 { 1 } namespace bench\n// baby: (x: int) -> int\nfn f(x: i64) -> i64 {\n    let k = h(x)\n    10 / k\n}\n"
 }
 }

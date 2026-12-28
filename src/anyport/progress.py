@@ -14,6 +14,7 @@ SHOWN = {"own types with conditions": 6, "division and rest as the language does
          "strict files": 6, "merges by function": 6, "answers kept by fingerprint": 6, "run by the language's own compiler": 6}
 MORE = {"text": 5, "decimals": 5, "records or structs": 5, "maps": 5, "methods of objects": 5, "caught errors": 5, "functions as values": 5, "in the language's own build": 5}
 HAS = {"ada": ('text', 'records or structs'),
+       "blood": ('text',),
        "c": ('records or structs', 'text'),
        "clojure": ('text', 'functions as values'),
        "cobol": ('decimals',),
@@ -47,9 +48,9 @@ HAS = {"ada": ('text', 'records or structs'),
        "typescript": ('records or structs', 'text', 'methods of objects', 'caught errors', 'maps'),
        "vb": ('text',),
        "zig": ('records or structs', 'text')}
-ORDER = "javascript python java php csharp typescript cpp ruby c swift go r shell kotlin scala powershell dart objc rust sql matlab perl fortran pascal lua cobol vb julia commonlisp scheme clojure zig ada scratch".split()
+ORDER = "javascript python java php csharp typescript cpp ruby c swift go r shell kotlin scala powershell dart objc rust sql matlab perl fortran pascal lua cobol vb julia commonlisp scheme clojure zig ada scratch blood".split()
 # What a language and its standard library do not have cannot be missing here: it is left out of its 100%. Scratch has no files, records or maps, for one
-LACKS = {"c": ("decimals", "maps", "methods of objects", "caught errors"), "cobol": ("maps", "functions as values"), "commonlisp": ("decimals",), "cpp": ("decimals",), "dart": ("decimals",),
+LACKS = {"blood": ("decimals",), "c": ("decimals", "maps", "methods of objects", "caught errors"), "cobol": ("maps", "functions as values"), "commonlisp": ("decimals",), "cpp": ("decimals",), "dart": ("decimals",),
          "fortran": ("decimals", "maps", "caught errors"), "go": ("decimals", "caught errors"), "javascript": ("decimals",), "julia": ("decimals",), "lua": ("decimals",), "matlab": ("decimals",), "r": ("decimals",),
          "rust": ("decimals", "caught errors"), "scheme": ("decimals",), "scratch": ("decimals", "records or structs", "maps", "methods of objects", "caught errors", "functions as values", "in the language's own build"),
          "shell": ("decimals", "records or structs", "methods of objects", "caught errors", "functions as values"), "sql": ("maps", "methods of objects", "functions as values", "in the language's own build"),
