@@ -868,5 +868,117 @@
   "turns": 100000000,
   "ns": 1.1753517535175444,
   "start": 0.0022250000000045844
+ },
+ "roads": {
+  "mix": {
+   "rust": 12.79,
+   "plain": 5.17,
+   "auto": 2.95,
+   "by": "Clang",
+   "style": "the remainder after the loop",
+   "core": "slow"
+  },
+  "squares": {
+   "rust": 11.18,
+   "plain": 5.01,
+   "auto": 1.91,
+   "by": "GCC",
+   "style": "the remainder after the loop",
+   "core": "slow"
+  },
+  "shared": {
+   "rust": 99.43,
+   "plain": 102.06,
+   "auto": 85.73,
+   "by": "GCC",
+   "style": "the plain way",
+   "core": "slow"
+  },
+  "primes": {
+   "rust": 181.13,
+   "plain": 182.13,
+   "auto": 193.0,
+   "by": "Clang",
+   "style": "the plain way",
+   "core": "slow"
+  }
+ },
+ "together": {
+  "chip": "Apple M1",
+  "runs": 30,
+  "functions": {
+   "mix": {
+    "rustc": 13.171,
+    "c": 3.128,
+    "gcc": 4.566,
+    "rust": 3.089,
+    "blood": 3.099,
+    "together": 3.131,
+    "by": "rust"
+   },
+   "squares": {
+    "rustc": 11.294,
+    "c": 1.36,
+    "gcc": 1.048,
+    "rust": 1.356,
+    "blood": 1.687,
+    "together": 1.077,
+    "by": "gcc"
+   },
+   "shared": {
+    "rustc": 66.025,
+    "c": 69.145,
+    "gcc": 71.58,
+    "rust": 63.71,
+    "blood": 70.272,
+    "together": 69.36,
+    "by": "rust"
+   },
+   "primes": {
+    "rustc": 65.087,
+    "c": 66.973,
+    "gcc": 58.654,
+    "rust": 67.847,
+    "blood": 69.628,
+    "together": 60.898,
+    "by": "gcc"
+   },
+   "digits": {
+    "rustc": 22.618,
+    "c": 15.235,
+    "gcc": 16.568,
+    "rust": 13.607,
+    "blood": 14.803,
+    "together": 13.984,
+    "by": "rust"
+   },
+   "power": {
+    "rustc": 13.512,
+    "c": 14.587,
+    "gcc": 14.27,
+    "rust": 16.505,
+    "blood": 14.575,
+    "together": 14.344,
+    "by": "gcc"
+   },
+   "thirds": {
+    "rustc": 11.395,
+    "c": 4.946,
+    "gcc": 3.914,
+    "rust": 4.413,
+    "blood": 4.627,
+    "together": 4.313,
+    "by": "gcc"
+   },
+   "evens": {
+    "rustc": 3.481,
+    "c": 1.026,
+    "gcc": 1.304,
+    "rust": 1.038,
+    "blood": 4.102,
+    "together": 1.077,
+    "by": "c"
+   }
+  }
  }
 }

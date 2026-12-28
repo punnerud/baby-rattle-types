@@ -137,11 +137,37 @@ The number is how much of the plan is done, of what the language itself has: Scr
 At 60% own types, division, lists, overflow, loops, calls, strict files, merges and the cache work, and every example gives the same answers
 as the language's own compiler. What remains is text, decimals and maps in more of them, objects, functions as values, and a place in the language's own build.
 
-**[Benchmarks: each language's own compiler, and Baby's](src/bench/README.md).** The same loop in all 35 languages, timed with the language's own compiler and
-[built by Baby](lang/COMPILE.md). As a type system Baby adds nothing to the time of your program. As a compiler it makes this loop about three times as fast as Rust and C do, since the
-proof knows how large each number can be; of three other functions one was 1.8 times as fast as with Rust, and two the same.
-With `--with auto` it tries C, Rust, Blood and Rattle and keeps the fastest. Without Baby, 9 of the 35 go on after a division by zero with a value
-that means nothing.
+## How fast
+
+As a type system Baby adds nothing to the time of your program. As a compiler it knows from the proof how large each number can be, and can write a
+loop in a faster way. *Plain Rust* is the file as it is, by `rustc`. The others are what Baby writes from the same file, given to each compiler, and
+*Combined* is one program where each function is made by the compiler that was best at it:
+
+<!-- speed -->
+| Function | Plain Rust | Clang | GCC | Rust | Blood | **Combined** | Chosen |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `mix` | 13.2 | 3.13 | 4.57 | 3.09 | 3.10 | **3.13** | Rust |
+| `squares` | 11.3 | 1.36 | 1.05 | 1.36 | 1.69 | **1.08** | GCC |
+| `shared` | 66.0 | 69.1 | 71.6 | 63.7 | 70.3 | **69.4** | Rust |
+| `primes` | 65.1 | 67.0 | 58.7 | 67.8 | 69.6 | **60.9** | GCC |
+| `digits` | 22.6 | 15.2 | 16.6 | 13.6 | 14.8 | **14.0** | Rust |
+| `power` | 13.5 | 14.6 | 14.3 | 16.5 | 14.6 | **14.3** | GCC |
+| `thirds` | 11.4 | 4.95 | 3.91 | 4.41 | 4.63 | **4.31** | GCC |
+| `evens` | 3.48 | 1.03 | 1.30 | 1.04 | 4.10 | **1.08** | Clang |
+| **Geometric mean** | 17.2 | 8.29 | 8.38 | 8.11 | 10.1 | **7.77** | |
+
+Clock cycles for each turn on Apple M1, the median of 30 runs; fewer is better. In the mean the combined program is **2.2 times as fast as plain Rust**.
+<!-- end -->
+
+- **Most of the gain is in the rewriting**, which the proved ranges allow. Which compiler gets it matters less.
+- **Combined is the most even.** It wins no single function, but avoids the bad choices, such as Blood at `evens` and Rust at `power`. It is only 4%
+  ahead of Baby by Rust alone, which may be noise.
+- **Plain Rust wins two**: `power` and `shared` are about a twentieth faster without Baby.
+
+[How it was measured](src/bench/README.md#several-compilers-in-one-program-or-one-alone).
+
+[The same loop in all 35 languages](src/bench/README.md), by the language's own compiler and [built by Baby](lang/COMPILE.md): there Baby's is about three times as fast as
+Rust's and C's. Without Baby, 9 of the 35 go on after a division by zero with a value that means nothing.
 
 ## What it covers
 
@@ -203,7 +229,7 @@ languages. The thought is Rattle's: what is proved need not be tested while it r
 ```sh
 baby call shop.py reduced 1000 20             # 800
 baby build shop.py --out shop.so              # a library with a header; or a program, .c, .o
-baby build shop.py --with auto --out shop     # by C, Rust, Blood and Rattle: all are tested, the fastest is kept
+baby build shop.py --with auto --out shop     # each function by the fastest of C, GCC, Rust, Blood and Rattle, tested
 ```
 
 Nothing is tested again while it runs, except where code that nobody proved calls in, and the ranges make the numbers narrower and some divisions

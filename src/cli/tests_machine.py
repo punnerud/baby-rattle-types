@@ -44,15 +44,33 @@ def inputs(p, sig, rnd):
     return xs
 
 
-def library(units, stem):
-    prog = machine.Program(stem, units, machine.C())
+OTHERWISE = [0]                                               # answers of functions that were written in another way than the plain one
+
+
+def library(units, stem, style=None):
+    prog = machine.Program(stem, units, machine.C(), style)
     return prog, prog.order_of(), machine.to_c(prog, stem)[0]
 
 
 def compare(p, path, text, seed, many, watch=True, say=None):
-    """(functions compiled, answers compared, {function: why not})"""
+    """(functions compiled, answers compared, {function: why not}), in every way that the tree can be written"""
     units, trees = lowered(p, path, text)
-    prog, done, code = library(units, Path(path).stem)
+    plain = machine.Program("x", units, machine.C())
+    out, seen = compare_by(p, path, units, trees, seed, many, watch), {tuple(plain.closure(u) for u in plain.order_of())}
+    for st in machine.STYLES[1:]:
+        style = {plain.shown(u): st for u in units}
+        prog = machine.Program("x", units, machine.C(), style)
+        if (said := tuple(prog.closure(u) for u in prog.order_of())) in seen:
+            continue
+        if prog.order_of() != plain.order_of():
+            FAILED.append(f"{p.name} {Path(path).name}, {st}: not the same functions are compiled")
+        seen.add(said)
+        OTHERWISE[0] += compare_by(p, path, units, trees, seed, max(4, many // 2), watch, style)[1]
+    return out
+
+
+def compare_by(p, path, units, trees, seed, many, watch, style=None):
+    prog, done, code = library(units, Path(path).stem, style)
     why = {prog.shown(u): e.why for u, e in prog.why.items()}
     if not done:
         return 0, 0, why
@@ -92,7 +110,7 @@ def compare(p, path, text, seed, many, watch=True, say=None):
                 if got != want or after != [x for x in kept if isinstance(x, list)]:
                     wrong += 1
                     if wrong < 3:
-                        FAILED.append(f"{p.name} {Path(path).name}: {prog.shown(u)}({xs}) is {got}, and the tree says {want}")
+                        FAILED.append(f"{p.name} {Path(path).name}: {prog.shown(u)}({xs}){f' ({style[prog.shown(u)]})' if style else ''} is {got}, and the tree says {want}")
                 lines.append((u, xs))
         if watch and sys.platform != "win32":                  # the same calls again, one after another, with every rule of C watched
             calls = [f"{prog.shown(u)}" for u, _ in lines]
@@ -252,6 +270,192 @@ def picking():
                 pick.text = write
 
 
+LISTS = """// baby: (xs: [0 <= self <= 1000]) -> 0 <= self <= 1000000
+fn total(xs: &[i64]) -> i64 {
+    let mut t: i64 = 0;
+    for i in 0..xs.len() {
+        t = (t + xs[i]) % 1000001;
+    }
+    t
+}
+
+// baby: (xs: [0 <= self <= 1000; 2], a: 0 <= self <= 1000, up: bool) -> bool
+fn put(xs: &mut [i32], a: i32, up: bool) -> bool {
+    if up { xs[0] = a; } else { xs[1] = a / 2; }
+    a > 500
+}
+
+// baby: (n: 0 <= self <= 100000) -> 0 <= self <= 96
+fn turns(n: i32) -> i32 {
+    let mut t: i32 = 0;
+    let mut i: i32 = 1;
+    while i <= n {
+        t = (t * 7 + i) % 97;
+        i += 1;
+    }
+    t
+}
+"""
+
+
+def mixing():
+    """C, Rust and Blood in one program, whoever does what; functions of several languages in one; and what is known of a function is used in another file."""
+    here = [w for w in ("gcc", "clang", "rust", "blood") if not missing(pick.TOOL[w])]
+    judge = cli.Judge({"--no-cache": True})
+    with tempfile.TemporaryDirectory() as d:
+        path, home = Path(d) / "lists.rs", Path(d) / "k"
+        path.write_text(LISTS)
+        home.mkdir()
+        units = machine.units_of(str(path), judge)[0]
+        programs = {w: pick.written(w, units) for w in ("c", *here)}
+        names = [programs["c"].shown(u) for u in programs["c"].order_of()]
+        expect("all of them are built", sorted(names) == ["put", "total", "turns"], (names, programs["c"].why))
+        asked = pick.questions(programs["c"])
+        for k in range(len(here) + 1) if here else ():         # each function by each compiler
+            parts = {f: w for j, f in enumerate(names) if (w := ["c", *here][(j + k) % (len(here) + 1)]) != "c"}
+            said = pick.right(pick.kept("mix", pick.mixed(programs, parts), home), asked)
+            expect(f"in one program: {parts}, and C the rest", said is None and len(asked) > 20, said)
+            style = {f: machine.STYLES[(j + k) % len(machine.STYLES)] for j, f in enumerate(names)}
+            said = pick.right(pick.kept("mix", pick.mixed({w: pick.written(w, units, style) for w in programs}, parts), home), asked)
+            expect(f"the same, written as {style}", said is None, said)
+        for w in here:
+            for st in machine.STYLES[1:]:
+                said = pick.right(pick.kept(w, pick.text(w, pick.written(w, units, {f: st for f in names})), home), asked)
+                expect(f"all of them by {pick.TITLE[w]}, {pick.SAID[st]}", said is None, said)
+            for st in machine.STYLES:                          # with C alone: what one compiler's library brings must not hide what another lacks
+                said = pick.right(pick.kept("mix", pick.mixed({x: pick.written(x, units, {f: st for f in names}) for x in ("c", w)}, {f: w for f in names}), home), asked)
+                expect(f"C and {pick.TITLE[w]} alone in one program, {st}", said is None, said)
+        late = "\n".join(pick.written("c", units, {f: "late" for f in names}).closure(u) for u in programs["c"].order_of())
+        expect("the remainder of the sum over a list waits, and the one that is looked at does not", late.count("t_ = (t_ + ") == 1 and "* 7" in late, late)
+        for w in ("rust", "blood"):
+            if w not in here:
+                print(f"NOT RUN: a part by {pick.TITLE[w]}, whose compiler is not here")
+
+        files = {"a.py": "# baby: (n: 0 <= self <= 1000) -> 0 <= self <= 2000\ndef twice(n):\n    return n + n\n",
+                 "b.rb": "# baby: (n: 0 <= self <= 1000) -> 0 <= self <= 3000\ndef thrice(n)\n  n * 3\nend\n",
+                 "c.go": "package p\n\n// baby: (n: 0 <= self <= 1000) -> 0 <= self <= 500\nfunc half(n int) int {\n\treturn n / 2\n}\n",
+                 "d.js": "// baby: (n: 0 <= self <= 1000) -> 0 <= self <= 1000\nfunction half(n) {\n  return n;\n}\n"}
+        for n, t in files.items():
+            (Path(d) / n).write_text(t)
+        at = lambda *n: [str(Path(d) / x) for x in n]
+        exe, found, refused = pick.choose(at("a.py", "b.rb", "c.go"), judge, ("c",), home=str(home))
+        got = [pick.run(exe, a)[0] for a in (["twice", "21"], ["thrice", "5"], ["half", "9"])]
+        expect("Python, Ruby and Go in one program", got == [["42"], ["15"], ["4"]] and not refused, (got, refused))
+        try:
+            got = pick.choose(at("a.py", "c.go", "d.js"), judge, ("c",), home=str(home))
+        except machine.Cannot as e:
+            got = e.why
+        expect("two of one name are refused", "half is in" in got and "c.go" in got and "d.js" in got, got)
+        _, found, _ = pick.choose(at("b.rb", "a.py"), judge, ("c",), home=str(home))
+        expect("what each function took is known in another program", found["new"] == 0 or not all(found["sure"]), found)
+
+        if here:                                               # as if one of them were much faster at one function
+            w, real_time, short, pick.SHORT = here[0], pick.Speeds.time, pick.SHORT, -1
+            pick.Speeds.time = lambda self, args, exes, wait, core=None: ({x: (0.001 if (x[0] == w) == (args[0] == "turns") else 0.01, 9) for x in exes}, "fast")
+            try:
+                exe, found, _ = pick.choose(str(path), judge, ("c", w), home=str(Path(d) / "k3"))
+            finally:
+                pick.Speeds.time, pick.SHORT = real_time, short
+            expect(f"{pick.TITLE[w]} does what it is faster at, and C the rest", found["chosen"] == "mix" and found["parts"] == {"turns": w} and pick.right(exe, asked) is None, found)
+            if len(here) > 1:                                  # one is clearly ahead at one function, and another a little at each of them, which is more in all
+                x, pick.SHORT = here[1], -1
+                pick.Speeds.time = lambda self, args, exes, wait, core=None: ({y: ({x: (0.0131, 0.0098), w: (0.0120, 0.0108)}.get(y[0], (0.0145, 0.0108))[args[0] != "turns"], 9) for y in exes}, "fast")
+                try:
+                    _, got, _ = pick.choose(str(path), judge, ("c", w, x), home=str(Path(d) / "k4"))
+                finally:
+                    pick.Speeds.time, pick.SHORT = real_time, short
+                expect("one compiler alone is taken where it does as well as all of them together", got["chosen"] == x, got)
+            made, pick.make = pick.make, None
+            try:
+                again = pick.choose(str(path), judge, ("c", w), home=str(Path(d) / "k3"))
+                expect("and that is kept", again[0] == exe and again[1].get("again"), again)
+            finally:
+                pick.make = made
+
+
+def sharing():
+    """Programs between machines: taken with the right key only, tested, and never when somebody has changed them."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    store, puts = {}, []
+
+    class Server(BaseHTTPRequestHandler):
+        def do_GET(self):
+            data = store.get(self.path)
+            self.send_response(200 if data else 404)
+            self.end_headers()
+            self.wfile.write(data or b"")
+
+        def do_PUT(self):
+            data = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.headers.get("Authorization") == "Bearer writer":
+                store[self.path] = data
+            puts.append(self.path)
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    server = HTTPServer(("127.0.0.1", 0), Server)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    was = {k: os.environ.get(k) for k in ("RATTLE_TYPES_CACHE", "RATTLE_TYPES_CACHE_URL", "RATTLE_TYPES_CACHE_KEY", "RATTLE_TYPES_CACHE_TOKEN", "NO_PROXY")}
+    made, count = pick.make, [0]
+
+    def counted(way, said, out):
+        count[0] += said != pick.KNOWN_WORK                    # the known work is each machine's own
+        return made(way, said, out)
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "loop.py"
+        path.write_text("# baby: (n: 1 <= self <= 300000) -> 0 <= self <= 96\ndef f(n):\n    t = 0\n    i = 1\n    while i <= n:\n        t = (t * 7 + i) % 97\n        i += 1\n    return t\n")
+
+        def on(machine_, key="k" * 32, token=None):
+            """As another machine, with a cache of its own: (what was found, how many programs it built)."""
+            os.environ.update({"RATTLE_TYPES_CACHE": str(Path(d) / machine_), "RATTLE_TYPES_CACHE_URL": f"http://127.0.0.1:{server.server_port}", "RATTLE_TYPES_CACHE_KEY": key, "NO_PROXY": "127.0.0.1"})
+            os.environ.pop("RATTLE_TYPES_CACHE_TOKEN", None)
+            if token:
+                os.environ["RATTLE_TYPES_CACHE_TOKEN"] = token
+            count[0] = 0
+            exe, found, _ = pick.choose(str(path), cli.Judge({"--no-cache": True}), ("c",))
+            return found if pick.run(exe, ["f", "1000"])[0] == [str(functional(1000))] else "WRONG ANSWER", count[0]
+        pick.make = counted
+        try:
+            found, n = on("a", token="writer")
+            expect("the first machine builds, and sends", n >= 1 and len(store) == n + 1, (found, n, list(store)))
+            found, n = on("b")
+            expect("the second builds nothing", n == 0 and found.get("shared") == "another machine", (found, n))
+            found, n = on("c", key="x" * 32)
+            expect("with another key nothing is taken", n >= 1 and not found.get("shared"), (found, n))
+            good = dict(store)
+            for k in store:
+                store[k] = store[k][:40] + bytes([store[k][40] ^ 1]) + store[k][41:]
+            found, n = on("d")
+            expect("what was changed is not taken", n >= 1 and not found.get("shared"), (found, n))
+            store.update(zip(good, [*list(good.values())[1:], *list(good.values())[:1]]))
+            found, n = on("e")
+            expect("nor one thing under the name of another", n >= 1 and not found.get("shared"), (found, n))
+            store.clear()
+            puts.clear()
+            found, n = on("f")
+            expect("without a token nothing is sent", n >= 1 and not puts, (n, puts))
+            try:
+                got = on("g", key="short")
+            except machine.Cannot as e:
+                got = e.why
+            expect("a short key is refused", "too short" in str(got), got)
+        finally:
+            pick.make = made
+            for k, v in was.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+            server.shutdown()
+
+
+def functional(n):
+    t = 0
+    for i in range(1, n + 1):
+        t = (t * 7 + i) % 97
+    return t
+
+
 def missing(tool):
     """Why this compiler cannot be used, or None."""
     try:
@@ -367,6 +571,53 @@ def fuzz(seed, many):
             FAILED.append(f"only {done} of {many} random functions in {name} were compiled")
 
 
+# ---------------------------------------------------------------- sums with a remainder, that may or may not wait until after the loop
+
+def random_sum(rnd, i):
+    """A function in Java with loops that add something up by a remainder: sometimes less than 0, sometimes looked at in the loop, left early, or started too high."""
+    m = rnd.choice([2, 7, 97, 1009, 65536, 1000003, 2147483647])
+    m2 = rnd.choice([3, 101, 1000003])
+
+    def term(k):
+        return rnd.choice([f"{k} % 13", f"{k} * {k} % 1009", "xs[0]", f"({k} % 7) * 3", "5", f"Math.abs(b) + {k}", f"{k} % 11 - {rnd.choice([0, 0, 0, 3])}", "b", f"xs[0] * {k} % 17"])
+    add = lambda x, k, mod: f"{x} = ({x} + {term(k)}) % {mod};" if rnd.random() < 0.7 else f"{x} = ({term(k)} + {x}) % {mod};"
+    body, pad = [], "    "
+    for part in range(rnd.randint(1, 2)):
+        k = f"k{part}"
+        one = [add("t", k, m)]
+        if rnd.random() < 0.4:
+            one = [f"if ({rnd.choice([f'{k} % 3 == 1', 'b > 0', 'xs[0] > 0', 't > 5'])}) {{ {one[0]} }}" + (f" else {{ {rnd.choice(['w += 1;', add('t', k, m)])} }}" if rnd.random() < 0.4 else "")]
+        if rnd.random() < 0.5:
+            one.append(add("w", k, m2))
+        if rnd.random() < 0.2:
+            one.append(rnd.choice([f"if ({k} == 4) {{ break; }}", "if (t == 3) { break; }", f"if ({k} == 2) {{ continue; }}", f"if ({k} == 5) {{ return w; }}", "if (w > 100) { return t; }", "w = t;"]))
+        if rnd.random() < 0.3:
+            one.append(f"for (int j = 0; j < {rnd.choice([0, 1, 4])}; j++) {{ {add(rnd.choice(['t', 'w']), 'j', rnd.choice([m, m2]))} }}")
+        rnd.shuffle(one) if rnd.random() < 0.3 and not any("continue" in x for x in one) else None
+        end = rnd.choice(["12", "Math.min(Math.abs(a), 40)", "0", "Math.max(xs[0], 3)"])
+        body += [f"{pad}for (int {k} = {rnd.choice([0, 1])}; {k} < {end}; {k}++) {{", *(f"{pad}    {x}" for x in one), f"{pad}}}"]
+    first = rnd.choice(["0", "0", "0", "1", "m - 1", "m", "a % 100", "b"]).replace("m", str(m))
+    if first.startswith(str(m)) and m == 2147483647:
+        first = "1"
+    return (f"// baby: (a: int, b: -1000 <= self <= 1000, xs: [-50 <= self <= 50; 1]) -> int\nstatic int f{i}(int a, int b, int[] xs) {{\n    int t = {first};\n    int w = {rnd.choice(['0', '2', 'b'])};\n"
+            + "\n".join(body) + f"\n    return {rnd.choice(['t', 't % 7 + w', 'w', 't - w'])};\n}}\n")
+
+
+def sums(seed, many):
+    before, was, moved, done = len(FAILED), OTHERWISE[0], 0, 0
+    for part in range(0, many, 25):
+        rnd = random.Random(f"{seed}-sums-{part}")
+        text = "class Probe {\n" + "\n".join(random_sum(rnd, i) for i in range(25)) + "}\n"
+        units, _ = lowered(BY["java"], "Probe.java", text)
+        plain = machine.Program("x", units, machine.C())
+        after = machine.Program("x", units, machine.C(), {plain.shown(u): "late" for u in units})
+        moved += sum(plain.closure(u) != after.closure(u) for u in plain.order_of())
+        done += compare(BY["java"], "Probe.java", text, seed, 40)[0]
+    print(f"{'FAIL' if len(FAILED) > before else 'ok  '} random sums: {done} functions; in {moved} a remainder waits until after the loop; {OTHERWISE[0] - was} answers of functions written in another way are the tree's", flush=True)
+    if moved < many // 10:
+        FAILED.append(f"only in {moved} of {many} random sums the remainder was moved")
+
+
 # ---------------------------------------------------------------- the border, and what is refused
 
 BORDER = """type Percent = 0 <= self <= 100
@@ -445,7 +696,7 @@ def main():
         print("NOT RUN:", e.why)
         return 0
     seed, many = int(os.environ.get("SEED", "1")), int(os.environ.get("MANY", "150"))
-    parts = os.environ.get("PARTS", "languages rust blood rattle pick fuzz border").split()
+    parts = os.environ.get("PARTS", "languages rust blood rattle pick mix share sums fuzz border").split()
     if "languages" in parts:
         languages(int(os.environ.get("TURNS", "80")))
     for way in ("rust", "blood"):
@@ -453,12 +704,20 @@ def main():
             by_way(way)
     if "pick" in parts:
         picking()
+    if "mix" in parts:
+        mixing()
+    if "share" in parts:
+        sharing()
     if "rattle" in parts:
         by_rattle()
     if "fuzz" in parts:
         fuzz(seed, many)
+    if "sums" in parts:
+        sums(seed, many)
     if "border" in parts:
         border()
+    if OTHERWISE[0]:
+        print(f"      {OTHERWISE[0]} answers came from functions written in another way")
     for f in FAILED[:12]:
         print("FAIL", f[:700])
     print(f"{len(FAILED)} failure(s)")

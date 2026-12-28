@@ -2,7 +2,7 @@
 writes it as Rattle and Rattle builds it; and what a division by zero does. Then a few more functions in Rust, the same way.
 
     LANG_TOOLS=... BLOOD=/path/to/blood python3 src/bench/run.py [language ...]     measures, into results.json
-    ... run.py --baby,rattle [language ...]     only these; also --mix, --zero, and --more for the functions of more.rs
+    ... run.py --baby,rattle [language ...]     only these; also --mix, --zero, and --more for the functions of more.rs, --roads for those of roads.rs
     python3 src/bench/run.py --page                                                writes README.md and one line in every lang/*/README.md
 
 A turn's time is the difference between a long run and a short one, so what starting costs does not count. Each is the least of ROUNDS runs, in
@@ -175,6 +175,36 @@ def more():
     return out
 
 
+def roads():
+    """The functions of roads.rs in clock cycles for a turn: by Rust's own compiler, by Baby in the plain way, and in the way that --with auto finds."""
+    from anyport import pick
+    rs, d, judge = HERE / "programs" / "roads.rs", folder("roads"), cli.Judge({"--no-cache": True})
+    if not pick.counter():
+        raise RuntimeError("clock cycles are counted on a Mac with Apple silicon only")
+    pick.WAIT, pick.ALL = 60.0, 600.0                          # here it may take the time that it needs
+    work = {"mix": 10_000_000, "squares": 10_000_000, "shared": 400_000, "primes": 60_000}
+    arms = "".join(f'        Some("{k}") => println!("{{}}", {k}(a[2].parse().unwrap())),\n' for k in work)
+    main_ = f"\nfn main() {{\n    let a: Vec<String> = std::env::args().collect();\n    match a.get(1).map(|x| x.as_str()) {{\n{arms}        _ => std::process::exit(2),\n    }}\n}}\n"
+    (d / "own.rs").write_text(rs.read_text() + main_)
+    subprocess.run([machine.rust_compiler(), "-C", "opt-level=3", "-A", "warnings", "-o", str(d / "own"), str(d / "own.rs")], check=True)
+    exe, found, refused = pick.choose(str(rs), judge, pick.WAYS, [[k, str(n)] for k, n in work.items()], home=str(d))
+    if refused or not all(found["sure"]):
+        raise RuntimeError(f"not measured: {refused or 'the machine is too busy'}")
+    exes, out = {"rust": d / "own", "plain": Path(by_baby(rs, d)[0]), "auto": exe}, {}
+    for k, n in work.items():
+        said = {tuple(pick.run(e, [k, str(n)])[0]) for e in exes.values()}
+        if len(said) != 1:
+            raise RuntimeError(f"{k}: they say {said}")
+        took, core = {}, None
+        for _ in range(6):                                     # the least of six times five
+            now, core = pick.Speeds(str(d)).time([k, str(n)], exes, 60.0, core)
+            took = {w: min(x, took.get(w, x)) for w, x in now.items()}
+        by = found["parts"].get(k, "c" if found["chosen"] == "mix" else found["chosen"])
+        out[k] = {**{w: round(t * pick.HERTZ / n, 2) for w, (t, _) in took.items()}, "by": pick.TITLE[by] if by != "c" else {"clang": "Clang", "gcc": "GCC"}.get(found["cc"], "C"), "style": pick.SAID.get(found["style"].get(k), "the plain way"), "core": core}
+        print(k, out[k], flush=True)
+    return out
+
+
 def measure(ready, name, answer, clock=False, turns=None):
     short = ready(SHORT)
     base = min(once(short, clock)[0] for _ in range(ROUNDS))
@@ -226,6 +256,10 @@ def main(argv):
     if argv[:1] == ["--more"]:                                   # only the functions that are in Rust alone, and the loop by hand
         cmd = by_hand(folder("hand"))
         old["more"], old["hand"] = more(), measure(lambda n: [*cmd, str(n)], "by hand", answer)
+        RESULTS.write_text(json.dumps(old, indent=1) + "\n")
+        return 0
+    if argv == ["--roads"]:
+        old["roads"] = roads()
         RESULTS.write_text(json.dumps(old, indent=1) + "\n")
         return 0
     if argv and argv[0].startswith("--"):                        # --zero, --baby ...: that alone, and the rest stays as it was

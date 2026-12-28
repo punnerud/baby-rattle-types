@@ -29,7 +29,7 @@ jobs:
         run: baby --version && baby languages
       - run: python src/cli/tests_languages.py
       - name: What Baby builds gives the answers of what it proved
-        env: {PARTS: "${{ runner.os == 'Windows' && 'border' || 'languages rust blood pick fuzz border' }}"}
+        env: {PARTS: "${{ runner.os == 'Windows' && 'border' || 'languages rust blood pick mix share sums fuzz border' }}"}
         run: MANY=60 python src/cli/tests_machine.py
       - name: MySQL and SQLite against the real databases (MySQL where it is set up)
         run: python src/cli/tests_sql.py
@@ -82,6 +82,9 @@ jobs:
       - name: MySQL, with random functions
         env: {LANG_MYSQL: "mysql -uroot -proot", LANG_PSQL: "psql t"}
         run: sudo systemctl start mysql && SEED=7 python src/cli/tests_sql.py
+      - name: C, GCC, Clang, Rust and Blood in one program
+        env: {PARTS: "rust blood pick mix"}
+        run: python src/cli/tests_machine.py
       - name: Translated code gives the answers of the code it was written from
         env: {LANG_MYSQL: "mysql -uroot -proot"}
         run: MANY=30 python src/cli/tests_translate.py

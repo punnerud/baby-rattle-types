@@ -34,10 +34,13 @@ All languages share one tree and one prover, so what is done there counts for ev
 ## The compiler
 
 - [x] [Build what is proved](lang/COMPILE.md) as machine code, from all languages
-- [x] [Choose the compiler by itself](lang/COMPILE.md#let-baby-choose-the-compiler): C, Rust, Blood and Rattle are tested and timed, and the fastest is kept
+- [x] [Choose the compiler by itself](lang/COMPILE.md#let-baby-find-the-fastest-road): C, Rust, Blood and Rattle are tested and timed, and the fastest is kept
 - [x] [Build once for all languages](lang/COMPILE.md#built-once-for-all-languages): the same function in Python and in Ruby is one program in the cache
 - [ ] Build for another system (from a Mac for Linux), with the answers tested there
-- [ ] Choose for each function, and not only for the whole program
+- [x] [Choose for each function](lang/COMPILE.md#let-baby-find-the-fastest-road): how it is written and who compiles it, with C, GCC, Rust and Blood in one program
+- [x] [Functions of several languages in one program](lang/COMPILE.md#several-languages-in-one-program)
+- [x] [Programs shared between machines](lang/COMPILE.md#shared-between-machines), signed
+- [ ] More ways to write a tree: a loop that is split over several cores, and tables for functions with few arguments
 - [ ] Texts, exact decimals and records
 - [ ] Lists that are made inside a function
 - [ ] Prove, and not only test, that the C does what the tree says

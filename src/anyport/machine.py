@@ -17,7 +17,9 @@ import re
 import shutil
 import subprocess
 import sys
+import functools
 import tempfile
+from dataclasses import fields, is_dataclass, replace
 from pathlib import Path
 
 from shared import refine
@@ -27,6 +29,7 @@ from . import lower
 from .meaning import OPS
 
 INF = 1 << 200
+INF_RANGE = (-INF, INF)
 TYPES = {"i32": (-2 ** 31, 2 ** 31 - 1), "i64": (-2 ** 63, 2 ** 63 - 1), "u64": (0, 2 ** 64 - 1), "i128": (-2 ** 127, 2 ** 127 - 1)}
 LONGEST = lower.LONGEST
 C_NAMES = {"i32": "int32_t", "i64": "int64_t", "u64": "uint64_t", "i128": "__int128", "bool": "bool", "i8": "int8_t", "i16": "int16_t", "u8": "uint8_t", "u16": "uint16_t", "u32": "uint32_t"}
@@ -330,7 +333,7 @@ class Blood(Rattle):
         return "assert false;"
 
 
-WRITERS = {"c": C, "rust": Rust, "blood": Blood, "rattle": Rattle}
+WRITERS = {"c": C, "gcc": C, "clang": C, "rust": Rust, "blood": Blood, "rattle": Rattle}
 
 
 # ---------------------------------------------------------------- one function
@@ -356,8 +359,9 @@ def inside(small, large):
 class Function:
     """One function of the tree. Read twice: first for the range of every variable, then written with the types that hold them."""
 
-    def __init__(self, program, unit, sig):
-        self.program, self.w, self.unit, self.sig, self.tree = program, program.w, unit, sig, unit.tree
+    def __init__(self, program, unit, sig, style="plain", tree=None):
+        self.program, self.w, self.unit, self.sig, self.tree = program, program.w, unit, sig, tree or unit.tree
+        self.wide = "wide" in style
         at = self.at = (unit.line, 0)
         self.names, self.taken, self.vars, self.made = {}, set(), {}, 0
         self.marks = set()                                     # the numbers that something is compared with: a loop often ends there
@@ -487,6 +491,10 @@ class Function:
         """While the ranges are still being looked for, one may be without end for a moment."""
         return fit(at, *some) if self.writing else "i32"
 
+    def roomy(self, at, *some):
+        """The type to reckon and to keep in: the narrowest, or no less than 64 bits."""
+        return self.fit(at, *some, *([WIDE] if self.wide and min(r[0] for r in some) >= -2 ** 63 and max(r[1] for r in some) < 2 ** 63 else []))
+
     def op(self, e, env, at):
         a, b = self.ex(e.l, env), self.ex(e.r, env)
         if "bool" in (a.t, b.t) or e.op in ("truediv", "pow", "matmul"):
@@ -494,7 +502,7 @@ class Function:
         if a.literal and b.literal and (e.op not in T.DIVISIONS or b.r[0]) and (e.op not in T.SHIFTS or 0 <= b.r[0] < 128):
             return self.number(OPS[e.op](a.r[0], b.r[0]))
         r = ends(e.op, *a.r, *b.r)
-        t = self.fit(at, a.r, b.r, r)
+        t = self.fit(at, a.r, b.r, r) if e.op in T.DIVISIONS else self.roomy(at, a.r, b.r, r)
         if e.op in ("add", "sub", "mul", "bitand", "bitor", "bitxor"):
             sign = {"add": "+", "sub": "-", "mul": "*", "bitand": "&", "bitor": "|", "bitxor": "^"}[e.op]
             return V(f"({self.to(a, t)} {sign} {self.to(b, t)})", t, r)
@@ -653,7 +661,7 @@ class Function:
             if a.t != b.t:
                 raise Cannot(at, "a truth value against a number")
             return f"({a.code} {COMPARES[op]} {b.code})", env, dict(env)
-        t = self.fit(at, a.r, b.r)
+        t = self.roomy(at, a.r, b.r)
         code = f"({self.to(a, t)} {COMPARES[op]} {self.to(b, t)})"
         yes, no = self.suppose(op, l, r, a, b, env), self.suppose(OPPOSITE[op], l, r, a, b, env)
         return (self.w.true if no is None else self.w.false if yes is None else code), yes, no
@@ -681,9 +689,13 @@ class Function:
 
     # ---- statements. `walk` gives what holds afterwards, None where nobody comes
     def walk(self, body, env, out, pad):
-        for s in body:
+        for k, s in enumerate(body):
             if env is None:
                 return None
+            for later in body[k + 1:] if isinstance(s, (T.While, T.For)) else ():
+                if not isinstance(later, After):
+                    break
+                self.before[id(later)] = env.get(later.targets[0].id)      # what it was when the loop began
             env = self.stmt(s, env, out, pad)
         return env
 
@@ -699,13 +711,19 @@ class Function:
         at = s.at
         if isinstance(s, T.Aug):
             s = T.Assign((s.target,), T.Op(s.op, s.target, s.e, at=at), at=at)
+        if isinstance(s, After):                               # what this stands for is only right for a sum of what is not negative
+            x, m = s.targets[0].id, s.e.r.v if isinstance(s.e.r, T.Const) else bare(s.e.r).v
+            if self.writing and (type(env.get(x)) is not tuple or env[x][0] < 0 or env[x][1] >= 2 ** 63 or not inside(self.before.get(id(s)) or INF_RANGE, (0, m - 1))):
+                raise Cannot(at, "the remainder cannot wait until after the loop")
         if isinstance(s, T.Assign):
             if len(s.targets) != 1:
                 raise Cannot(at, "a store into several places")
             v = self.call(s.e, env, at, True) if isinstance(s.e, T.Call) else self.ex(s.e, env)
             x = s.targets[0]
             if isinstance(x, T.Name):
-                self.steps[id(s)] = self.grows(s, env)
+                self.steps[id(s)] = by = self.grows(s, env)
+                if self.writing and isinstance(s, Sum) and (not by or by[1] or by[0][0] < 0 or s.most is not None and by[0][1] > s.most):
+                    raise Cannot(at, "the remainder cannot wait until after the loop")
                 env = self.put(x.id, v, env)
                 out.append(f"{pad}{self.name(x.id)} = {v.code if v.t == 'bool' else self.to(v, self.kind(x.id) if self.writing else 'i32')};")
                 return env
@@ -913,15 +931,16 @@ class Function:
 
     # ---- all of it
     def compile(self):
-        self.kept, self.steps, self.loops = {}, {}, []
+        self.kept, self.steps, self.loops, self.before = {}, {}, [], {}
         for q, t, s, r in self.params:
             if t[0] != "list":
                 self.vars[q] = "bool" if s == "bool" else r
         self.writing = False
         if self.walk(self.tree.body, dict(self.first), [], "    ") is not None and self.out_type is not None:
             raise Cannot(self.at, "it may end without a result")
+        outside = {q for q, *_ in self.params}                 # these come in as they are, and stay so if nothing is stored in them
         for x, r in self.vars.items():
-            self.kept[x] = "bool" if r == "bool" else fit(self.at, r) if inside(r, TYPES["i128"]) else None
+            self.kept[x] = "bool" if r == "bool" else fit(self.at, r, *([WIDE] if self.wide and inside(r, TYPES["i64"]) and (x in self.assigned or x not in outside) else [])) if inside(r, TYPES["i128"]) else None
             if self.kept[x] is None:
                 raise Cannot(self.at, f"nothing says how large {x} can grow, and a number here has at most 128 bits: say in the line how large the arguments may be")
         self.writing, self.returns, self.made = True, None, 0
@@ -1013,11 +1032,121 @@ def within(a, b):
 
 # ---------------------------------------------------------------- a file
 
+# ---------------------------------------------------------------- other ways to write the same tree
+STYLES = ("plain", "wide", "late", "late wide")                # as narrow as the ranges allow; 64 bits, so that nothing is widened inside a loop; the remainder of a sum once, after the loop
+WIDE = (-2 ** 31 - 1, 2 ** 31)
+
+
+class After(T.Assign):
+    """`x = x % m` behind a loop that left it out: right only if x came into the loop below m, and grew."""
+
+
+class Sum(T.Assign):
+    """`x = x + e` that had a remainder. What is added may not be negative."""
+
+
+def peel(e):
+    while isinstance(e, (T.Fits, T.Typed, refine.Known, refine.Meets)):
+        e = e.e
+    return e
+
+
+def same(a, b):
+    """Whether two expressions are the same but for their places and what is known of them."""
+    a, b = peel(a), peel(b)
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, (tuple, list)):
+        return len(a) == len(b) and all(map(same, a, b))
+    if is_dataclass(a):
+        return all(same(getattr(a, f.name), getattr(b, f.name)) for f in fields(a) if f.name not in ("at", "data"))
+    return a == b
+
+
+def remainder(e):
+    """(operator, a, m) if e is `a % m` by a number m of the code, also where it is written as a choice by the sign of a."""
+    e = peel(e)
+    if isinstance(e, T.Choose):
+        x, y, c = peel(e.a), peel(e.b), peel(e.c)
+        if not (isinstance(x, T.Op) and isinstance(y, T.Op) and (x.op, y.op) == ("floormod", "truncmod") and same(x.l, y.l) and same(x.r, y.r)
+                and isinstance(c, T.Logic) and c.op == "and_value" and len(c.items) == 2
+                and all(isinstance(i, T.Cmp) and i.ops == (op,) and same(i.first, z) and isinstance(o := peel(i.rest[0]), T.Const) and o.v == 0 for i, op, z in zip(map(peel, c.items), ("ge", "gt"), (x.l, x.r)))):
+            return None
+        e = x
+    if not isinstance(e, T.Op) or e.op not in ("floormod", "truncmod") or not isinstance(m := peel(e.r), T.Const) or type(m.v) is not int or m.v < 2:
+        return None
+    return e.op, peel(e.l), m
+
+
+def late(tree, k):
+    """The tree with the k-th `x = (x + e) % m` of a loop as `x = x + e`, and `x = x % m` behind the loop; None if there are not so many.
+    Nothing else in the loop may look at x or set it. That the sum fits, and that nothing is negative, is asked when it is written."""
+    count, done = [0], [False]
+
+    def sum_of(loop, s):
+        """(x, the sum, the operator, m, the most that the sum could be before it went round), or None"""
+        if not isinstance(s, T.Assign) or len(s.targets) != 1 or not isinstance(s.targets[0], T.Name):
+            return None
+        x, got, room = s.targets[0].id, remainder(s.e), None
+        total = got and got[1]
+        while isinstance(total, T.Wrap):                       # a sum that could go round: asked when it is written
+            hi = lower.limits(("int", total.bits, total.signed))[1]
+            room, total = hi if room is None else min(hi, room), peel(total.e)
+        if not isinstance(total, T.Op) or total.op != "add":
+            return None
+        me = lambda y: isinstance(y, T.Name) and y.id == x
+        uses = lambda y: sum(me(n) for n in T.walk(y))
+        l, r = total.l, total.r
+        if me(peel(r)):
+            l, r = r, l
+        if not me(peel(l)) or uses(r) or uses(loop) != 1 + uses(s.e):
+            return None
+        return s.targets[0], replace(total, l=peel(l), r=r), got[0], got[2], room      # what was known of x inside the loop is no longer so
+
+    def inside_(loop, body):
+        out = []
+        for s in body:
+            if not done[0] and not isinstance(s, After) and (got := sum_of(loop, s)):
+                if count[0] == k:
+                    done[0] = got
+                    s = Sum(s.targets, got[1], at=s.at)
+                    object.__setattr__(s, "most", None if got[4] is None else got[4] - got[3].v + 1)
+                count[0] += 1
+            elif not done[0] and isinstance(s, T.If):
+                s = replace(s, then=inside_(loop, s.then), orelse=inside_(loop, s.orelse))
+            out.append(s)
+        return type(body)(out)
+
+    def through(body):
+        out = []
+        for s in body:
+            if done[0]:
+                out.append(s)
+            elif isinstance(s, (T.While, T.For)):
+                new = replace(s, body=through(s.body))         # the inner loops first
+                if done[0]:
+                    out.append(new)
+                    continue
+                new = replace(s, body=inside_(s, s.body))
+                out.append(new)
+                if done[0]:
+                    x, _, op, m, _ = done[0]
+                    out.append(After((x,), T.Op(op, x, m, at=s.at), at=s.at))
+            elif isinstance(s, T.If):
+                out.append(replace(s, then=through(s.then), orelse=through(s.orelse)))
+            else:
+                out.append(s)
+        return type(body)(out)
+    body = through(tree.body)
+    return replace(tree, body=body) if done[0] else None
+
+
 class Program:
     """The functions of one file that can be compiled, and why the others cannot. `units`: {unit: (cover.Unit, its line, Function of check.py)}."""
 
-    def __init__(self, stem, units, writer):
+    def __init__(self, stem, units, writer, style=None):
         self.stem, self.units, self.w = re.sub(r"\W", "_", stem), units, writer
+        self.style = style or {}                               # {function: one of STYLES}: the same tree, written in another way
         self.done, self.why, self.busy, self.results = {}, {}, set(), {}
         self.lists = {}
         self.order = []
@@ -1057,7 +1186,10 @@ class Program:
         if u in self.done:
             return self.done[u]
         unit, sig, _ = self.units[u]
-        f = Function(self, unit, sig)
+        style, tree = self.style.get(self.shown(u), "plain"), None
+        if "late" in style and u not in self.busy:
+            tree = self.later(u, unit, sig, style)
+        f = Function(self, unit, sig, style, tree)
         self.done[u] = f
         self.busy.add(u)
         try:
@@ -1071,6 +1203,33 @@ class Program:
             self.busy.discard(u)
         self.results[u] = f.returns if f.returns else (0, 1)
         return f
+
+    def later(self, u, unit, sig, style):
+        """The tree with every remainder after its loop for which that is known to fit 64 bits; None if there is no such."""
+        tree, k = unit.tree, 0
+        while (new := late(tree, k)) is not None:
+            f = Function(self, unit, sig, style, new)
+            self.done[u] = f                                   # it may call itself
+            self.busy.add(u)
+            try:
+                f.lines = f.text()
+                tree = new                                     # and this loop has no such remainder any more: the next is the k-th
+            except Cannot:
+                k += 1
+            finally:
+                self.busy.discard(u)
+                del self.done[u]
+        return None if tree is unit.tree else tree
+
+    def closure(self, u):
+        """The function and all that it calls, as they are written."""
+        todo, seen = [u], []
+        while todo:
+            v = todo.pop()
+            if v not in seen:
+                seen.append(v)
+                todo += [n.fn for n in T.walk(self.units[v][0].tree.body) if isinstance(n, T.Call)]
+        return "\n".join("\n".join(self.done[v].lines) for v in self.units if v in seen)
 
     def compiled(self, e):
         self.sig(e)
@@ -1116,8 +1275,9 @@ def tests(f):
     return out
 
 
-def to_c(program, source, version=""):
-    """(the .c file, the .h file) of all that is compiled."""
+def to_c(program, source, version="", parts=None):
+    """(the .c file, the .h file) of all that is compiled. `parts`: {unit: "rust" or "blood"}, whose work is done by what to_part writes."""
+    parts = parts or {}                                        # Rust's core from rust-lang.org names what unwinds a panic; here a panic ends the program, so nobody calls it
     w, names = program.w, program.order_of()
     bodies, protos, outer, heads, rows = [], [], [], [], []
     for u in names:
@@ -1147,15 +1307,77 @@ def to_c(program, source, version=""):
         head = f"{w.type(back) if back else 'void'} {program.outer(u)}({', '.join(args) or 'void'})"
         heads += ["", f"// {program.shown(u)}: {f.sig.line}", f"BABY_API {head};"]
         inner = f"{program.internal(u)}({', '.join(call)})"
-        outer += ["", f"BABY_API {head} {{", *checks, f"    {f'return ({w.type(back)})' if back else ''}{inner};", "}"]
+        if u in parts:                                         # the types of the outside, which are the same in both
+            inner = f"{part_name(program, u)}({', '.join(f'{n}, {n}n' if t == 'list' else n for n, t, *_ in f.kinds())})"
+            if parts[u] == "blood":                        # it gives 0 back if one of its own checks fails: that may never pass for an answer
+                after = '    if (blood_last_trap_code()) baby_stop("a check failed in what was proved, which is a mistake of baby");'
+            protos.append(f"extern {w.type(back) if back else 'void'} {part_name(program, u)}({', '.join(args) or 'void'});")
+        outer += ["", f"BABY_API {head} {{", *checks, *([f"    {f'return ({w.type(back)})' if back else ''}{inner};"] if parts.get(u) != "blood" else [f"    {f'{w.type(back)} got = ' if back else ''}{inner};", after, *(["    return got;"] if back else [])]), "}"]
         rows.append((u, f))
     guard = f"BABY_{program.stem.upper()}_H"
     top = f"// Written by `baby build` from {source}{version}. Every function here was proved first; do not change it by hand."
     api = ["#ifndef BABY_API", "#ifdef _WIN32", "#define BABY_API __declspec(dllexport)", "#else", '#define BABY_API __attribute__((visibility("default")))', "#endif", "#endif"]
     h = [top, f"#ifndef {guard}", f"#define {guard}", "#include <stdbool.h>", "#include <stdint.h>", *api, "#ifdef __cplusplus", 'extern "C" {', "#endif", *heads, "", "#ifdef __cplusplus", "}", "#endif", "#endif", ""]
     c = [top, "#include <stdbool.h>", "#include <stdint.h>", "#include <stdio.h>", "#include <stdlib.h>", "#include <string.h>", *api, 'static const char baby_made[] __attribute__((used)) = "made by baby build";', "",
-         'static _Noreturn void baby_stop(const char *why) { fflush(stdout); fprintf(stderr, "baby: %s\\n", why); exit(3); }', "", *w.helping(), *protos, *bodies, *outer, "", *main_c(program, rows), ""]
+         'static _Noreturn void baby_stop(const char *why) { fflush(stdout); fprintf(stderr, "baby: %s\\n", why); exit(3); }', "", *w.helping(), *(["extern int32_t blood_last_trap_code(void);"] if "blood" in parts.values() else []), *(["#if defined(__ELF__) || defined(__APPLE__)", "__attribute__((weak)) void rust_eh_personality(void) {}", "#endif"] if "rust" in parts.values() else []), *protos, *bodies, *outer, "", *main_c(program, rows), ""]
     return "\n".join(c), "\n".join(h)
+
+
+def part_name(program, u):
+    return f"baby_part_{re.sub(r'[^A-Za-z0-9_]', '_', program.shown(u))}_{list(program.units).index(u)}"
+
+
+def to_part(program, chosen):
+    """The units `chosen` as Rust or Blood that a program in C calls. What they are given was looked at there."""
+    if program.w.name == "blood":
+        return blood_part(program, chosen)
+    if program.w.name == "c":
+        return c_part(program, chosen)
+    out = ["#![no_std]", "extern \"C\" { fn abort() -> !; }", "#[panic_handler]", "fn baby_end(_: &core::panic::PanicInfo) -> ! { unsafe { abort() } }", *program.w.helping()]
+    for u in program.order_of():
+        out += ["", *(re.sub(r"^( *)while true \{$", r"\1loop {", x) for x in program.done[u].lines)]
+    for u in chosen:
+        f, args, call = program.done[u], [], []
+        for k, (_, t, s, changes) in enumerate(f.kinds()):
+            if t == "list":
+                args.append(f"p{k}: *{'mut' if changes else 'const'} {s}, n{k}: i64")
+                call.append(f"if n{k} == 0 {{ &{'mut ' if changes else ''}[] }} else {{ unsafe {{ core::slice::from_raw_parts{'_mut' if changes else ''}(p{k}, n{k} as usize) }} }}")
+            else:
+                args.append(f"p{k}: {s}")
+                call.append(f"p{k}" + ("" if t == s else f" as {t}"))
+        back = f.out_type
+        inner = f"{program.internal(u)}({', '.join(call)})"
+        out += ["", "#[no_mangle]", f"pub extern \"C\" fn {part_name(program, u)}({', '.join(args)})" + (f" -> {back}" if back else "") + f" {{ {inner}{'' if back == 'bool' else f' as {back}' if back else ';'} }}"]
+    return "\n".join(out) + "\n"
+
+
+def c_part(program, chosen):
+    """For the other C compiler."""
+    w, names, out = program.w, program.order_of(), []
+    for u in chosen:
+        f = program.done[u]
+        args = [f"{'' if changes else 'const '}{w.type(s)} *{n}, int64_t {n}n" if t == "list" else f"{w.type(s)} {n}" for n, t, s, changes in f.kinds()]
+        call = [f"{n}, (int32_t){n}n" if t == "list" else f"({w.type(t)}){n}" for n, t, *_ in f.kinds()]
+        back = w.type(f.out_type) if f.out_type else "void"
+        out += ["", f"{back} {part_name(program, u)}({', '.join(args) or 'void'}) {{ {f'return ({back})' if f.out_type else ''}{program.internal(u)}({', '.join(call)}); }}"]
+    return "\n".join(["#include <stdbool.h>", "#include <stdint.h>", "#include <stdio.h>", "#include <stdlib.h>",
+                      'static _Noreturn void baby_stop(const char *why) { fflush(stdout); fprintf(stderr, "baby: %s\\n", why); exit(3); }',
+                      *w.helping(), *(program.done[u].signature() + ";" for u in names), *(x for u in names for x in ["", *program.done[u].lines]), *out]) + "\n"
+
+
+def blood_part(program, chosen):
+    w, out = program.w, ["namespace baby", *program.w.helping()]
+    for u in program.order_of():
+        out += ["", *(re.sub(r"^( *)while true \{$", r"\1loop {", x) for x in program.done[u].lines)]
+    for u in chosen:
+        f, args, call = program.done[u], [], []
+        for k, (_, t, s, changes) in enumerate(f.kinds()):
+            args.append(f"{'mut ' if changes else ''}p{k}: [{s}]" if t == "list" else f"p{k}: {s}")
+            call.append(("mut " if changes else "") + f"p{k}" if t == "list" or t == s else w.cast(f"p{k}", t))
+        got = None if f.out_type is None else "bool" if f.out_type == "bool" else fit(f.at, f.out)
+        inner = f"{program.internal(u)}({', '.join(call)})"
+        out += ["", f'@export("{part_name(program, u)}")', f"pub fn {part_name(program, u)}({', '.join(args)})" + (f" -> {f.out_type}" if f.out_type else "") + " {", f"    {inner if got == f.out_type else w.cast(inner, f.out_type)}" + ("" if got else ";"), "}"]
+    return "\n".join(out) + "\n"
 
 
 def main_c(program, rows):
@@ -1359,7 +1581,21 @@ def to_rattle(program, source, calls=None):
 # ---------------------------------------------------------------- from a file to a program
 
 def units_of(path, judge, kept=None):
-    """({unit: ...} of the proved functions, [(line, function, why it is not there)])."""
+    """({unit: ...} of the proved functions, [(line, function, why it is not there)]). `path`: a file, or a list of files in any of the languages."""
+    if isinstance(path, (list, tuple)):
+        if len(path) == 1:
+            return units_of(path[0], judge, kept)
+        units, refused, seen = {}, [], {}
+        for p in path:
+            more, not_there = units_of(p, judge, kept)
+            for u in more:
+                name = u.split("@")[0]
+                if name in seen:
+                    raise Cannot(None, f"{name} is in {seen[name]} and in {p}: one program cannot have both, so give one of them another name")
+                seen[name] = p
+            units |= more
+            refused += [(line, name, f"{why} ({p})") for line, name, why in not_there]
+        return units, refused
     from . import check, translate
     with open(path, "rb") as h:
         data = h.read()
@@ -1384,7 +1620,7 @@ def units_of(path, judge, kept=None):
 def build(path, judge, to="c", kept=None):
     """(Program, [(line, function, why it is not there)])."""
     units, refused = units_of(path, judge, kept)
-    program = Program(Path(path).stem, units, WRITERS[to]())
+    program = Program(Path(path if isinstance(path, str) else path[0]).stem, units, WRITERS[to]())
     program.order_of()
     refused += [(e.line or units[u][0].line, program.shown(u), e.why) for u, e in program.why.items()]
     return program, sorted(set(refused))
@@ -1401,15 +1637,64 @@ def compiler():
 FLAGS = ["-O3", "-std=gnu11", "-fno-finite-loops", "-fno-math-errno", "-w"]
 
 
-def make(text, out, how="program"):
-    """Machine code from the C: a program, a library or an object file."""
-    cc = compiler()
+def other_compiler(way):
+    """GCC beside Clang, or Clang beside GCC: a second C compiler that is not the one that `cc` is."""
+    names = [os.environ.get(way.upper()), *(f"{way}-{n}" for n in range(24, 9, -1)), way]
+    here = family(compiler())
+    for name in names:
+        if name and (p := shutil.which(name)) and family(p) == way:
+            if here == way:
+                raise Cannot(None, f"{way} is not here beside the first: cc is {way} already")
+            return p
+    raise Cannot(None, f"{way} is not here: install it, or say where it is in {way.upper()}")
+
+
+@functools.lru_cache(maxsize=None)
+def family(path):
+    """On a Mac gcc is often Clang by another name, so it is asked."""
+    try:
+        said = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=30).stdout.lower()
+    except (OSError, subprocess.TimeoutExpired):
+        return "none"
+    return "clang" if "clang" in said else "gcc" if "gcc" in said or "free software foundation" in said else "other"
+
+
+def make(text, out, how="program", *beside, cc=None):
+    """Machine code from the C: a program, a library or an object file. `beside`: archives to link in."""
+    cc = cc or compiler()
     more = {"program": ["-DBABY_MAIN"], "library": ["-shared", *([] if sys.platform == "win32" else ["-fPIC", "-fvisibility=hidden"])], "object": ["-c", *([] if sys.platform == "win32" else ["-fPIC"])]}[how]
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "baby.c"
         src.write_text(text, encoding="utf-8")
-        r = subprocess.run([cc, *FLAGS, *more, "-o", str(out), str(src)], capture_output=True, text=True)
+        r = subprocess.run([cc, *FLAGS, *more, "-o", str(out), str(src), *beside], capture_output=True, text=True)
         if r.returncode and "finite-loops" in r.stderr:        # an older compiler, which takes no loop to be finite by itself
-            r = subprocess.run([cc, *(x for x in FLAGS if "finite" not in x), *more, "-o", str(out), str(src)], capture_output=True, text=True)
+            r = subprocess.run([cc, *(x for x in FLAGS if "finite" not in x), *more, "-o", str(out), str(src), *beside], capture_output=True, text=True)
     if r.returncode:
         raise Cannot(None, f"{cc} did not take the C that baby wrote, which is a mistake of baby: {r.stderr[-600:]}")
+
+
+def make_mixed(said, out):
+    """One program of several compilers. `said`: {"c": the C, and "rust" or "blood": what it calls}."""
+    with tempfile.TemporaryDirectory() as d:
+        libs = []
+        for way, part in said.items():
+            if way == "c":
+                continue
+            lib, here = Path(d) / f"lib{way}part.a", Path(d) / way
+            here.mkdir()
+            if way in ("gcc", "clang"):
+                make(part, here / "part.o", "object", cc=other_compiler(way))
+                libs.append(str(here / "part.o"))
+                continue
+            if way == "rust":
+                (here / "part.rs").write_text(part, encoding="utf-8")
+                r = subprocess.run([rust_compiler(), "--crate-type", "staticlib", "-C", "opt-level=3", "-C", "panic=abort", "-A", "warnings", "-o", str(lib), str(here / "part.rs")], capture_output=True, text=True, cwd=d)
+            else:
+                names = ", ".join(f'"{x}"' for x in re.findall(r'^@export\("(\w+)"\)', part, re.M))
+                (here / "package.blood").write_text(f'Package {{\n    name: "baby"\n    version: "0.1.0"\n    ffi: Ffi {{ symbols: [{names}] }}\n}}\n')
+                (here / "part.blood").write_text(part, encoding="utf-8")
+                r = subprocess.run([blood_compiler(), "build", ".", "-o", str(lib), "--release", "--opt", "3", "--lto", "thin", "--emit", "staticlib"], cwd=here, capture_output=True, text=True, env={**os.environ, "HOME": d, "TMPDIR": d})
+            if r.returncode:
+                raise Cannot(None, f"{way.title()} did not take what baby wrote: {(r.stderr or r.stdout)[-600:]}")
+            libs.append(str(lib))
+        make(said["c"], out, "program", *libs, *(["-lpthread", "-ldl", "-lm"] if "blood" in said and sys.platform.startswith("linux") else []))

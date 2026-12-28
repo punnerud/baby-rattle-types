@@ -15,8 +15,9 @@
     baby translate FILE --to neural write them as neural networks (environment: PyTorch)
     baby build FILE [--out PATH]    the proved functions as machine code: a program, or PATH.so, .dylib, .dll, .o,
                                     or the source of it: PATH.c (and its .h), PATH.rt (Rattle). Needs cc, clang or gcc
-                                    --with auto: by C, Rust, Blood and Rattle, as far as they are here; all are tested,
-                                    and the fastest is kept. --with c,rust: only these. --with rattle: only that one
+                                    several files, in any of the languages, become one program
+                                    --with auto: each function in the fastest way that is found, by C, GCC, Rust, Blood
+                                    or Rattle, tested, in one program. --with c,rust: only these. --with rattle: only that one
                                     --try "FUNCTION ARGUMENT ...": what to time them by
     baby call FILE FUNCTION ARG ... build it, and run one function: baby call shop.py fare 1000 20
     baby scratch FILE --out F.svg   the blocks of an .sb3 or .scratch file, or of any other language, drawn (or F.sb3, or F.scratch)
@@ -510,8 +511,9 @@ def cmd_translate(args, opts):
 
 def built(path, opts, to="c"):
     from . import machine
-    if not os.path.isfile(path):
-        raise Usage(f"{path} is no file")
+    for p in [path] if isinstance(path, str) else path:
+        if not os.path.isfile(p):
+            raise Usage(f"{p} is no file")
     try:
         return machine.build(path, Judge(opts), to)
     except machine.Cannot as e:
@@ -534,8 +536,8 @@ def cmd_build(args, opts):
     if "--full" in opts:
         full(opts)
     ways = ways_of(opts)
-    if len(args) != 1:
-        raise Usage("baby build FILE [--with auto|c|rust|blood|rattle] [--out PROGRAM|NAME.so|NAME.dylib|NAME.dll|NAME.o|NAME.c|NAME.rt]")
+    if not args:
+        raise Usage("baby build FILE... [--with auto|c|rust|blood|rattle] [--out PROGRAM|NAME.so|NAME.dylib|NAME.dll|NAME.o|NAME.c|NAME.rt]")
     stem = os.path.splitext(os.path.basename(args[0]))[0]
     out = opts.get("--out") or stem + (".exe" if sys.platform == "win32" else "")
     kind = os.path.splitext(out)[1].lower()
@@ -546,14 +548,14 @@ def cmd_build(args, opts):
         if os.path.isdir(x) or os.path.exists(x) and not any(w in open(x, "rb").read() for w in (b"baby build", b"a function and its arguments: ")):
             raise Usage(f"{x} is there already, and baby did not build it: say another name with --out")
     if ways != ("c",) and kind != ".rt":
-        return build_by(args[0], ways, out, opts)
-    program, refused = built(args[0], opts, "rattle" if kind == ".rt" else "c")
+        return build_by(args, ways, out, opts)
+    program, refused = built(args, opts, "rattle" if kind == ".rt" else "c")
     for line, name, why in refused:
-        print(f"not built: {args[0]}:{line}: {name}: {why}", file=sys.stderr)
+        print(f"not built: {place(args, line)}{name}: {why}", file=sys.stderr)
     done = program.order_of()
     if not done:
         raise Usage("no function of this file can be built" if refused else "no function here has a baby line")
-    source = os.path.basename(args[0])
+    source = ", ".join(map(os.path.basename, args))
     try:
         if kind == ".rt":
             text, head = machine.to_rattle(program, source), None
@@ -576,6 +578,11 @@ def cmd_build(args, opts):
     return 1 if refused else 0
 
 
+def place(paths, line):
+    """Where a function stands; of several files the reason says which."""
+    return f"{paths[0]}:{line}: " if len(paths) == 1 else f"line {line}: "
+
+
 def programs_in(opts):
     """Where built programs are kept: None for the usual place, or with --no-cache a folder that is gone afterwards."""
     if "--no-cache" not in opts:
@@ -589,8 +596,9 @@ def programs_in(opts):
 
 def picked(path, ways, opts):
     from . import machine, pick
-    if not os.path.isfile(path):
-        raise Usage(f"{path} is no file")
+    for p in [path] if isinstance(path, str) else path:
+        if not os.path.isfile(p):
+            raise Usage(f"{p} is no file")
     try:
         return pick.choose(path, Judge(opts), ways, [opts["--try"].split()] if opts.get("--try") else None, programs_in(opts))
     except machine.Cannot as e:
@@ -602,7 +610,7 @@ def build_by(path, ways, out, opts):
     from . import pick
     exe, found, refused = picked(path, ways, opts)
     for line, name, why in refused:
-        print(f"not built: {path}:{line}: {name}: {why}", file=sys.stderr)
+        print(f"not built: {place(path, line)}{name}: {why}", file=sys.stderr)
     if exe is None:
         raise Usage("no function of this file can be built" if refused else "no function here has a baby line")
     pick.put(exe, out)

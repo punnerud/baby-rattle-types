@@ -1,5 +1,6 @@
 """Writes README.md here, and one line in every lang/*/README.md, from results.json."""
 import json
+import math
 import re
 from pathlib import Path
 
@@ -57,6 +58,27 @@ def write():
         ways = ("rust", "baby from rust", "rattle from rust")
         rows = [f"| {what[k]} | " + " | ".join(number(r[w]["ns"]) for w in ways) + " |" for k, r in said["more"].items()]
         text = put(text, "more", ["| | Rust's own compiler | Built by Baby | Baby to Rattle |", "|---|---:|---:|---:|", *rows])
+    if "roads" in said:
+        rows = [f"| `{k}` | {r['rust']:.2f} | {r['plain']:.2f} | **{r['auto']:.2f}** | {r['rust'] / r['auto']:.1f} | {r['by']}, {r['style']} |" for k, r in said["roads"].items()]
+        text = put(text, "roads", ["| | Rust's own compiler | Baby, the plain way | **Baby, `--with auto`** | Times faster than Rust | The road that was found |", "|---|---:|---:|---:|---:|---|", *rows, "", f"Measured on the {' and the '.join({'fast': 'fast', 'slow': 'energy-saving'}.get(c, c) for c in sorted({r['core'] for r in said['roads'].values()}))} cores of {said['machine']['chip']}."])
+    if "together" in said:
+        r, ways = said["together"], ("rustc", "c", "gcc", "rust", "blood", "together")
+        name = {"c": "Clang", "gcc": "GCC", "rust": "Rust", "blood": "Blood"}
+        line = lambda x: " | ".join(f"**{x[w]:.2f}**" if w == "together" else f"{x[w]:.2f}" for w in ways)
+        mean = {w: math.exp(sum(math.log(x[w]) for x in r["functions"].values()) / len(r["functions"])) for w in ways}
+        table = ["| | Rust's own compiler | Baby by Clang | Baby by GCC | Baby by Rust | Baby by Blood | **Baby, several in one program** | Made by |", "|---|---:|---:|---:|---:|---:|---:|---|"]
+        table += [f"| `{k}` | {line(x)} | {name[x['by']]} |" for k, x in r["functions"].items()] + [f"| Geometric mean | {line(mean)} | |"]
+        alone = min((w for w in ways[1:-1]), key=mean.get)
+        table += ["", f"Measured on the fast cores of {r['chip']}, the median of {r['runs']} runs. In the mean the program of several takes {mean['rustc'] / mean['together']:.1f} times fewer cycles than Rust's own compiler gives, "
+                  f"and {100 * (1 - mean['together'] / mean[alone]):.0f}% fewer than Baby by {name[alone]} alone, the best of the single ones."]
+        text = put(text, "together", table)
+        front = HERE.parent.parent / "README.md"
+        few = lambda v: f"{v:.2f}" if v < 10 else f"{v:.1f}"
+        cells = lambda x: " | ".join(f"**{few(x[w])}**" if w == "together" else few(x[w]) for w in ways)
+        full = ["| Function | Plain Rust | Clang | GCC | Rust | Blood | **Combined** | Chosen |", "|---|---:|---:|---:|---:|---:|---:|---|"]
+        full += [f"| `{k}` | {cells(x)} | {name[x['by']]} |" for k, x in r["functions"].items()] + [f"| **Geometric mean** | {cells(mean)} | |"]
+        full += ["", f"Clock cycles for each turn on {r['chip']}, the median of {r['runs']} runs; fewer is better. In the mean the combined program is **{mean['rustc'] / mean['together']:.1f} times as fast as plain Rust**."]
+        front.write_text(put(front.read_text(encoding="utf-8"), "speed", full), encoding="utf-8")
     PAGE.write_text(text, encoding="utf-8")
     for f in sorted(LANG.glob("*/README.md")):
         n = f.parent.name

@@ -7,43 +7,60 @@ baby call shop.py fare 1000 20          # builds it and runs one function: 800
 baby build shop.py                      # a program: ./shop fare 1000 20
 baby build shop.py --out shop.so        # a library with a header, shop.h (.dylib on a Mac, .dll on Windows, .o to link in)
 baby build shop.py --out shop.c         # the C itself
-baby build shop.py --with auto          # a program by the fastest of C, Rust, Blood and Rattle, as far as you have them
+baby build shop.py --with auto          # each function by the fastest of C, GCC, Rust, Blood and Rattle, in one program
+baby build a.py b.rb c.go --out all     # functions of several languages in one program
 baby build shop.py --out shop.rt        # the same functions as Rattle, to read or go on with
 ```
 
 It works from all 35 languages, as they share one tree: a function in COBOL or Ruby becomes nearly the same machine code as the same function in C. You
 need `cc`, `clang` or `gcc`; Baby writes C, and that compiler writes the machine code. Your own build is not touched.
 
-## Let Baby choose the compiler
+## Let Baby find the fastest road
 
 ```
-$ baby build more.rs --with auto
-more, by Blood:
-  C           760.3 ms
-  Rust        754.3 ms
-  Blood       597.6 ms   chosen
-  Rattle    5,065.7 ms
-  64 answers of each are those of the tree
+$ baby build roads.rs --with auto
+roads, by Mixed:
+  C (Clang)  137.9 million clock cycles
+  GCC        149.5 million clock cycles
+  Rust       136.6 million clock cycles
+  Blood      131.0 million clock cycles
+  Mixed      124.1 million clock cycles   chosen
+  185.8 million clock cycles by C, if every function is written in the plain way
+    squares: by GCC, the remainder after the loop
+    mix: by C (Clang), the remainder after the loop
+    shared: by GCC
+  72 answers of each are those of the tree
 ```
 
-That is [this file](../src/bench/programs/more.rs) on an Apple M3 Pro. For [the loop of the benchmarks](../src/bench/programs/mix.py) the first three were equal, and C was taken.
+That is [this file](../src/bench/programs/roads.rs) on an Apple M3 Pro. One proof, and then every function gets its own best road, by two choices:
 
-One proof, and then each compiler that you have makes a program from the same tree:
+- **How the tree is written.** The plain way is as narrow as the ranges allow. Others reckon in 64 bits, so that nothing is widened inside a loop, or take
+  the remainder of a sum once, *after* the loop: `t = (t + x) % m` becomes `t = t + x`, and then `t % m`. That is only done where nothing else in the loop looks
+  at `t`, nothing that is added can be negative, and the number of turns shows that the sum fits 64 bits.
+- **Which compiler takes it.** Clang, Rust and Blood share much of their machinery and are often close. GCC is another one, and wins and loses elsewhere.
 
-1. **Written and built** in C, Rust, Blood and Rattle. One that is not installed, or cannot take all of the functions, is left out and named.
-2. **Tested.** Each program is asked up to 12 times for each function, and has to give the answers of the tree that was proved. One wrong answer, and
-   that compiler is out.
-3. **Timed** on the largest work that the baby lines allow, or on yours: `--try "digits 5000000"`. The answers are compared there too.
-4. **The fastest is kept.** Within a twentieth of each other they count as equal, and the first in the list is taken.
+What happens:
 
-The proof, each compiler's program and the choice are kept by fingerprint. As long as neither the functions nor the compilers change, the next build
-takes about a second. The first may take a minute, mostly for the timing. On a busy machine the times are less sure, and so is the choice between two that are close.
+1. **Written** in each way, and built by C, and by GCC or Clang if `cc` is the other one. That says which way is best for each function.
+2. **Built** in that way by Rust, Blood and Rattle too. One that is not installed, or cannot take all of the functions, is left out and named.
+3. **Tested.** Each program is asked up to 12 times for each function, and has to give the answers of the tree that was proved. One wrong answer, and
+   that road is closed. The answers are compared in the timed work too.
+4. **Timed**, each function by itself, on work that the baby lines allow, or on yours: `--try "digits 5000000"`.
+5. **Put together.** Where one compiler is clearly faster at a function than C, it does that function, and C does the rest: one program, with
+   up to four compilers in it. Then it is tested as a whole.
 
-`--with c,rust` tries only these, `--with rattle` uses that one alone, and without `--with` it is C. Libraries, object files and C are always made through C.
+What a function took is kept by its fingerprint, the way it was written, the compiler and the processor. So the same function in another file, or beside other
+functions, is known already. The first build takes from some seconds to about a minute; if nothing changed, the next takes about one second.
+
+On Apple silicon the clock cycles are counted, which hardly change when the machine is busy. Elsewhere it is seconds, and only runs between two quiet
+runs of a known piece of work count. The fewer good runs there were, the larger a difference has to be before it decides anything, and Baby says what it is not sure of.
+
+`--with c,gcc,rust` tries only these, `--with rattle` uses that one alone, and without `--with` it is C. Libraries, object files and C are always made through C.
 
 | | compiler | while it runs |
 |---|---|---|
 | `c` | `cc`, `clang` or `gcc`, or `CC` | nothing is asked again inside |
+| `gcc`, `clang` | the other C compiler, beside the one that `cc` is; or `GCC`, `CLANG` | nothing is asked again inside |
 | `rust` | `rustc`, or `RUSTC` | places in a list are checked once more |
 | `blood` | [`blood`](https://github.com/anomalyco/blood), or `BLOOD`; has no numbers of 128 bits | each operation is checked once more |
 | `rattle` | [`rattle-mpe`](https://github.com/punnerud/rattle-mpe) on a Mac with Apple silicon (`brew install punnerud/rattle/rattle-macos`), [Rattle](https://github.com/punnerud/rattle) elsewhere, or `RATTLE` | each operation is checked once more; [much slower today](../src/bench/README.md#why-rattles-is-slower-here), and tested on a Mac only |
@@ -56,6 +73,23 @@ Built from all 35 languages it is 18 programs: the rest have another name for th
 
 With `--with`, before a program is taken over from another language, it has to give the answers of the tree of this one. So a mistake in how Baby reads one language
 cannot hide behind another. The *proofs* are not shared between languages: their rules for numbers differ, and each is proved by its own.
+
+## Several languages in one program
+
+`baby build a.py b.rb c.go` puts the proved functions of all these files into one program. All languages come down to the same kind of tree, so nothing has to be
+translated between them. If two files have a function of the same name, nothing is built and both are named. A function calls only functions of its own file.
+
+## Shared between machines
+
+Two ways:
+
+- **The same folder**: `RATTLE_TYPES_CACHE` names it. It can be on a shared disk, or be kept between runs of GitHub Actions with `actions/cache`. What is in it is keyed by what the compilers
+  say of themselves and by the kind of machine, not by where they are installed. Whoever can write there can put programs there that you will run.
+- **A server**: `RATTLE_TYPES_CACHE_URL` and `RATTLE_TYPES_CACHE_KEY`, a secret of 16 characters or more that your machines share. `RATTLE_TYPES_CACHE_TOKEN` is needed to send.
+  Any server will do that keeps what is `PUT` and gives it back on `GET`. Only programs of `--with` are shared so.
+
+A program that comes from a server is signed with the key. It is not run if the signature is not right, and it has to give the answers of the tree on your machine
+before it is used. The choice comes along too: it is right on your machine, but on another processor another road may be faster.
 
 ## Why it can be faster
 

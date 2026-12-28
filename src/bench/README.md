@@ -94,6 +94,54 @@ In nanoseconds for each number, from [`more.rs`](programs/more.rs). `shared` and
 divide by a number that changes, and there Baby is as fast as Rust and no faster. In `digits` it gains from numbers that are never negative and fit 32
 bits, where the file says `i64`.
 
+## Another road for each function
+
+[`baby build --with auto`](../../lang/COMPILE.md#let-baby-find-the-fastest-road) writes each function in several ways, gives them to several compilers, and
+puts the best of each into one program. The functions of [`roads.rs`](programs/roads.rs), in clock cycles for each turn:
+
+<!-- roads -->
+| | Rust's own compiler | Baby, the plain way | **Baby, `--with auto`** | Times faster than Rust | The road that was found |
+|---|---:|---:|---:|---:|---|
+| `mix` | 12.79 | 5.17 | **2.95** | 4.3 | Clang, the remainder after the loop |
+| `squares` | 11.18 | 5.01 | **1.91** | 5.9 | GCC, the remainder after the loop |
+| `shared` | 99.43 | 102.06 | **85.73** | 1.2 | GCC, the plain way |
+| `primes` | 181.13 | 182.13 | **193.00** | 0.9 | Clang, the plain way |
+
+Measured on the energy-saving cores of Apple M3 Pro.
+<!-- end -->
+
+The same proved functions, and the same answers. The gain is largest where a remainder can wait until after the loop. Where no road is faster, as in a function that is mostly one division, nothing is gained.
+Cycles are counted by the system, and change much less than seconds when the machine is busy; each is the least of thirty runs. Differences below a tenth mean nothing.
+
+## Several compilers in one program, or one alone
+
+Four more functions, of [`together.rs`](programs/together.rs), and each compiler alone gets the way of writing that suits it best, function by function.
+Clock cycles for each turn, on another machine than above:
+
+<!-- together -->
+| | Rust's own compiler | Baby by Clang | Baby by GCC | Baby by Rust | Baby by Blood | **Baby, several in one program** | Made by |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `mix` | 13.17 | 3.13 | 4.57 | 3.09 | 3.10 | **3.13** | Rust |
+| `squares` | 11.29 | 1.36 | 1.05 | 1.36 | 1.69 | **1.08** | GCC |
+| `shared` | 66.03 | 69.14 | 71.58 | 63.71 | 70.27 | **69.36** | Rust |
+| `primes` | 65.09 | 66.97 | 58.65 | 67.85 | 69.63 | **60.90** | GCC |
+| `digits` | 22.62 | 15.23 | 16.57 | 13.61 | 14.80 | **13.98** | Rust |
+| `power` | 13.51 | 14.59 | 14.27 | 16.50 | 14.57 | **14.34** | GCC |
+| `thirds` | 11.39 | 4.95 | 3.91 | 4.41 | 4.63 | **4.31** | GCC |
+| `evens` | 3.48 | 1.03 | 1.30 | 1.04 | 4.10 | **1.08** | Clang |
+| Geometric mean | 17.22 | 8.29 | 8.38 | 8.11 | 10.06 | **7.77** | |
+
+Measured on the fast cores of Apple M1, the median of 30 runs. In the mean the program of several takes 2.2 times fewer cycles than Rust's own compiler gives, and 4% fewer than Baby by Rust alone, the best of the single ones.
+<!-- end -->
+
+- **Most of the gain is in how the function is written**, which the proved ranges allow, and less in which compiler gets it.
+- The program of several is the best in the mean by little, so little that it may be noise. It is not the best at any one function: the compiler
+  that is best there does as well or a little better alone. What it does is to avoid the bad ones, such as Blood at `evens`.
+- **Rust's own compiler is ahead at `power` and `shared`**, by about a twentieth. Blood was not chosen for any of the eight.
+- All of it was done a second time, from the build on: within a tenth of these numbers, and the program of several was then 5% ahead of the best single one.
+- The roads were chosen from one round of measurements and all was measured again afterwards, by [`together.py`](together.py) and not by `--with auto`.
+  Eight small functions say little about a large program.
+
 ## Why Rattle's is slower here
 
 Rattle checks each operation once more as it runs, and on a Mac only the first of its code generators, which does not optimize, is in the package
@@ -119,5 +167,6 @@ that was used. The numbers say how that build does today, and not what Rattle ca
 ```sh
 LANG_TOOLS=/folder/with/tools BLOOD=/path/to/blood python3 src/bench/run.py          # all, or name some: rust python go
 python3 src/bench/run.py --more                                                      # the functions of more.rs
+python3 src/bench/together.py                                                        # says how several compilers in one program are measured
 python3 src/bench/run.py --page                                                      # writes this page
 ```
