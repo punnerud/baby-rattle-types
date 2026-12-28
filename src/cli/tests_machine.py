@@ -270,6 +270,7 @@ def picking():
             expect("Ruby takes what was built from Python", got[1].get("shared") and got[0] == exe, got)
             got = pick.choose(str(other), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
             expect("and then knows it", got[1].get("again") and not got[1].get("shared"), got)
+            pick.make = made                                   # it may build another one, if it was not sure of the times: that is as wrong
             pick.questions = lambda program: [(a, ["-1"]) for a, _ in asked(program)]
             try:
                 got = pick.choose(str(bad), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
@@ -417,7 +418,74 @@ fn no_leaves(n: i64) -> i64 { let mut t: i64 = 0; for i in 0..n { if i == 40 { b
 fn no_sometimes(n: i64) -> i64 { let mut last: i64 = 0; let mut t: i64 = 0; for i in 0..n { if i % 5 == 0 { last = i; } t = (t + 1) % 7; } last }
 // baby: (n: 0 <= self <= 700) -> 0 <= self <= 100
 fn no_times(n: i64) -> i64 { let mut t: i64 = 1; for i in 0..n { t = (t * 3 + i) % 101; } t }
+// baby: (xs: [0 <= self <= 1000], k: 1 <= self <= 50)
+fn yes_scale(xs: &mut [i64], k: i64) { let mut i = 0; while i < xs.len() { xs[i] = xs[i] * k % 1001; i += 1; } }
+// baby: (a: [0 <= self <= 1000; 5], b: [0 <= self <= 1000; 5]) -> 0 <= self <= 96
+fn yes_both(a: &[i64], b: &mut [i64]) -> i64 { let mut t: i64 = 0; for i in 0..5 { b[i] = a[i] / 2; t = (t + b[i]) % 97; } t }
+// baby: (xs: [0 <= self <= 1000; 9])
+fn no_next(xs: &mut [i64]) { for i in 0..8 { xs[i] = xs[i + 1] / 2; } }
+// baby: (xs: [0 <= self <= 1000; 9])
+fn no_same(xs: &mut [i64]) { for i in 0..8 { xs[3] = (i as i64) + 1; } }
+// baby: (xs: [0 <= self <= 1000; 9])
+fn yes_moved(xs: &mut [i64]) { for i in 0..8 { xs[i + 1] = xs[i + 1] / 3 + 5; } }
 """
+
+# a small function that another calls, for the way that writes all its answers out; and one that has too many
+SMALL = """
+// baby: (k: 0 <= self <= 365) -> 0 <= self <= 1000
+fn season(k: i64) -> i64 { let mut left = k; let mut m: i64 = 0; while left > 30 { left -= 30; m += 1; } if m < 3 { 700 + left } else if m < 8 { 300 + left * 2 } else { 550 - left } }
+// baby: (n: 0 <= self <= 900) -> 0 <= self <= 1000002
+fn year(n: i64) -> i64 { let mut t: i64 = 0; let mut i: i64 = 0; while i < n { t = (t + season(i * 7 % 366)) % 1000003; i += 1; } t }
+// baby: (a: -3 <= self <= 3, b: 1 <= self <= 4) -> -9 <= self <= 9
+fn two(a: i32, b: i32) -> i32 { if a % b == 0 { a * 3 } else { a - b } }
+// baby: (a: -40 <= self <= 40, b: 1 <= self <= 40) -> -200 <= self <= 200
+fn many(a: i32, b: i32) -> i32 { if a % b == 0 { a * 3 } else { a - b } }
+// baby: (n: 0 <= self <= 900) -> 0 <= self <= 100
+fn slow(n: i64) -> i64 { let mut t: i64 = 0; let mut i: i64 = 0; while i < n { t = (t + i) % 101; i += 1; } t }
+// baby: (a: -3 <= self <= 3, b: 1 <= self <= 4) -> -300 <= self <= 400
+fn asks(a: i32, b: i32) -> i32 { two(a, b) + many(a, b) + slow(5) as i32 }
+"""
+
+
+def tables():
+    """A function of few arguments as the list of its answers."""
+    judge = cli.Judge({"--no-cache": True})
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "small.rs"
+        path.write_text(SMALL)
+        units = machine.units_of(str(path), judge)[0]
+        for writer, word in ((machine.C, "answers["), (machine.Rust, "ANSWERS[")):
+            prog = machine.Program("x", units, writer(), {u.split("@")[0]: "table" for u in units})
+            got = {prog.shown(u): any(word in x for x in prog.done[u].lines) for u in prog.order_of()}
+            expect(f"which functions are tables in {writer.name}", got == {"season": True, "year": False, "two": True, "many": False, "slow": False, "asks": False}, (got, prog.why))
+        before = len(FAILED)
+        compare(BY["rust"], str(path), SMALL, 5, 60)
+        for way in ("rust", "blood"):
+            if not missing(pick.TOOL[way]):
+                for st in ("table", "late table"):
+                    prog = pick.written(way, units, {u.split("@")[0]: st for u in units})
+                    exe = Path(d) / "x"
+                    pick.make(way, pick.text(way, prog), exe)
+                    expect(f"{pick.TITLE[way]}, {st}", (wrong := pick.right(exe, pick.questions(prog))) is None, wrong)
+        expect("tables give the answers of the tree", len(FAILED) == before, FAILED[before:])
+
+
+def overlap():
+    """Two lists that are partly the same memory: one core does it all, in order."""
+    text = "// baby: (a: [0 <= self <= 1000; 3000], b: [0 <= self <= 1000; 3000])\nfn half(a: &[i64], b: &mut [i64]) { for i in 0..3000 { b[i] = a[i] / 2 + 1; } }\n"
+    units, _ = lowered(BY["rust"], "half.rs", text)
+    prog, done, code = library(units, "half", None, True)
+    with tempfile.TemporaryDirectory() as d:
+        machine.make(code, lib := Path(d) / "t.so", "library")
+        fn = getattr(ctypes.CDLL(str(lib)), prog.outer(done[0]))
+        fn.restype, size = None, ctypes.c_int64(3000)
+        for far in (3500, 1, 0):
+            memory = (ctypes.c_int64 * 7000)(*(k * 37 % 1000 for k in range(7000)))
+            want = list(memory)
+            for i in range(3000):
+                want[far + i] = want[i] // 2 + 1
+            fn(memory, size, ctypes.byref(memory, 8 * far), size)
+            expect(f"two lists {far} apart", list(memory) == want and prog.split(done[0]), far)
 
 
 COUNTS = """
@@ -457,13 +525,13 @@ def apart():
         path = Path(d) / "apart.rs"
         path.write_text(APART)
         units = machine.units_of(str(path), judge)[0]
-        for st in machine.STYLES:
+        for st in machine.STYLES[:4]:                      # as tables these have no loop left
             prog = machine.Program("x", units, machine.C(), {u.split("@")[0]: st for u in units}, True)
             names = [prog.shown(u) for u in prog.order_of()]
             wrong = [f for f, u in zip(names, prog.order_of()) if prog.split(u) != f.startswith("yes")]
-            expect(f"which loops are split, {st}", len(names) == 13 and not wrong, (wrong, prog.why, names))
+            expect(f"which loops are split, {st}", len(names) == 18 and not wrong, (wrong, prog.why, names))
         before = len(FAILED)
-        compare(BY["rust"], str(path), APART, 5, 40)
+        compare(BY["rust"], str(path), APART, 5, 24)
         judge_ = cli.Judge({"--no-cache": True})
         for to in ("java", "go", "c", "python", "scratch"):    # and the same loops as another language writes them, where a number may go round
             path.write_text(COUNTS)
@@ -819,6 +887,8 @@ def main():
         apart()
         if sys.platform != "win32":
             all_of_them()
+            overlap()
+        tables()
     if "share" in parts:
         sharing()
     if "rattle" in parts:

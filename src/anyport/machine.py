@@ -12,6 +12,8 @@ what has no rule here (texts, records, maps, decimals, lists that grow), is `Can
 
 At the border, where code that nobody proved calls in, each function first asks whether its arguments are what its line says, and stops if not.
 """
+import itertools
+import math
 import os
 import re
 import shutil
@@ -364,7 +366,7 @@ class Function:
         self.cores, self.splits, self.inside = program.cores and self.w.name == "c", [], False      # `inside`: of a loop that is split
         if self.cores:
             self.tree = replace(self.tree, body=cores.spelled(self.tree.body))
-        self.wide = "wide" in style
+        self.wide, self.style = "wide" in style, style
         at = self.at = (unit.line, 0)
         self.names, self.taken, self.vars, self.made = {}, set(), {}, 0
         self.marks = set()                                     # the numbers that something is compared with: a loop often ends there
@@ -1005,7 +1007,38 @@ class Function:
                                        else f"{w.type(self.kept[q])} {self.name(q)} = {self.name(q)}in;"))
         for x in sorted(self.vars.keys() - mine):
             lines.append("    " + w.declare(self.name(x), self.kept[x], w.false if self.kept[x] == "bool" else w.literal(0, self.kept[x])))
+        if known := self.table():
+            self.splits = []
+            return [self.signature() + " {", *known, "}"]
         return [*self.splits, self.signature() + " {", *lines, *body, "}"]
+
+    def table(self):
+        """The function as one look into the list of all its answers, which the tree gave; None if there are too many, or if it is not worth it."""
+        w, u = self.w, self.unit.name
+        if "table" not in self.style or w.name not in ("c", "rust") or self.out_type is None or not self.params or any(t[0] == "list" or not inside(r, TYPES["i64"]) for _, t, _, r in self.params):
+            return None
+        sizes = [2 if s == "bool" else r[1] - r[0] + 1 for _, _, s, r in self.params]
+        if math.prod(sizes) > TABLE or not any(isinstance(n, (T.While, T.For, T.If, T.Call)) for n in T.walk(self.tree.body)):
+            return None
+        if not any(isinstance(n, T.Call) and n.fn == u for x, v in self.program.units.items() if x != u for n in T.walk(v[0].tree.body)):
+            return None                                        # one answer is all that is asked for
+        if id(self.unit) not in TABLES:
+            TABLES[id(self.unit)] = self.unit, answers(self.program, u, self.params)
+        some = TABLES[id(self.unit)][1]
+        if some is None:
+            return None
+        truth = self.out_type == "bool"
+        t, back = ("bool", "bool") if truth else (fit(self.at, (min(some), max(some))), fit(self.at, self.out))
+        at, step = [], math.prod(sizes)
+        for (q, _, s, r), size in zip(self.params, sizes):
+            step //= size
+            x = self.name(q) + ("in" if not w.rusty and q in self.assigned else "")
+            x = w.cast(x, "i64")
+            at.append(f"({x} - {w.literal(0 if s == 'bool' else r[0], 'i64')}) * {w.literal(step, 'i64')}")
+        items = ", ".join((w.true if v else w.false) if truth else w.literal(v, t) for v in some)
+        if w.rusty:
+            return [f"    static ANSWERS: [{t}; {len(some)}] = [{items}];", f"    {'' if t == back else '('}ANSWERS[({' + '.join(at)}) as usize]{'' if t == back else f' as {back})'}"]
+        return [f"    static const {w.type(t)} answers[] = {{{items}}};", f"    return ({w.type(back)})answers[{' + '.join(at)}];"]
 
     def signature(self):
         w, out = self.w, []
@@ -1073,8 +1106,28 @@ def within(a, b):
 # ---------------------------------------------------------------- a file
 
 # ---------------------------------------------------------------- other ways to write the same tree
-STYLES = ("plain", "wide", "late", "late wide")                # as narrow as the ranges allow; 64 bits, so that nothing is widened inside a loop; the remainder of a sum once, after the loop
+# as narrow as the ranges allow; 64 bits, so that nothing is widened inside a loop; the remainder of a sum once, after the loop; a function of few arguments as all its answers
+STYLES = ("plain", "wide", "late", "late wide", "table", "late table")
+TABLE = 1024                                                   # the most answers that are written out
+TABLES = {}                                                    # {id of a unit: (the unit, its answers)}, for the same functions are written many times
 WIDE = (-2 ** 31 - 1, 2 ** 31)
+
+
+def answers(program, u, params):
+    """What the tree gives for every argument there can be, in order; None if it fails or takes too long for one that the line allows."""
+    from . import meaning
+    trees, out, left = {x: v[0].tree for x, v in program.units.items()}, [], 50_000      # steps: about a second
+    for xs in itertools.product(*((False, True) if s == "bool" else range(r[0], r[1] + 1) for _, _, s, r in params)):
+        if any(t[0] == "must" and not all(meaning.CMP[op](x, c) for op, c in t[2]) for x, (_, t, _, _) in zip(xs, params)):
+            out.append(0)                                      # nobody may ask for it
+            continue
+        run = meaning.Run(trees, min(20_000, left))
+        try:
+            out.append(run.call(u, list(xs)))
+        except (meaning.Fault, OverflowError, RecursionError):
+            return None
+        left -= min(20_000, left) - run.steps
+    return out
 
 
 class After(T.Assign):
@@ -1466,7 +1519,8 @@ def main_c(program, rows):
             out.append(f'        printf({chr(34)}%{"llu" if f.out_type == "u64" else "lld"}\\n{chr(34)}, ({"unsigned " if f.out_type == "u64" else ""}long long){call});')
         for k, (q, t, s, r) in enumerate(f.params, 2):         # what it did to a list is what it is for
             if t[0] == "list" and q in f.changed:
-                out.append(f'        for (int64_t i = 0; i < m{k}; i++) printf("%lld%s", (long long)l{k}[i], i + 1 < m{k} ? "," : "\\n");')
+                out.append(f'        for (int64_t i = 0; i < m{k}; i++) printf(i ? ",%lld" : "%lld", (long long)l{k}[i]);')
+                out.append('        puts("");')
         out += ["        return 0;", "    }"]
     usage = "; ".join(f"{program.shown(u)} {' '.join(q + ('=1,2,3' if t[0] == 'list' else '') for q, t, _, _ in f.params)}".strip() for u, f in rows)
     return [*out, f'    fprintf(stderr, "a function and its arguments: {usage}\\n");', "    return 2;", "}", "#endif"]

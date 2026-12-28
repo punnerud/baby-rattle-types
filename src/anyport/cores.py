@@ -4,9 +4,12 @@
     - it counts: `i` goes from a first number to a last one by the same step, and nothing else in the loop sets it;
     - every other variable that it sets is either a sum, or is set in each turn before it is read;
     - a sum is `x = x + e` or `x = (x + e) % m` with e never negative, nothing else reads x, and x is not negative before the loop (and below m);
-    - it stores into no list, calls nothing that does, and is left only at its end.
+    - a list that it stores into is touched only at one place in each turn, `xs[i]` or `xs[i + 1]`, and the length of it;
+    - it calls nothing that stores into a list, and is left only at its end.
     Then each core adds up its own turns from 0, and the sums of the cores are added. No sum of a part is larger than the whole one, so what fits the
     whole fits a part. The numbers are whole numbers, so the order of adding changes nothing.
+
+    Two lists of the caller may be the same memory. That is looked at when the function is called, and then one core does it all.
 
     How long a turn takes is not known here. The program finds out: it does some turns by itself first, and takes other cores only if much is left.
     BABY_CORES=n says how many cores it may take, and 1 is none beside its own.
@@ -40,10 +43,11 @@ static int64_t baby_how_many(void) {
 }
 #endif
 // All turns, by this core or by several. `mine` is what comes of them, `size` its bytes, and `join` adds one to another.
-static void baby_split(void (*turns)(const void *, int64_t, int64_t, void *), const void *all, int64_t total, void *mine, size_t size, void (*join)(void *, const void *)) {
+static void baby_split(void (*turns)(const void *, int64_t, int64_t, void *), const void *all, int64_t total, void *mine, size_t size, void (*join)(void *, const void *), bool alone) {
     int64_t from = 0;
+    (void)join; (void)size; (void)alone;
 #if !defined(_WIN32)
-    int64_t cores = baby_inside || total < 2 ? 1 : baby_how_many();
+    int64_t cores = alone || baby_inside || total < 2 ? 1 : baby_how_many();
 #ifndef BABY_EAGER
     int64_t left = 0;
     if (total <= 512) cores = cores > 1 && total >= 2 * cores ? cores : 1;
@@ -107,10 +111,11 @@ def named(x, name=None):
 
 
 class Plan:
-    """How a loop is split: `sums` {variable: m, or None for a sum without a remainder}, `own` the variables of one turn, `kept` those of them that the last turn leaves behind."""
+    """How a loop is split: `sums` {variable: m, or None for a sum without a remainder}, `own` the variables of one turn, `kept` those of them that the last turn leaves behind,
+    `lists` the ones that it stores into."""
 
-    def __init__(self, sums, own, kept):
-        self.sums, self.own, self.kept = sums, own, kept
+    def __init__(self, sums, own, kept, lists):
+        self.sums, self.own, self.kept, self.lists = sums, own, kept, lists
 
 
 class No(Exception):
@@ -143,12 +148,24 @@ def plan(f, loop, env, at, turns, counter, step=None):
 
 def _plan(f, loop, env, at, turns, counter, step):
     from . import machine
-    stores = {}                                                # {variable: the statements that set it}
+    stores, lists = {}, {}                                     # {variable: the statements that set it}, {list: the place in it that a turn stores into}
+
+    def place(x):
+        """`i`, or `i` and a number; None for any other place in a list."""
+        x = machine.peel(x)
+        if isinstance(x, T.Op) and x.op in ("add", "sub"):
+            l, r = machine.peel(x.l), machine.peel(x.r)
+            if x.op == "add" and isinstance(l, T.Const):
+                l, r = r, l
+            return (r.v if x.op == "add" else -r.v) if isinstance(l, T.Name) and l.id == counter and isinstance(r, T.Const) and type(r.v) is int else None
+        return 0 if isinstance(x, T.Name) and x.id == counter else None
 
     def look(body, deep):
         for s in body:
             if isinstance(s, T.Assign) and len(s.targets) == 1 and isinstance(s.targets[0], T.Name):
                 stores.setdefault(s.targets[0].id, []).append(s)
+            elif isinstance(s, T.Assign) and len(s.targets) == 1 and isinstance(s.targets[0], T.Item) and isinstance(xs := machine.bare(s.targets[0].seq), T.Name) and xs.id in f.items:
+                lists[xs.id] = place(s.targets[0].i)
             elif isinstance(s, T.If):
                 look(s.then, deep)
                 look(s.orelse, deep)
@@ -161,6 +178,11 @@ def _plan(f, loop, env, at, turns, counter, step):
     look(loop.body, False)
     for n in T.walk(loop):
         if isinstance(n, T.Call) and f.program.changes(n.fn):
+            raise No
+    for xs, at_ in lists.items():                              # every time that it is named, it is that place or the length
+        here = sum(isinstance(n, T.Item) and isinstance(y := machine.bare(n.seq), T.Name) and y.id == xs and place(n.i) == at_
+                   or isinstance(n, T.Prim) and n.op == "len" and isinstance(y := machine.bare(n.args[0]), T.Name) and y.id == xs for n in T.walk(loop))
+        if at_ is None or here != len(named(loop, xs)):
             raise No
     if isinstance(loop, T.For) and counter in stores or isinstance(loop, T.While) and stores.get(counter) != [step]:
         raise No
@@ -200,7 +222,9 @@ def _plan(f, loop, env, at, turns, counter, step):
 
     def flow(body, have):
         for s in body:
-            if isinstance(s, T.Assign):
+            if isinstance(s, T.Assign) and isinstance(s.targets[0], T.Item):
+                reads((s.e, s.targets[0].i), have)
+            elif isinstance(s, T.Assign):
                 reads(s.e, have)
                 have = have | {s.targets[0].id}
             elif isinstance(s, T.If):
@@ -221,7 +245,7 @@ def _plan(f, loop, env, at, turns, counter, step):
             raise No
     if any(f.kept.get(x) in ("i128", "u128", None) for x in {*sums, *own, counter}):
         raise No
-    return Plan(sums, own, own & sure) if sums else None
+    return Plan(sums, own, own & sure, sorted(lists)) if sums or lists else None
 
 
 def summed(s):
@@ -260,7 +284,8 @@ def write(f, p, loop, inner, pad, first, last, step, counter, gets=None):
     ctype = lambda x: w.type(f.kept[x])
     wide = lambda x: "int64_t" if p.sums[x] is not None else ctype(x)
     n = f.name
-    all_ = [f"    const {w.type(f.items[x][0])} *{n(x)}; int32_t {n(x)}n;" for x in lists] + [f"    {ctype(x)} {n(x)};" for x in plain]
+    fixed = lambda x: "" if x in f.changed else "const "
+    all_ = [f"    {fixed(x)}{w.type(f.items[x][0])} *{n(x)}; int32_t {n(x)}n;" for x in lists] + [f"    {ctype(x)} {n(x)};" for x in plain]
     out = ["", f"struct baby_all_{tag} {{", *all_, "    int64_t baby_first, baby_total;", "};"]
     out += [f"struct baby_mine_{tag} {{", *[f"    {wide(x)} {n(x)};" for x in sorted(p.sums)], *[f"    {ctype(x)} {n(x)};" for x in sorted(p.kept)], "    bool baby_end;", "};"]
     out += [f"static void baby_join_{tag}(void *p, const void *q) {{", f"    struct baby_mine_{tag} *a = p;", f"    const struct baby_mine_{tag} *b = q;"]
@@ -268,7 +293,7 @@ def write(f, p, loop, inner, pad, first, last, step, counter, gets=None):
         out.append(f"    a->{n(x)} = (a->{n(x)} + b->{n(x)}){f' % INT64_C({m})' if m is not None else ''};")
     out += ["    if (b->baby_end) {", *[f"        a->{n(x)} = b->{n(x)};" for x in sorted(p.kept)], "        a->baby_end = true;", "    }", "}"]
     out += [f"static void baby_turns_{tag}(const void *p, int64_t baby_from, int64_t baby_count, void *q) {{", f"    const struct baby_all_{tag} *baby_in = p;"]
-    out += [x for y in lists for x in (f"    const {w.type(f.items[y][0])} *const {n(y)} = baby_in->{n(y)};", f"    const int32_t {n(y)}n = baby_in->{n(y)}n;")]
+    out += [x for y in lists for x in (f"    {fixed(y)}{w.type(f.items[y][0])} *const {n(y)} = baby_in->{n(y)};", f"    const int32_t {n(y)}n = baby_in->{n(y)}n;")]
     out += [f"    {ctype(x)} {n(x)} = {'0' if x in p.sums else f'baby_in->{n(x)}'};" for x in plain]
     start = f"baby_in->baby_first + baby_from * {step}"
     if gets:
@@ -280,9 +305,11 @@ def write(f, p, loop, inner, pad, first, last, step, counter, gets=None):
     out += [f"    baby_got.{n(x)} = {n(x)};" for x in sorted({*p.sums, *p.kept})]
     out += ["    baby_got.baby_end = baby_from + baby_count == baby_in->baby_total;", f"    baby_join_{tag}(q, &baby_got);", "}"]
     f.splits += out
+    ends = lambda x: (f"(uintptr_t){n(x)}", f"(uintptr_t)({n(x)} + {n(x)}n)")
+    alike = " || ".join(f"({ends(x)[0]} < {ends(y)[1]} && {ends(y)[0]} < {ends(x)[1]})" for k, x in enumerate(p.lists) for y in lists if y not in p.lists[:k + 1]) or "false"      # the same memory twice
     code = [f"{pad}{{", f"{pad}    struct baby_all_{tag} baby_all = {{{', '.join([y for x in lists for y in (n(x), f'{n(x)}n')] + [n(x) for x in plain] + [first, '0'])}}};"]
     code += [f"{pad}    const int64_t baby_last = {last};", f"{pad}    if (baby_all.baby_first <= baby_last) {{", f"{pad}        baby_all.baby_total = (baby_last - baby_all.baby_first) / {step} + 1;",
-             f"{pad}        struct baby_mine_{tag} baby_got = {{0}};", f"{pad}        baby_split(baby_turns_{tag}, &baby_all, baby_all.baby_total, &baby_got, sizeof baby_got, baby_join_{tag});"]
+             f"{pad}        struct baby_mine_{tag} baby_got = {{0}};", f"{pad}        baby_split(baby_turns_{tag}, &baby_all, baby_all.baby_total, &baby_got, sizeof baby_got, baby_join_{tag}, {alike});"]
     for x, m in sorted(p.sums.items()):
         code.append(f"{pad}        {n(x)} = ({ctype(x)})(({wide(x)}){n(x)} + baby_got.{n(x)}{')' if m is None else f') % INT64_C({m})'};" if m is None else f"{pad}        {n(x)} = ({ctype(x)})(((int64_t){n(x)} + baby_got.{n(x)}) % INT64_C({m}));")
     code += [f"{pad}        {n(x)} = baby_got.{n(x)};" for x in sorted(p.kept)]

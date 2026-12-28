@@ -41,8 +41,9 @@ All languages share one tree and one prover, so what is done there counts for ev
 - [x] [Functions of several languages in one program](lang/COMPILE.md#several-languages-in-one-program)
 - [x] [Programs shared between machines](lang/COMPILE.md#shared-between-machines), signed
 - [x] A loop that is split over several cores, where the order of its turns cannot matter: `--cores`
-- [ ] Split loops in Rust and Blood too, on Windows, and loops that store into a list
-- [ ] Tables for functions with few arguments
+- [x] Split loops that store into a list, each turn at its own place
+- [x] Tables for functions with few arguments
+- [ ] Split loops on Windows, and tables in Blood
 - [ ] Texts, exact decimals and records
 - [ ] Lists that are made inside a function
 - [ ] Prove, and not only test, that the C does what the tree says
