@@ -13,6 +13,7 @@
     RATTLE_TYPES_CACHE_URL with RATTLE_TYPES_CACHE_KEY shares programs and choices between machines. A program is run, so it is taken only if it is
     signed with that key, which nobody but those who may build for you should have; and it has to give the answers of the tree here too.
 """
+import errno
 import ctypes
 import functools
 import gzip
@@ -278,11 +279,17 @@ def spent_below():
 
 
 def run(exe, args, limit=30.0, cores="1"):
-    """(what it printed, seconds of the processor, the kind of core if turns of its clock were counted), or None when it took too long.
+    """(what it printed, seconds of the processor, the kind of core if turns of its clock were counted), or None when it took too long
+    or the system does not start a program with arguments as long as these.
     Where clock cycles are counted, a second is 4,000,000,000 of them. `cores`: how many it may use; roads are compared by the work of one."""
     count = counter()
     was, begun = spent_below(), time.perf_counter()
-    p = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True, env={**os.environ, "BABY_CORES": cores})
+    try:
+        p = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True, env={**os.environ, "BABY_CORES": cores})
+    except OSError as e:
+        if e.errno == errno.E2BIG or getattr(e, "winerror", None) == 206:
+            return None
+        raise
     late_ = []
     clock = threading.Timer(limit, lambda: (late_.append(1), p.kill()))
     clock.start()

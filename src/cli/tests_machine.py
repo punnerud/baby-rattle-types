@@ -71,16 +71,15 @@ def compare(p, path, text, seed, many, watch=True, say=None):
             FAILED.append(f"{p.name} {Path(path).name}, {st}: not the same functions are compiled")
         seen.add(said)
         OTHERWISE[0] += compare_by(p, path, units, trees, seed, max(4, many // 2), watch, style)[1]
-    if sys.platform != "win32":
-        for st in ("plain", "late"):                           # each split loop by three cores, however short it is
-            style = {plain.shown(u): st for u in units}
-            prog = machine.Program("x", units, machine.C(), style, True)
-            if any(prog.split(u) for u in prog.order_of()) and (said := tuple(prog.closure(u) for u in prog.order_of())) not in seen:
-                seen.add(said)
-                if prog.order_of() != plain.order_of():
-                    FAILED.append(f"{p.name} {Path(path).name}, over several cores: not the same functions are compiled")
-                SPLIT[0] += sum(prog.split(u) for u in prog.order_of()) if st == "plain" else 0
-                SPLIT[1] += compare_by(p, path, units, trees, seed, max(4, many // 2), watch, style, True)[1]
+    for st in ("plain", "late"):                           # each split loop by three cores, however short it is
+        style = {plain.shown(u): st for u in units}
+        prog = machine.Program("x", units, machine.C(), style, True)
+        if any(prog.split(u) for u in prog.order_of()) and (said := tuple(prog.closure(u) for u in prog.order_of())) not in seen:
+            seen.add(said)
+            if prog.order_of() != plain.order_of():
+                FAILED.append(f"{p.name} {Path(path).name}, over several cores: not the same functions are compiled")
+            SPLIT[0] += sum(prog.split(u) for u in prog.order_of()) if st == "plain" else 0
+            SPLIT[1] += compare_by(p, path, units, trees, seed, max(4, many // 2), watch, style, True)[1]
     return out
 
 
@@ -91,7 +90,7 @@ def compare_by(p, path, units, trees, seed, many, watch, style=None, cores=False
     if not done:
         return 0, 0, why
     rnd, compared = random.Random(seed), 0
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         lib = Path(d) / ("t.dll" if sys.platform == "win32" else "t.so")
         machine.make(code, lib, "library")
         so = ctypes.CDLL(str(lib))
@@ -246,6 +245,7 @@ def picking():
         ways = [w for w in ("c", "rust", "blood") if not missing(pick.TOOL[w])]
         exe, found, _ = pick.choose(str(path), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
         expect(f"auto chose {found['chosen']}", exe.is_file() and all("seconds" in found["ways"][w] or "slower" in found["ways"][w]["out"] for w in ways), found)
+        expect("arguments too long for the system are not tried", pick.run(exe, ["f", "1" * 5_000_000]) is None)
         made, pick.make = pick.make, None
         try:
             again = pick.choose(str(path), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
@@ -475,8 +475,8 @@ def overlap():
     text = "// baby: (a: [0 <= self <= 1000; 3000], b: [0 <= self <= 1000; 3000])\nfn half(a: &[i64], b: &mut [i64]) { for i in 0..3000 { b[i] = a[i] / 2 + 1; } }\n"
     units, _ = lowered(BY["rust"], "half.rs", text)
     prog, done, code = library(units, "half", None, True)
-    with tempfile.TemporaryDirectory() as d:
-        machine.make(code, lib := Path(d) / "t.so", "library")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        machine.make(code, lib := Path(d) / ("t.dll" if sys.platform == "win32" else "t.so"), "library")
         fn = getattr(ctypes.CDLL(str(lib)), prog.outer(done[0]))
         fn.restype, size = None, ctypes.c_int64(3000)
         for far in (3500, 1, 0):
@@ -518,8 +518,6 @@ def all_of_them():
 
 def apart():
     """Which loops are split over several cores, and that the answers are the same by one, three and all of them, also when the program itself decides."""
-    if sys.platform == "win32":
-        return print("NOT RUN: split loops: on Windows one core does it all")
     judge = cli.Judge({"--no-cache": True})
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "apart.rs"
@@ -885,9 +883,8 @@ def main():
         mixing()
     if "cores" in parts:
         apart()
-        if sys.platform != "win32":
-            all_of_them()
-            overlap()
+        all_of_them()
+        overlap()
         tables()
     if "share" in parts:
         sharing()

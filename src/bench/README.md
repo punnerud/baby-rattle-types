@@ -165,6 +165,19 @@ Milliseconds by the clock on Apple M1 with 8 cores, four fast and four slow, the
 `mix` and `power` are not split, for each turn needs the number that the turn before made: both columns are the same program. The comparison is not a fair one between
 compilers, since plain Rust was not told to use more than one core; it shows what is gained without changing the file. What takes about a millisecond is measured less surely.
 
+Would the turns be faster if Rust or Blood made them? The same threads, and the work of each part by each compiler, ten million turns on all 8 cores of the M1, in
+milliseconds, the better of two ways of writing for each:
+
+| | Clang | GCC | Rust | Blood | Rust or Blood against the best of Clang and GCC |
+|---|---:|---:|---:|---:|---:|
+| `digits` | 12.4 | 15.6 | 11.5 | 12.4 | 1.08 times as fast |
+| `shared` | 35.0 | 38.8 | 34.3 | 37.8 | 1.02 |
+| `evens` | 0.67 | 0.71 | 0.65 | 2.93 | 1.03 |
+| `thirds` | 3.5 | 3.0 | 3.3 | 3.6 | 0.93 |
+| a sum like `squares` | 0.91 | 0.70 | 0.92 | 1.55 | 0.76 |
+
+So a split loop stays with Clang and GCC.
+
 ## Why Rattle's is slower here
 
 Rattle checks each operation once more as it runs, and on a Mac only the first of its code generators, which does not optimize, is in the package

@@ -43,7 +43,7 @@ All languages share one tree and one prover, so what is done there counts for ev
 - [x] A loop that is split over several cores, where the order of its turns cannot matter: `--cores`
 - [x] Split loops that store into a list, each turn at its own place
 - [x] Tables for functions with few arguments
-- [ ] Split loops on Windows, and tables in Blood
+- [x] Split loops on Windows, and tables in Blood
 - [ ] Texts, exact decimals and records
 - [ ] Lists that are made inside a function
 - [ ] Prove, and not only test, that the C does what the tree says

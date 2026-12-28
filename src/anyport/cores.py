@@ -12,41 +12,71 @@
     Two lists of the caller may be the same memory. That is looked at when the function is called, and then one core does it all.
 
     How long a turn takes is not known here. The program finds out: it does some turns by itself first, and takes other cores only if much is left.
-    BABY_CORES=n says how many cores it may take, and 1 is none beside its own.
+    The threads are those of POSIX, or of Windows itself. BABY_CORES=n says how many cores it may take, and 1 is none beside its own.
 """
 from shared import tree as T
 
 FAR = 2 ** 62
 
 RUNTIME = r"""
-#if !defined(_WIN32)
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+typedef volatile LONG64 baby_count;
+typedef HANDLE baby_thread;
+#define BABY_HELP DWORD WINAPI baby_help(LPVOID p)
+static int64_t baby_take(baby_count *n, int64_t some) { return InterlockedExchangeAdd64(n, some); }
+static int64_t baby_now(void) { LARGE_INTEGER t, f; QueryPerformanceCounter(&t); QueryPerformanceFrequency(&f); return (int64_t)((double)t.QuadPart * 1e9 / (double)f.QuadPart); }
+static long baby_online(void) { SYSTEM_INFO i; GetSystemInfo(&i); return (long)i.dwNumberOfProcessors; }
+static bool baby_start(baby_thread *t, LPTHREAD_START_ROUTINE f, void *p) { return (*t = CreateThread(NULL, (SIZE_T)8 << 20, f, p, STACK_SIZE_PARAM_IS_A_RESERVATION, NULL)) != NULL; }
+static void baby_wait(baby_thread t) { WaitForSingleObject(t, INFINITE); CloseHandle(t); }
+#else
 #include <pthread.h>
 #include <stdatomic.h>
 #include <time.h>
 #include <unistd.h>
-typedef struct { void (*turns)(const void *, int64_t, int64_t, void *); const void *all; int64_t total, step; _Atomic int64_t next; } baby_job;
+typedef _Atomic int64_t baby_count;
+typedef pthread_t baby_thread;
+#define BABY_HELP void *baby_help(void *p)
+static int64_t baby_take(baby_count *n, int64_t some) { return atomic_fetch_add(n, some); }
+static int64_t baby_now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
+static long baby_online(void) { return sysconf(_SC_NPROCESSORS_ONLN); }
+static bool baby_start(baby_thread *t, void *(*f)(void *), void *p) {
+    pthread_attr_t how;
+    if (pthread_attr_init(&how)) return false;
+    bool ok = !pthread_attr_setstacksize(&how, (size_t)8 << 20) && !pthread_create(t, &how, f, p);
+    pthread_attr_destroy(&how);
+    return ok;
+}
+static void baby_wait(baby_thread t) { pthread_join(t, NULL); }
+#endif
+typedef struct { void (*turns)(const void *, int64_t, int64_t, void *); const void *all; int64_t total, step; baby_count next; } baby_job;
 typedef struct { baby_job *job; void *mine; } baby_hand;
 static _Thread_local bool baby_inside;
-static int64_t baby_now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
-static void *baby_help(void *p) {
+static BABY_HELP {
     baby_hand *h = p;
     baby_job *j = h->job;
     baby_inside = true;
-    for (int64_t from; (from = atomic_fetch_add(&j->next, j->step)) < j->total;)
+    for (int64_t from; (from = baby_take(&j->next, j->step)) < j->total;)
         j->turns(j->all, from, j->total - from < j->step ? j->total - from : j->step, h->mine);
-    return NULL;
+    return 0;
 }
 static int64_t baby_how_many(void) {
+#if defined(_WIN32)
+    char s[32];                                                // what another part of the program set may not be in this one's getenv
+    DWORD got = GetEnvironmentVariableA("BABY_CORES", s, sizeof s);
+    bool said = got > 0 && got < sizeof s;
+#else
     const char *s = getenv("BABY_CORES");
-    long n = s && *s ? strtol(s, NULL, 10) : sysconf(_SC_NPROCESSORS_ONLN);
+    bool said = s && *s;
+#endif
+    long n = said ? strtol(s, NULL, 10) : baby_online();
     return n < 1 ? 1 : n > 64 ? 64 : n;
 }
-#endif
 // All turns, by this core or by several. `mine` is what comes of them, `size` its bytes, and `join` adds one to another.
 static void baby_split(void (*turns)(const void *, int64_t, int64_t, void *), const void *all, int64_t total, void *mine, size_t size, void (*join)(void *, const void *), bool alone) {
     int64_t from = 0;
-    (void)join; (void)size; (void)alone;
-#if !defined(_WIN32)
     int64_t cores = alone || baby_inside || total < 2 ? 1 : baby_how_many();
 #ifndef BABY_EAGER
     int64_t left = 0;
@@ -68,24 +98,20 @@ static void baby_split(void (*turns)(const void *, int64_t, int64_t, void *), co
         if (sums) {
             baby_job job = {turns, all, total, (total - from) / (cores * 16) + 1, from};
             baby_hand hands[64];
-            pthread_t who[64];
+            baby_thread who[64];
             bool there[64] = {false};
-            pthread_attr_t how;
-            bool set = !pthread_attr_init(&how) && !pthread_attr_setstacksize(&how, (size_t)8 << 20);
             for (int64_t k = 0; k < cores; k++) hands[k] = (baby_hand){&job, sums + (size_t)k * room};
-            for (int64_t k = 1; k < cores && set; k++) there[k] = !pthread_create(&who[k], &how, baby_help, &hands[k]);
+            for (int64_t k = 1; k < cores; k++) there[k] = baby_start(&who[k], baby_help, &hands[k]);
             baby_help(&hands[0]);                              // this core works too, and alone if there are no others
             baby_inside = false;
             for (int64_t k = 0; k < cores; k++) {
-                if (there[k]) pthread_join(who[k], NULL);
+                if (there[k]) baby_wait(who[k]);
                 if (there[k] || !k) join(mine, hands[k].mine);
             }
-            pthread_attr_destroy(&how);
             free(sums);
             return;
         }
     }
-#endif
     if (from < total) turns(all, from, total - from, mine);
 }
 """

@@ -1009,13 +1009,15 @@ class Function:
             lines.append("    " + w.declare(self.name(x), self.kept[x], w.false if self.kept[x] == "bool" else w.literal(0, self.kept[x])))
         if known := self.table():
             self.splits = []
+            if w.name == "blood":                              # it takes a list that never changes only outside the function
+                return [known[0], self.signature() + " {", known[1], "}"]
             return [self.signature() + " {", *known, "}"]
         return [*self.splits, self.signature() + " {", *lines, *body, "}"]
 
     def table(self):
         """The function as one look into the list of all its answers, which the tree gave; None if there are too many, or if it is not worth it."""
         w, u = self.w, self.unit.name
-        if "table" not in self.style or w.name not in ("c", "rust") or self.out_type is None or not self.params or any(t[0] == "list" or not inside(r, TYPES["i64"]) for _, t, _, r in self.params):
+        if "table" not in self.style or w.name == "rattle" or self.out_type is None or not self.params or any(t[0] == "list" or not inside(r, TYPES["i64"]) for _, t, _, r in self.params):
             return None
         sizes = [2 if s == "bool" else r[1] - r[0] + 1 for _, _, s, r in self.params]
         if math.prod(sizes) > TABLE or not any(isinstance(n, (T.While, T.For, T.If, T.Call)) for n in T.walk(self.tree.body)):
@@ -1036,6 +1038,10 @@ class Function:
             x = w.cast(x, "i64")
             at.append(f"({x} - {w.literal(0 if s == 'bool' else r[0], 'i64')}) * {w.literal(step, 'i64')}")
         items = ", ".join((w.true if v else w.false) if truth else w.literal(v, t) for v in some)
+        if w.name == "blood":
+            name = "ANSWERS_" + self.program.internal(u).upper().rstrip("_")
+            got = f"{name}[({' + '.join(at)}).to_u64()]"
+            return [f"const {name}: [{t}; {len(some)}] = [{items}];", f"    {got if t == back else w.cast(got, back)}"]
         if w.rusty:
             return [f"    static ANSWERS: [{t}; {len(some)}] = [{items}];", f"    {'' if t == back else '('}ANSWERS[({' + '.join(at)}) as usize]{'' if t == back else f' as {back})'}"]
         return [f"    static const {w.type(t)} answers[] = {{{items}}};", f"    return ({w.type(back)})answers[{' + '.join(at)}];"]
@@ -1767,11 +1773,25 @@ def family(path):
     return "clang" if "clang" in said else "gcc" if "gcc" in said or "free software foundation" in said else "other"
 
 
+@functools.lru_cache(maxsize=None)
+def alone(path):
+    """GCC on Windows leaves some of its own code in a DLL that other machines, and Python here, do not find: it is put into the program."""
+    if sys.platform != "win32":
+        return ()
+    try:
+        said = subprocess.run([path, "-dumpmachine"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ()
+    return ("-static",) if "mingw" in said or "windows-gnu" in said else ()
+
+
 def make(text, out, how="program", *beside, cc=None):
     """Machine code from the C: a program, a library or an object file. `beside`: archives to link in."""
     cc = cc or compiler()
     if "pthread.h" in text and sys.platform != "win32":
         beside = (*beside, "-pthread")
+    if how != "object":
+        beside = (*beside, *alone(cc))
     more = {"program": ["-DBABY_MAIN"], "library": ["-shared", *([] if sys.platform == "win32" else ["-fPIC", "-fvisibility=hidden"])], "object": ["-c", *([] if sys.platform == "win32" else ["-fPIC"])]}[how]
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "baby.c"
