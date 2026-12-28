@@ -187,7 +187,7 @@ def by_way(way):
             with tempfile.TemporaryDirectory() as d:
                 exe = Path(d) / ("t.exe" if sys.platform == "win32" else "t")
                 try:
-                    pick.make(way, pick.text(way, prog, Path(path).name), exe)
+                    pick.make(way, pick.text(way, prog), exe)
                 except machine.Cannot as e:
                     FAILED.append(f"{p.name} {Path(path).name} by {way}: {e.why}")
                     continue
@@ -225,8 +225,26 @@ def picking():
             except machine.Cannot as e:
                 got = e.why
             expect(f"--try {args} is refused", "does not take it" in got, got)
+        other, bad = Path(d) / "other.rb", Path(d) / "bad.js"      # the same function in two more languages
+        other.write_text("# baby: (n: 1 <= self <= 3000000) -> 0 <= self <= 96\ndef f(n)\n  t = 0\n  i = 1\n  while i <= n\n    t = (t * 7 + i) % 97\n    i += 1\n  end\n  t\nend\n")
+        bad.write_text("// baby: (n: 1 <= self <= 3000000) -> 0 <= self <= 96\nfunction f(n) {\n  let t = 0;\n  let i = 1;\n  while (i <= n) {\n    t = (t * 7 + i) % 97;\n    i += 1;\n  }\n  return t;\n}\n")
+        made, pick.make = pick.make, None
+        asked = pick.questions
+        try:
+            got = pick.choose(str(other), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
+            expect("Ruby takes what was built from Python", got[1].get("shared") and got[0] == exe, got)
+            got = pick.choose(str(other), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
+            expect("and then knows it", got[1].get("again") and not got[1].get("shared"), got)
+            pick.questions = lambda program: [(a, ["-1"]) for a, _ in asked(program)]
+            try:
+                got = pick.choose(str(bad), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
+            except machine.Cannot as e:
+                got = e.why
+            expect("what is there is not taken when it is wrong for this language", "WRONG" in got, got)
+        finally:
+            pick.make, pick.questions = made, asked
         if "rust" in ways:
-            write, pick.text = pick.text, lambda way, prog, src: write(way, prog, src).replace("97", "89") if way == "rust" else write(way, prog, src)
+            write, pick.text = pick.text, lambda way, prog: write(way, prog).replace("97", "89") if way == "rust" else write(way, prog)
             try:
                 _, found, _ = pick.choose(str(path), cli.Judge({"--no-cache": True}), ("c", "rust"), home=str(Path(d) / "k2"))
                 expect("a compiler that gives a wrong answer is left out", found["chosen"] == "c" and "WRONG" in found["ways"]["rust"].get("out", ""), found)

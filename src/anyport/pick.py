@@ -3,6 +3,8 @@
     C, Rust, Blood and Rattle each make a program from the same tree. A way is left out if its compiler is not here, if it cannot take all of the
     functions, or if one of its answers is not the answer of the tree. The others are timed on the largest work that the lines of the functions allow,
     or on what --try says. Programs and choice are kept by the fingerprint of what was written and of the compiler: the second time nothing is built.
+    What is written names no file and no language, so the same function in Python and in Ruby is built once. What another language finds there is
+    asked for the answers of its own tree before it is used: a mistake in one language cannot hide behind another.
 """
 import hashlib
 import json
@@ -25,8 +27,33 @@ OPS = {"eq": operator.eq, "ne": operator.ne, "lt": operator.lt, "le": operator.l
 FEW, LONG, LIMIT, NEAR, SLOW = 12, 10_000, 1.0, 1.05, 20      # calls that are tested, items of a list that is timed, seconds for one, what counts as equal, and what is too slow to wait for
 
 
-def text(way, program, source):
-    return machine.to_c(program, source)[0] if way == "c" else machine.to_blood(program, source) if way == "blood" else machine.to_rattle(program, source)
+def text(way, program):
+    """The program without its comments, which say from what file it is."""
+    said = machine.to_c(program, "")[0] if way == "c" else machine.to_blood(program, "") if way == "blood" else machine.to_rattle(program, "")
+    return "\n".join(x for x in said.split("\n") if not x.lstrip().startswith("//"))
+
+
+def written(way, units):
+    """The functions as this way writes them, by one name for every file."""
+    return machine.Program("baby", units, machine.WRITERS[way]())
+
+
+def origin(program):
+    """What was proved: the trees of the functions that are built and their lines. Another language or another way to write it has another one."""
+    h = hashlib.sha256()
+    for u in program.order_of():
+        unit, sig, _ = program.units[u]
+        h.update("\0".join([program.shown(u), str(sig.line), *cache.text(unit.tree, unit.tree.at[0], []), ""]).encode("utf-8", "surrogatepass"))
+    return h.hexdigest()
+
+
+def right(exe, asked):
+    """None if the program gives these answers, or what it said instead."""
+    for args, want in asked:
+        got = run(exe, args)
+        if got is None or got[0] != want:
+            return f"WRONG: {' '.join(args)} is {'not there in time' if got is None else ' '.join(got[0])}, and must be {' '.join(want)}"
+    return None
 
 
 def make(way, said, out):
@@ -51,6 +78,13 @@ def kept(way, said, home):
             make(way, said, made)
             os.replace(made, exe)
     return exe
+
+
+def through_c(program, home=None):
+    """The program by the C compiler alone, from what is kept if it is there."""
+    home = home or os.path.join(cache.user_folder(), "built")
+    os.makedirs(home, exist_ok=True)
+    return kept("c", text("c", written("c", program.units)), home)
 
 
 # ---- what to ask
@@ -170,9 +204,9 @@ def choose(path, judge, ways, tries=None, home=None):
     """(the program that was chosen, {what was found}, [(line, function, why it is not there)])."""
     home = home or os.path.join(cache.user_folder(), "built")
     os.makedirs(home, exist_ok=True)
-    source, rows, texts = os.path.basename(path), {}, {}
+    rows, texts = {}, {}
     units, refused = machine.units_of(path, judge)
-    programs = {way: machine.Program(Path(path).stem, units, machine.WRITERS[way]()) for way in dict.fromkeys(("c", *ways))}
+    programs = {way: written(way, units) for way in dict.fromkeys(("c", *ways))}
     whole = programs["c"]
     names = whole.order_of()
     refused += [(e.line or units[u][0].line, whole.shown(u), e.why) for u, e in whole.why.items()]
@@ -184,7 +218,7 @@ def choose(path, judge, ways, tries=None, home=None):
             TOOL[way]()
             if missing := [u for u in names if u not in programs[way].order_of()]:
                 raise machine.Cannot(None, f"it cannot take {', '.join(map(whole.shown, missing))}: {programs[way].why[missing[0]].why}")
-            texts[way] = text(way, programs[way], source)
+            texts[way] = text(way, programs[way])
         except machine.Cannot as e:
             rows[way] = {"out": e.why.split(": ")[0] if "is not here" in e.why or "is found" in e.why else e.why}
     if not texts:
@@ -192,8 +226,13 @@ def choose(path, judge, ways, tries=None, home=None):
     note = Path(home) / (hashlib.sha256("\0".join([*(key(w, t) for w, t in texts.items()), *sorted(rows), *map(" ".join, tries or ())]).encode()).hexdigest() + ".json")
     try:
         found = json.loads(note.read_text(encoding="utf-8"))
-        exe = kept(found["chosen"], texts[found["chosen"]], home)
-        return exe, {**found, "again": True}, refused
+        exe, mine = kept(found["chosen"], texts[found["chosen"]], home), origin(whole)
+        if mine in found["origins"]:
+            return exe, {**found, "again": True}, refused
+        if right(exe, questions(whole)) is None:               # the same program from another language or file: it is right for this one too
+            found["origins"].append(mine)
+            save(note, found)
+            return exe, {**found, "again": True, "shared": True}, refused
     except (OSError, ValueError, KeyError):
         pass
 
@@ -204,12 +243,9 @@ def choose(path, judge, ways, tries=None, home=None):
         except machine.Cannot as e:
             rows[way] = {"out": e.why}
             continue
-        for args, want in asked:
-            got = run(exes[way], args)
-            if got is None or got[0] != want:
-                rows[way] = {"out": f"WRONG: {' '.join(args)} is {'not there in time' if got is None else ' '.join(got[0])}, and must be {' '.join(want)}"}
-                del exes[way]
-                break
+        if wrong := right(exes[way], asked):
+            rows[way] = {"out": wrong}
+            del exes[way]
     if not exes:
         raise machine.Cannot(None, "no program gave the right answers: " + "; ".join(f"{TITLE[w]}: {r['out']}" for w, r in rows.items()))
     first = next(iter(exes))
@@ -252,9 +288,15 @@ def choose(path, judge, ways, tries=None, home=None):
         raise machine.Cannot(None, "the programs do not agree: " + "; ".join(f"{TITLE[w]}: {r['out']}" for w, r in rows.items() if "out" in r))
     best = min(timed.values())
     chosen = next(w for w in ways if w in timed and timed[w] <= max(best * NEAR, best + 0.005))      # nearly the same is the same: the first that was named
-    found = {"chosen": chosen, "ways": {w: rows[w] for w in ways}, "tested": len(asked), "timed": [" ".join(a)[:80] for a, _ in work]}
-    note.write_text(json.dumps(found), encoding="utf-8")
+    found = {"chosen": chosen, "ways": {w: rows[w] for w in ways}, "tested": len(asked), "timed": [" ".join(a)[:80] for a, _ in work], "origins": [origin(whole)]}
+    save(note, found)
     return exes[chosen], found, refused
+
+
+def save(note, found):
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=note.parent, delete=False) as f:
+        f.write(json.dumps(found))
+    os.replace(f.name, note)
 
 
 def told(found):
@@ -262,7 +304,7 @@ def told(found):
     out = []
     for w, r in found["ways"].items():
         out.append(f"  {TITLE[w]:7} " + (f"{r['seconds'] * 1000:9,.1f} ms" + ("   chosen" if w == found["chosen"] else "") if "seconds" in r else f"left out: {r['out']}"))
-    return [*out, f"  {found['tested']} answers of each are those of the tree" + ("; nothing had changed, so nothing was built again" if found.get("again") else "")]
+    return [*out, f"  {found['tested']} answers of each are those of the tree" + ("; the same program was there already, from another file, and is right for this one" if found.get("shared") else "; nothing had changed, so nothing was built again" if found.get("again") else "")]
 
 
 def put(exe, out):

@@ -562,8 +562,11 @@ def cmd_build(args, opts):
         if kind in (".c", ".rt"):
             with open(out, "w", encoding="utf-8") as f:
                 f.write(text)
+        elif beside:
+            machine.make(text, os.path.abspath(out), "object" if kind == ".o" else "library")
         else:
-            machine.make(text, os.path.abspath(out), {".so": "library", ".dylib": "library", ".dll": "library", ".o": "object"}.get(kind, "program"))
+            from . import pick
+            pick.put(pick.through_c(program, programs_in(opts)), out)
     except machine.Cannot as e:
         raise Usage(e.why) from None
     if beside:
@@ -573,12 +576,23 @@ def cmd_build(args, opts):
     return 1 if refused else 0
 
 
+def programs_in(opts):
+    """Where built programs are kept: None for the usual place, or with --no-cache a folder that is gone afterwards."""
+    if "--no-cache" not in opts:
+        return None
+    import atexit
+    import shutil
+    home = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, home, True)
+    return home
+
+
 def picked(path, ways, opts):
     from . import machine, pick
     if not os.path.isfile(path):
         raise Usage(f"{path} is no file")
     try:
-        return pick.choose(path, Judge(opts), ways, [opts["--try"].split()] if opts.get("--try") else None)
+        return pick.choose(path, Judge(opts), ways, [opts["--try"].split()] if opts.get("--try") else None, programs_in(opts))
     except machine.Cannot as e:
         raise Usage(e.why) from None
 
@@ -613,13 +627,12 @@ def cmd_call(args, opts):
         why = next((w for _, n, w in refused if n == name), "it is not in this file, or has no baby line")
         print(f"not called: {name}: {why}", file=sys.stderr)
         return 1
-    with tempfile.TemporaryDirectory() as d:
-        exe = os.path.join(d, "a.exe" if sys.platform == "win32" else "a")
-        try:
-            machine.make(machine.to_c(program, os.path.basename(args[0]))[0], exe)
-        except machine.Cannot as e:
-            raise Usage(e.why) from None
-        got = subprocess.run([exe, *args[1:]])
+    from . import pick
+    try:
+        exe = pick.through_c(program, programs_in(opts))
+    except machine.Cannot as e:
+        raise Usage(e.why) from None
+    got = subprocess.run([str(exe), *args[1:]])
     return 1 if got.returncode == 3 else got.returncode
 
 

@@ -35,6 +35,8 @@ All languages share one tree and one prover, so what is done there counts for ev
 
 - [x] [Build what is proved](lang/COMPILE.md) as machine code, from all languages
 - [x] [Choose the compiler by itself](lang/COMPILE.md#let-baby-choose-the-compiler): C, Rust, Blood and Rattle are tested and timed, and the fastest is kept
+- [x] [Build once for all languages](lang/COMPILE.md#built-once-for-all-languages): the same function in Python and in Ruby is one program in the cache
+- [ ] Build for another system (from a Mac for Linux), with the answers tested there
 - [ ] Choose for each function, and not only for the whole program
 - [ ] Texts, exact decimals and records
 - [ ] Lists that are made inside a function

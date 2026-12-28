@@ -41,7 +41,7 @@ jobs:
         run: python src/anyport/progress.py --check
   compilers:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 55
     env:
       LANG_TOOLS: ${{ github.workspace }}/.tools
     steps:

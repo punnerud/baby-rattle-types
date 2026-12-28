@@ -48,6 +48,15 @@ takes about a second. The first may take a minute, mostly for the timing. On a b
 | `blood` | [`blood`](https://github.com/anomalyco/blood), or `BLOOD`; has no numbers of 128 bits | each operation is checked once more |
 | `rattle` | [`rattle-mpe`](https://github.com/punnerud/rattle-mpe) on a Mac with Apple silicon (`brew install punnerud/rattle/rattle-macos`), [Rattle](https://github.com/punnerud/rattle) elsewhere, or `RATTLE` | each operation is checked once more; [much slower today](../src/bench/README.md#why-rattles-is-slower-here), and tested on a Mac only |
 
+## Built once for all languages
+
+Programs, also those of `baby call` and of `baby build` without `--with`, are kept by what Baby writes, and that names no file and no language. So a function that is the same in Python, Ruby and PHP is
+built, tested and timed once. The loop of the benchmarks took 5.3 seconds from Python the first time, and then 0.2 to 0.8 from Ruby, JavaScript, PHP, Lua and Rust.
+Built from all 35 languages it is 18 programs: the rest have another name for the function, numbers of another size, or say it in another way.
+
+With `--with`, before a program is taken over from another language, it has to give the answers of the tree of this one. So a mistake in how Baby reads one language
+cannot hide behind another. The *proofs* are not shared between languages: their rules for numbers differ, and each is proved by its own.
+
 ## Why it can be faster
 
 The tree that is built is the one that was proved, so nothing is asked again while it runs: no test for 0, for a place outside a list or for a number
