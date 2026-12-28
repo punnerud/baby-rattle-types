@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 492" width="1008" height="492" role="img" aria-label="Clock cycles for each turn of eight functions by plain Rust, Clang, GCC, Rust, Blood and all of them combined. The same numbers are written below.">
+<style>text{font:18px ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;fill:#35c777}.b{font-weight:700}.n{fill:#b5d9ff}</style>
+<rect width="100%" height="100%" rx="14" fill="#14182a"/>
+<g stroke="#23a862" stroke-width="1.6" stroke-linecap="square">
+<path d="M26 26h956"/>
+<path d="M26 70h956"/>
+<path d="M26 114h956"/>
+<path d="M26 158h956"/>
+<path d="M26 202h956"/>
+<path d="M26 246h956"/>
+<path d="M26 290h956"/>
+<path d="M26 334h956"/>
+<path d="M26 378h956"/>
+<path d="M26 422h956"/>
+<path d="M26 466h956"/>
+<path d="M26 26v440"/>
+<path d="M172 26v440"/>
+<path d="M320 26v440"/>
+<path d="M424 26v440"/>
+<path d="M528 26v440"/>
+<path d="M632 26v440"/>
+<path d="M736 26v440"/>
+<path d="M878 26v440"/>
+<path d="M982 26v440"/>
+</g>
+<text x="99" y="54" text-anchor="middle">Function</text>
+<text x="246" y="54" text-anchor="middle">Plain Rust</text>
+<text x="372" y="54" text-anchor="middle">Clang</text>
+<text x="476" y="54" text-anchor="middle">GCC</text>
+<text x="580" y="54" text-anchor="middle">Rust</text>
+<text x="684" y="54" text-anchor="middle">Blood</text>
+<text x="807" y="54" text-anchor="middle" class="b">Combined</text>
+<text x="930" y="54" text-anchor="middle">Chosen</text>
+<text x="44" y="98" text-anchor="start" class="n">mix</text>
+<text x="302" y="98" text-anchor="end">13.2</text>
+<text x="406" y="98" text-anchor="end">3.13</text>
+<text x="510" y="98" text-anchor="end">4.57</text>
+<text x="614" y="98" text-anchor="end">3.09</text>
+<text x="718" y="98" text-anchor="end">3.10</text>
+<text x="860" y="98" text-anchor="end" class="b">3.13</text>
+<text x="896" y="98" text-anchor="start">Rust</text>
+<text x="44" y="142" text-anchor="start" class="n">squares</text>
+<text x="302" y="142" text-anchor="end">11.3</text>
+<text x="406" y="142" text-anchor="end">1.36</text>
+<text x="510" y="142" text-anchor="end">1.05</text>
+<text x="614" y="142" text-anchor="end">1.36</text>
+<text x="718" y="142" text-anchor="end">1.69</text>
+<text x="860" y="142" text-anchor="end" class="b">1.08</text>
+<text x="896" y="142" text-anchor="start">GCC</text>
+<text x="44" y="186" text-anchor="start" class="n">shared</text>
+<text x="302" y="186" text-anchor="end">66.0</text>
+<text x="406" y="186" text-anchor="end">69.1</text>
+<text x="510" y="186" text-anchor="end">71.6</text>
+<text x="614" y="186" text-anchor="end">63.7</text>
+<text x="718" y="186" text-anchor="end">70.3</text>
+<text x="860" y="186" text-anchor="end" class="b">69.4</text>
+<text x="896" y="186" text-anchor="start">Rust</text>
+<text x="44" y="230" text-anchor="start" class="n">primes</text>
+<text x="302" y="230" text-anchor="end">65.1</text>
+<text x="406" y="230" text-anchor="end">67.0</text>
+<text x="510" y="230" text-anchor="end">58.7</text>
+<text x="614" y="230" text-anchor="end">67.8</text>
+<text x="718" y="230" text-anchor="end">69.6</text>
+<text x="860" y="230" text-anchor="end" class="b">60.9</text>
+<text x="896" y="230" text-anchor="start">GCC</text>
+<text x="44" y="274" text-anchor="start" class="n">digits</text>
+<text x="302" y="274" text-anchor="end">22.6</text>
+<text x="406" y="274" text-anchor="end">15.2</text>
+<text x="510" y="274" text-anchor="end">16.6</text>
+<text x="614" y="274" text-anchor="end">13.6</text>
+<text x="718" y="274" text-anchor="end">14.8</text>
+<text x="860" y="274" text-anchor="end" class="b">14.0</text>
+<text x="896" y="274" text-anchor="start">Rust</text>
+<text x="44" y="318" text-anchor="start" class="n">power</text>
+<text x="302" y="318" text-anchor="end">13.5</text>
+<text x="406" y="318" text-anchor="end">14.6</text>
+<text x="510" y="318" text-anchor="end">14.3</text>
+<text x="614" y="318" text-anchor="end">16.5</text>
+<text x="718" y="318" text-anchor="end">14.6</text>
+<text x="860" y="318" text-anchor="end" class="b">14.3</text>
+<text x="896" y="318" text-anchor="start">GCC</text>
+<text x="44" y="362" text-anchor="start" class="n">thirds</text>
+<text x="302" y="362" text-anchor="end">11.4</text>
+<text x="406" y="362" text-anchor="end">4.95</text>
+<text x="510" y="362" text-anchor="end">3.91</text>
+<text x="614" y="362" text-anchor="end">4.41</text>
+<text x="718" y="362" text-anchor="end">4.63</text>
+<text x="860" y="362" text-anchor="end" class="b">4.31</text>
+<text x="896" y="362" text-anchor="start">GCC</text>
+<text x="44" y="406" text-anchor="start" class="n">evens</text>
+<text x="302" y="406" text-anchor="end">3.48</text>
+<text x="406" y="406" text-anchor="end">1.03</text>
+<text x="510" y="406" text-anchor="end">1.30</text>
+<text x="614" y="406" text-anchor="end">1.04</text>
+<text x="718" y="406" text-anchor="end">4.10</text>
+<text x="860" y="406" text-anchor="end" class="b">1.08</text>
+<text x="896" y="406" text-anchor="start">Clang</text>
+<text x="44" y="450" text-anchor="start" class="b">Mean</text>
+<text x="302" y="450" text-anchor="end">17.2</text>
+<text x="406" y="450" text-anchor="end">8.29</text>
+<text x="510" y="450" text-anchor="end">8.38</text>
+<text x="614" y="450" text-anchor="end">8.11</text>
+<text x="718" y="450" text-anchor="end">10.1</text>
+<text x="860" y="450" text-anchor="end" class="b">7.77</text>
+<text x="896" y="450" text-anchor="start"></text>
+</svg>

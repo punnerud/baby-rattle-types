@@ -144,6 +144,10 @@ loop in a faster way. *Plain Rust* is the file as it is, by `rustc`. The others 
 *Combined* is one program where each function is made by the compiler that was best at it:
 
 <!-- speed -->
+<img src="src/art/speed.svg" alt="Clock cycles for each turn of eight functions by plain Rust, Clang, GCC, Rust, Blood and all of them combined. The same numbers are written below." width="100%">
+
+<details><summary>The same numbers as text</summary>
+
 | Function | Plain Rust | Clang | GCC | Rust | Blood | **Combined** | Chosen |
 |---|---:|---:|---:|---:|---:|---:|---|
 | `mix` | 13.2 | 3.13 | 4.57 | 3.09 | 3.10 | **3.13** | Rust |
@@ -156,26 +160,17 @@ loop in a faster way. *Plain Rust* is the file as it is, by `rustc`. The others 
 | `evens` | 3.48 | 1.03 | 1.30 | 1.04 | 4.10 | **1.08** | Clang |
 | **Geometric mean** | 17.2 | 8.29 | 8.38 | 8.11 | 10.1 | **7.77** | |
 
-Clock cycles for each turn on Apple M1, the median of 30 runs; fewer is better. In the mean the combined program is **2.2 times as fast as plain Rust**.
+</details>
+
+Clock cycles for each turn on Apple M1, the median of 30 runs; fewer is better. *Mean* is the geometric mean, where the combined program is **2.2 times as fast as plain Rust**.
 <!-- end -->
-
-**What each step gives**, by the clock on the same machine. The first column is the geometric mean of the eight functions above. The second is [one loop](src/bench/programs/table.rs)
-that asks ten million times what a day costs:
-
-| | Eight functions, against plain Rust | One loop with a small function, ms |
-|---|---:|---:|
-| Plain Rust | 1 | 35.5 |
-| Baby, one core | 2.1 times as fast | 15.8 |
-| and [small functions as tables](lang/COMPILE.md#a-small-function-as-a-table) | nothing there to make a table of | 3.5 |
-| and `--cores`, on 8 cores | **6.2 times as fast** | **0.8** |
-
-Plain Rust was not told to use more than one core, so the last line shows what is gained without changing the file, and not which compiler is best.
 
 - **Most of the gain is in the rewriting**, which the proved ranges allow. Which compiler gets it matters less.
 - **Combined is the most even.** It wins no single function, but avoids the bad choices, such as Blood at `evens` and Rust at `power`. It is only 4%
   ahead of Baby by Rust alone, which may be noise.
 - **`--cores` gives more**: it [splits a loop over the cores](lang/COMPILE.md#split-a-loop-over-the-cores) where the order of the turns cannot matter. Six of
-  the eight then took [about a fourth of the time of one core](src/bench/README.md#loops-split-over-the-cores).
+  the eight then took [about a fourth of the time of one core](src/bench/README.md#loops-split-over-the-cores), and
+  all eight together are [6.2 times as fast as plain Rust](src/bench/README.md#what-each-step-gives) on one core.
 - **Plain Rust wins two**: `power` and `shared` are about a twentieth faster without Baby.
 
 [How it was measured](src/bench/README.md#several-compilers-in-one-program-or-one-alone).

@@ -178,6 +178,20 @@ milliseconds, the better of two ways of writing for each:
 
 So a split loop stays with Clang and GCC.
 
+## What each step gives
+
+By the clock on the same M1. The first column is the geometric mean of the eight functions above. The second is [one loop](programs/table.rs)
+that asks ten million times what a day costs:
+
+| | Eight functions, against plain Rust | One loop with a small function, ms |
+|---|---:|---:|
+| Plain Rust | 1 | 35.5 |
+| Baby, one core | 2.1 times as fast | 15.8 |
+| and [small functions as tables](../../lang/COMPILE.md#a-small-function-as-a-table) | nothing there to make a table of | 3.5 |
+| and `--cores`, on 8 cores | **6.2 times as fast** | **0.8** |
+
+Plain Rust was not told to use more than one core, so the last line shows what is gained without changing the file, and not which compiler is best.
+
 ## Why Rattle's is slower here
 
 Rattle checks each operation once more as it runs, and on a Mac only the first of its code generators, which does not optimize, is in the package
