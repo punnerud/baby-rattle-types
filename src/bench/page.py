@@ -78,6 +78,13 @@ def write():
         full = ["| Function | Plain Rust | Clang | GCC | Rust | Blood | **Combined** | Chosen |", "|---|---:|---:|---:|---:|---:|---:|---|"]
         full += [f"| `{k}` | {cells(x)} | {name[x['by']]} |" for k, x in r["functions"].items()] + [f"| **Geometric mean** | {cells(mean)} | |"]
         full += ["", f"Clock cycles for each turn on {r['chip']}, the median of {r['runs']} runs; fewer is better. In the mean the combined program is **{mean['rustc'] / mean['together']:.1f} times as fast as plain Rust**."]
+        if "cores" in said:
+            c = said["cores"]
+            ms = lambda v: f"{v:.1f}"
+            told = ["| Function | Plain Rust, ms | Baby by C, one core, ms | **`--cores`, ms** | Against one core | Against plain Rust |", "|---|---:|---:|---:|---:|---:|"]
+            told += [f"| `{k}` | {ms(x['rustc'])} | {ms(x['one'])} | **{ms(x['all'])}** | {x['one'] / x['all']:.1f} | {x['rustc'] / x['all']:.1f} |" for k, x in c["functions"].items()]
+            told += ["", f"Milliseconds by the clock on {c['chip']} with {c['cores']} cores, four fast and four slow, the median of {c['runs']} runs, without what starting takes."]
+            text = put(text, "cores", told)
         front.write_text(put(front.read_text(encoding="utf-8"), "speed", full), encoding="utf-8")
     PAGE.write_text(text, encoding="utf-8")
     for f in sorted(LANG.glob("*/README.md")):

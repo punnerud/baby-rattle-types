@@ -54,9 +54,10 @@ def text(way, program):
     return "\n".join(x for x in said.split("\n") if not x.lstrip().startswith("//"))
 
 
-def written(way, units, style=None):
-    """The functions as this way writes them, by one name for every file. `style`: {function: one of machine.STYLES}, where it is not the plain one."""
-    return machine.Program("baby", units, machine.WRITERS[way](), style)
+def written(way, units, style=None, cores=False):
+    """The functions as this way writes them, by one name for every file. `style`: {function: one of machine.STYLES}, where it is not the plain one.
+    `cores`: loops may be split over the cores of the machine, which only C does."""
+    return machine.Program("baby", units, machine.WRITERS[way](), style, cores)
 
 
 def origin(program):
@@ -179,11 +180,11 @@ def starts(made, data):
         return False
 
 
-def through_c(program, home=None):
+def through_c(program, home=None, cores=False):
     """The program by the C compiler alone, from what is kept if it is there."""
     home = home or os.path.join(cache.user_folder(), "built")
     os.makedirs(home, exist_ok=True)
-    return kept("c", text("c", written("c", program.units)), home)
+    return kept("c", text("c", written("c", program.units, cores=cores)), home)
 
 
 # ---- what to ask
@@ -276,12 +277,12 @@ def spent_below():
     return resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime
 
 
-def run(exe, args, limit=30.0):
+def run(exe, args, limit=30.0, cores="1"):
     """(what it printed, seconds of the processor, the kind of core if turns of its clock were counted), or None when it took too long.
-    Where clock cycles are counted, a second is 4,000,000,000 of them."""
+    Where clock cycles are counted, a second is 4,000,000,000 of them. `cores`: how many it may use; roads are compared by the work of one."""
     count = counter()
     was, begun = spent_below(), time.perf_counter()
-    p = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True)
+    p = subprocess.Popen([str(exe), *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, text=True, env={**os.environ, "BABY_CORES": cores})
     late_ = []
     clock = threading.Timer(limit, lambda: (late_.append(1), p.kill()))
     clock.start()
@@ -433,7 +434,7 @@ class Speeds:
 
 
 # ---- the choice
-def choose(path, judge, ways, tries=None, home=None):
+def choose(path, judge, ways, tries=None, home=None, cores=False):
     """(the program that was chosen, {what was found}, [(line, function, why it is not there)]).
 
     First each function is written in several ways, and C (and a second C compiler, if it is here) says which way is the best for it. That way goes
@@ -444,7 +445,7 @@ def choose(path, judge, ways, tries=None, home=None):
     os.makedirs(home, exist_ok=True)
     out, texts = {}, {}                                        # why a way is left out; the plain text of the others
     units, refused = machine.units_of(path, judge)
-    plain = {way: written(way, units) for way in dict.fromkeys(("c", *ways))}
+    plain = {way: written(way, units, cores=cores) for way in dict.fromkeys(("c", *ways))}
     whole = plain["c"]
     names = whole.order_of()
     refused += [(e.line or units[u][0].line, whole.shown(u), e.why) for u, e in whole.why.items()]
@@ -468,7 +469,7 @@ def choose(path, judge, ways, tries=None, home=None):
     def by_style(way, style):
         at = way, json.dumps(style, sort_keys=True)
         if at not in done:
-            done[at] = written(way, units, style)
+            done[at] = written(way, units, style, cores)
         return done[at]
 
     def said(way, style, parts=None):
@@ -619,6 +620,10 @@ def choose(path, judge, ways, tries=None, home=None):
     if not good or differ and len(good) < 2:                   # two that differ on work that the tree was not asked about: which is right is not known
         raise machine.Cannot(None, "the programs do not agree: " + "; ".join(f"{TITLE[w]}: {r}" for w, r in whys.items()))
     ordered = [w for w in ways if w in good]
+    spent, many = good, os.cpu_count() or 1
+    split = [by_style("c", style).split(j["unit"]) and spent[min(spent, key=lambda w: spent[w][k][0])][k][0] > 0.002 for k, j in enumerate(order)]
+    if any(split):                                             # C may share this work between the cores, and the others may not
+        good = {w: [(secs / many if split[k] and w in C_LIKE else secs, runs) for k, (secs, runs) in enumerate(rows)] for w, rows in good.items()}
     total = {w: sum(x[0] for x in good[w]) for w in good}
     quiet = [min(good[w][k][1] for w in good) for k in range(len(order))]
     chosen = next(w for w in ordered if not clearly(min(total.values()), total[w], min(quiet)))      # nearly the same is the same: the first that was named
@@ -642,6 +647,7 @@ def choose(path, judge, ways, tries=None, home=None):
             if exe:
                 chosen, road = "mix", ("mix", style)
                 total["mix"] = both
+                spent["mix"] = [spent[parts.get(whole.shown(j["unit"]), "c")][k] for k, j in enumerate(order)]
             else:
                 whys["mix"] = why
     parts = parts if chosen == "mix" else {}
@@ -651,15 +657,32 @@ def choose(path, judge, ways, tries=None, home=None):
     for job in order:                                          # and the work itself, once more by the program that is handed out
         if job["args"] and "want" in job and (got := run(exe, job["args"], 60.0)) is not None and got[0] != job["want"]:
             raise machine.Cannot(None, f"the program that was put together says {' '.join(got[0])[:200]} for {' '.join(job['args'])[:200]}, and must say {' '.join(job['want'])[:200]}: a mistake of baby")
-    found = {"cc": machine.family(TOOL["c"]()) if "c" in texts else None, "chosen": chosen, "style": road[1], "parts": parts, "best": best_of, "tested": len(asked), "origins": [origin(whole)], "new": len(new), "sure": [q >= ENOUGH for q in quiet], "quiet": quiet,
+    shares = {whole.shown(j["unit"]): sharing(exe, j["args"]) for k, j in enumerate(order) if split[k] and j["args"] and (chosen in C_LIKE or chosen == "mix" and parts.get(whole.shown(j["unit"]), "c") in C_LIKE)}
+    if (wrong := next((f for f, s in shares.items() if s is None), None)) is not None:
+        raise machine.Cannot(None, f"{wrong} gives another answer by several cores: a mistake of baby")
+    total = {w: sum(x[0] for x in spent[w]) for w in total}
+    found = {"cores": many, "shares": shares, "cc": machine.family(TOOL["c"]()) if "c" in texts else None, "chosen": chosen, "style": road[1], "parts": parts, "best": best_of, "tested": len(asked), "origins": [origin(whole)], "new": len(new), "sure": [q >= ENOUGH for q in quiet], "quiet": quiet,
              "turns": bool(counter()), "timed": [" ".join(j["args"] or [whole.shown(j["unit"])])[:80] for j in order],
-             "ways": {w: {"seconds": round(total[w], 5), **({"each": [x[0] for x in good[w]]} if w in good else {})} if w in total else {"out": whys[w]} for w in (*ways, "mix") if w in total or w in whys}}
+             "ways": {w: {"seconds": round(total[w], 5), **({"each": [x[0] for x in spent[w]]} if w in spent and w != "mix" else {})} if w in total else {"out": whys[w]} for w in (*ways, "mix") if w in total or w in whys}}
     if "c" in ordered:                                         # what it is compared with: the plain way, by cc
         found["plain"] = round(sum(x[0] for x in plainly["c", "{}"]), 5)
     save(note, found)
     if net:
         send(note.name, json.dumps(found).encode())
     return exe, found, refused
+
+
+def sharing(exe, args):
+    """[seconds by the clock with one core, and with all of them], without what starting takes; None if the answers differ."""
+    out, answers = [], set()
+    for cores in ("1", ""):
+        def once(what):
+            begun = time.perf_counter()
+            got = run(exe, what, 60.0, cores)
+            answers.add(tuple(got[0]) if got and what == args else None)
+            return time.perf_counter() - begun
+        out.append(max(0.0, min(once(args) for _ in range(5)) - min(once(["--"]) for _ in range(5))))
+    return None if len(answers - {None}) != 1 else out
 
 
 def called(program, u):
@@ -699,6 +722,8 @@ def told(found):
         by = found["parts"].get(f, found["chosen"] if found["chosen"] != "mix" else "c")
         if f in found["style"] or f in found["parts"]:
             out.append(f"    {f}: by {title[by]}" + (f", {SAID[found['style'][f]]}" if f in found["style"] else ""))
+    for f, (one, all_) in found.get("shares", {}).items():
+        out.append(f"    {f}: its loop is split over the cores: {one * 1000:,.1f} ms with one, {all_ * 1000:,.1f} ms with all {found['cores']}")
     if not all(found["sure"]):
         out.append("  the machine was too busy to be sure of " + ", ".join(t.split(" ")[0] for t, ok in zip(found["timed"], found["sure"]) if not ok))
     if (known := len(found["timed"]) - found.get("new", 0)) and not found.get("again"):

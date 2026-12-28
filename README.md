@@ -162,6 +162,8 @@ Clock cycles for each turn on Apple M1, the median of 30 runs; fewer is better. 
 - **Most of the gain is in the rewriting**, which the proved ranges allow. Which compiler gets it matters less.
 - **Combined is the most even.** It wins no single function, but avoids the bad choices, such as Blood at `evens` and Rust at `power`. It is only 4%
   ahead of Baby by Rust alone, which may be noise.
+- **`--cores` gives more**: it [splits a loop over the cores](lang/COMPILE.md#split-a-loop-over-the-cores) where the order of the turns cannot matter. Six of
+  the eight then took [about a fourth of the time of one core](src/bench/README.md#loops-split-over-the-cores).
 - **Plain Rust wins two**: `power` and `shared` are about a twentieth faster without Baby.
 
 [How it was measured](src/bench/README.md#several-compilers-in-one-program-or-one-alone).

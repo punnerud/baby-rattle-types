@@ -25,7 +25,7 @@ from pathlib import Path
 from shared import refine
 from shared import tree as T
 
-from . import lower
+from . import cores, lower
 from .meaning import OPS
 
 INF = 1 << 200
@@ -159,7 +159,7 @@ class C:
     true, false = "true", "false"
 
     def __init__(self):
-        self.helpers = set()
+        self.helpers, self.cores = set(), False                # `cores`: a loop was split over several
 
     def ident(self, s):
         return s + "_"                                         # no word of C, and no name of its library, ends so
@@ -225,7 +225,7 @@ class C:
         "abs": "static inline {t} baby_abs_{n}({t} a) {{ return a < 0 ? -a : a; }}"}
 
     def helping(self):
-        return [self.HELPERS[n].format(t=self.type(t), n=t) for n, t in sorted(self.helpers)]
+        return [self.HELPERS[n].format(t=self.type(t), n=t) for n, t in sorted(self.helpers)] + ([cores.RUNTIME] if self.cores else [])
 
 
 class Rattle(C):
@@ -361,6 +361,9 @@ class Function:
 
     def __init__(self, program, unit, sig, style="plain", tree=None):
         self.program, self.w, self.unit, self.sig, self.tree = program, program.w, unit, sig, tree or unit.tree
+        self.cores, self.splits, self.inside = program.cores and self.w.name == "c", [], False      # `inside`: of a loop that is split
+        if self.cores:
+            self.tree = replace(self.tree, body=cores.spelled(self.tree.body))
         self.wide = "wide" in style
         at = self.at = (unit.line, 0)
         self.names, self.taken, self.vars, self.made = {}, set(), {}, 0
@@ -722,6 +725,8 @@ class Function:
             x = s.targets[0]
             if isinstance(x, T.Name):
                 self.steps[id(s)] = by = self.grows(s, env)
+                if self.cores and (more := cores.added(s)):
+                    self.adds[id(s)] = self.ex(more[2], dict(env)).r
                 if self.writing and isinstance(s, Sum) and (not by or by[1] or by[0][0] < 0 or s.most is not None and by[0][1] > s.most):
                     raise Cannot(at, "the remainder cannot wait until after the loop")
                 env = self.put(x.id, v, env)
@@ -893,16 +898,44 @@ class Function:
         kept, self.vars = self.vars, dict(self.vars)
         at = self.head(once, env)
         self.turn(once, at)                                    # the steps as they are from this head
-        at = self.added_up(s.body, env, at, self.turns_of(s.body, at))
+        turns = self.turns_of(s.body, at)
+        at = self.added_up(s.body, env, at, turns)
         self.vars, self.writing = kept, here
         code, yes, no = self.cond(s.c, dict(at))
-        inner = []
+        split = self.counted(s, env, at) if yes is not None and no is not None else None
+        inner, was = [], self.inside
+        self.inside = was or split is not None
         _, broke = self.turn(lambda h: once(h, inner), at)
+        self.inside = was
+        if split:
+            out += cores.write(self, split[0], s, inner, pad, *split[1:])
+            return no
         if yes is None:
             return no
         forever = no is None
         out += [f"{pad}while {self.w.heads(self.w.true if forever else code)} {{", *inner, f"{pad}}}"]
         return join(no, broke)
+
+    def counted(self, s, env, at):
+        """(how it is split, where it counts from, to, by how much, what counts), if `while i <= e: ...; i = i + c` can be split over several cores."""
+        if not self.cores or not self.writing or self.inside or (c := cores.until(s.c)) is None:
+            return None
+        i, op, end = c
+        k = next((k for k, x in enumerate(s.body) if isinstance(x, T.Assign) and isinstance(x.targets[0], T.Name) and x.targets[0].id == i.id), None)
+        if k is None or cores.named(s.body[k + 1:], i.id):     # it steps once in each turn, and nobody asks for it after that
+            return None
+        step = s.body[k]
+        by = self.steps.get(id(step))
+        if by is None or by[0][0] != by[0][1] or not 1 <= by[0][0] < 2 ** 31 or type(at.get(i.id)) is not tuple or any(isinstance(n, T.Call) for n in T.walk(end)):
+            return None
+        inside_ = {t.id for n in T.walk(s.body) if isinstance(n, (T.Assign, T.For)) for t in ([*n.targets] if isinstance(n, T.Assign) else [n.target]) if isinstance(t, T.Name)}
+        if any(isinstance(n, T.Name) and n.id in inside_ for n in T.walk(end)):
+            return None
+        to = self.ex(end, dict(env))
+        if not inside(to.r, (-cores.FAR, cores.FAR)) or not inside(env[i.id], (-cores.FAR, cores.FAR)) or by[1] and to.r[1] + by[0][1] > by[1][1]:
+            return None
+        got = cores.plan(self, s, env, at, max(0, (to.r[1] - env[i.id][0]) // by[0][0] + 1), i.id, step)
+        return got and (got, f"(int64_t){self.name(i.id)}", f"(int64_t)({self.to(to, 'i64')}){' - 1' if op == 'lt' else ''}", by[0][0], i.id)
 
     def for_(self, s, env, out, pad):
         q = s.seq
@@ -923,15 +956,22 @@ class Function:
         self.vars, self.writing = kept, here
         inner, t = [], self.fit(s.at, a.r, b.r)
         k, end = self.new("i"), self.new("end")
+        far = -cores.FAR, cores.FAR
+        split = cores.plan(self, s, env, at, b.r[1] - a.r[0], x) if self.cores and self.writing and not self.inside and inside(a.r, far) and inside(b.r, far) else None
+        was, self.inside = self.inside, self.inside or split is not None
         _, broke = self.turn(lambda h: once(h, inner), at)
+        self.inside = was
         t = fit(s.at, a.r, b.r, runs) if self.writing else t
         want = self.kind(x) if self.writing else t
+        if split:
+            out += cores.write(self, split, s, inner, pad, f"(int64_t){self.to(a, t)}", f"(int64_t){self.to(b, t)} - 1", 1, x, (t, k, k if want == t else self.w.cast(k, want)))
+            return join(at, broke)
         out += self.w.loop(k, end, self.name(x), k if want == t else self.w.cast(k, want), t, self.to(a, t), self.to(b, t), inner, pad)
         return join(at, broke)
 
     # ---- all of it
     def compile(self):
-        self.kept, self.steps, self.loops, self.before = {}, {}, [], {}
+        self.kept, self.steps, self.loops, self.before, self.adds, self.splits = {}, {}, [], {}, {}, []
         for q, t, s, r in self.params:
             if t[0] != "list":
                 self.vars[q] = "bool" if s == "bool" else r
@@ -965,7 +1005,7 @@ class Function:
                                        else f"{w.type(self.kept[q])} {self.name(q)} = {self.name(q)}in;"))
         for x in sorted(self.vars.keys() - mine):
             lines.append("    " + w.declare(self.name(x), self.kept[x], w.false if self.kept[x] == "bool" else w.literal(0, self.kept[x])))
-        return [self.signature() + " {", *lines, *body, "}"]
+        return [*self.splits, self.signature() + " {", *lines, *body, "}"]
 
     def signature(self):
         w, out = self.w, []
@@ -1144,8 +1184,9 @@ def late(tree, k):
 class Program:
     """The functions of one file that can be compiled, and why the others cannot. `units`: {unit: (cover.Unit, its line, Function of check.py)}."""
 
-    def __init__(self, stem, units, writer, style=None):
+    def __init__(self, stem, units, writer, style=None, cores=False):
         self.stem, self.units, self.w = re.sub(r"\W", "_", stem), units, writer
+        self.cores = cores                                     # may a loop be split over several cores of the machine
         self.style = style or {}                               # {function: one of STYLES}: the same tree, written in another way
         self.done, self.why, self.busy, self.results = {}, {}, set(), {}
         self.lists = {}
@@ -1244,6 +1285,19 @@ class Program:
         s = re.sub(r"\W", "_", self.shown(u))
         same = [x for x in self.units if re.sub(r"\W", "_", self.shown(x)) == s]
         return self.w.ident(s if len(same) == 1 else f"{s}_{same.index(u) + 1}")
+
+    def split(self, u):
+        """Whether a loop of it, or of what it calls, is split over several cores."""
+        todo, seen = [u], set()
+        while todo:
+            v = todo.pop()
+            if v in seen:
+                continue
+            seen.add(v)
+            if v in self.done and self.done[v].splits:
+                return True
+            todo += [n.fn for n in T.walk(self.units[v][0].tree.body) if isinstance(n, T.Call)]
+        return False
 
     def outer(self, u):
         return f"{self.stem}_{self.internal(u).rstrip('_')}"
@@ -1617,10 +1671,10 @@ def units_of(path, judge, kept=None):
     return units, refused
 
 
-def build(path, judge, to="c", kept=None):
+def build(path, judge, to="c", kept=None, cores=False):
     """(Program, [(line, function, why it is not there)])."""
     units, refused = units_of(path, judge, kept)
-    program = Program(Path(path if isinstance(path, str) else path[0]).stem, units, WRITERS[to]())
+    program = Program(Path(path if isinstance(path, str) else path[0]).stem, units, WRITERS[to](), cores=cores)
     program.order_of()
     refused += [(e.line or units[u][0].line, program.shown(u), e.why) for u, e in program.why.items()]
     return program, sorted(set(refused))
@@ -1662,6 +1716,8 @@ def family(path):
 def make(text, out, how="program", *beside, cc=None):
     """Machine code from the C: a program, a library or an object file. `beside`: archives to link in."""
     cc = cc or compiler()
+    if "pthread.h" in text and sys.platform != "win32":
+        beside = (*beside, "-pthread")
     more = {"program": ["-DBABY_MAIN"], "library": ["-shared", *([] if sys.platform == "win32" else ["-fPIC", "-fvisibility=hidden"])], "object": ["-c", *([] if sys.platform == "win32" else ["-fPIC"])]}[how]
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "baby.c"
@@ -1697,4 +1753,5 @@ def make_mixed(said, out):
             if r.returncode:
                 raise Cannot(None, f"{way.title()} did not take what baby wrote: {(r.stderr or r.stdout)[-600:]}")
             libs.append(str(lib))
-        make(said["c"], out, "program", *libs, *(["-lpthread", "-ldl", "-lm"] if "blood" in said and sys.platform.startswith("linux") else []))
+        threads = ["-pthread"] if sys.platform != "win32" and any("pthread.h" in x for x in said.values()) else []
+        make(said["c"], out, "program", *libs, *threads, *(["-lpthread", "-ldl", "-lm"] if "blood" in said and sys.platform.startswith("linux") else []))

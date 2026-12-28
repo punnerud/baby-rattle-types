@@ -10,14 +10,16 @@ import contextlib
 import ctypes
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(SRC), str(SRC / "cli")]
-from anyport import check, cli, lower, machine, meaning, pick, real     # noqa: E402
+from anyport import check, cli, lower, machine, meaning, pick, real, translate     # noqa: E402
 from anyport.profiles import ALL, BY                              # noqa: E402
 
 FAILED = []
@@ -47,9 +49,12 @@ def inputs(p, sig, rnd):
 OTHERWISE = [0]                                               # answers of functions that were written in another way than the plain one
 
 
-def library(units, stem, style=None):
-    prog = machine.Program(stem, units, machine.C(), style)
-    return prog, prog.order_of(), machine.to_c(prog, stem)[0]
+SPLIT = [0, 0]                                                 # functions with a loop that is split over several cores, and their answers
+
+
+def library(units, stem, style=None, cores=False):
+    prog = machine.Program(stem, units, machine.C(), style, cores)
+    return prog, prog.order_of(), ("#define BABY_EAGER             // several cores for every loop, however short\n" if cores else "") + machine.to_c(prog, stem)[0]
 
 
 def compare(p, path, text, seed, many, watch=True, say=None):
@@ -66,11 +71,22 @@ def compare(p, path, text, seed, many, watch=True, say=None):
             FAILED.append(f"{p.name} {Path(path).name}, {st}: not the same functions are compiled")
         seen.add(said)
         OTHERWISE[0] += compare_by(p, path, units, trees, seed, max(4, many // 2), watch, style)[1]
+    if sys.platform != "win32":
+        for st in ("plain", "late"):                           # each split loop by three cores, however short it is
+            style = {plain.shown(u): st for u in units}
+            prog = machine.Program("x", units, machine.C(), style, True)
+            if any(prog.split(u) for u in prog.order_of()) and (said := tuple(prog.closure(u) for u in prog.order_of())) not in seen:
+                seen.add(said)
+                if prog.order_of() != plain.order_of():
+                    FAILED.append(f"{p.name} {Path(path).name}, over several cores: not the same functions are compiled")
+                SPLIT[0] += sum(prog.split(u) for u in prog.order_of()) if st == "plain" else 0
+                SPLIT[1] += compare_by(p, path, units, trees, seed, max(4, many // 2), watch, style, True)[1]
     return out
 
 
-def compare_by(p, path, units, trees, seed, many, watch, style=None):
-    prog, done, code = library(units, Path(path).stem, style)
+def compare_by(p, path, units, trees, seed, many, watch, style=None, cores=False):
+    prog, done, code = library(units, Path(path).stem, style, cores)
+    os.environ["BABY_CORES"] = "3"
     why = {prog.shown(u): e.why for u, e in prog.why.items()}
     if not done:
         return 0, 0, why
@@ -127,13 +143,14 @@ def compare_by(p, path, units, trees, seed, many, watch, style=None):
                 body.append(f"(void){prog.outer(u)}({', '.join(args)});" + "}" * sum(t[0] == "list" for _, t, _, _ in prog.done[u].params))
             src = Path(d) / "w.c"
             src.write_text(code + "\nint main(void) {\n" + "\n".join(body) + "\nreturn 0;\n}\n")
-            r = subprocess.run([machine.compiler(), "-O1", "-std=gnu11", "-w", "-fsanitize=undefined", "-fno-sanitize-recover=undefined", "-o", str(Path(d) / "w"), str(src)], capture_output=True, text=True)
-            if r.returncode:
-                FAILED.append(f"{p.name} {Path(path).name}: {r.stderr[-400:]}")
-            else:
-                r = subprocess.run([str(Path(d) / "w")], capture_output=True, text=True)
+            for kind, what in (("undefined", "C leaves this undefined"), *([("thread", "two cores at the same number")] if cores else [])):
+                r = subprocess.run([machine.compiler(), "-O1", "-std=gnu11", "-w", f"-fsanitize={kind}", *(["-fno-sanitize-recover=undefined"] if kind == "undefined" else []), "-pthread", "-o", str(Path(d) / "w"), str(src)], capture_output=True, text=True)
                 if r.returncode:
-                    FAILED.append(f"{p.name} {Path(path).name}: C leaves this undefined: {r.stderr[:400]}")
+                    FAILED.append(f"{p.name} {Path(path).name}: {r.stderr[-400:]}")
+                    continue
+                r = subprocess.run([str(Path(d) / "w")], capture_output=True, text=True)
+                if r.returncode or "WARNING" in r.stderr:
+                    FAILED.append(f"{p.name} {Path(path).name}: {what}: {r.stderr[:600]}")
     return len(done), compared, why
 
 
@@ -371,6 +388,98 @@ def mixing():
                 expect("and that is kept", again[0] == exe and again[1].get("again"), again)
             finally:
                 pick.make = made
+
+
+APART = """
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 6000000
+fn yes_plain(n: i64) -> i64 { let mut t: i64 = 0; let mut i: i64 = 0; while i < n { t = t + i % 300; i += 1; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 1000000
+fn yes_last(n: i64) -> i64 { let mut t: i64 = 0; let mut last: i64 = 5; let mut i: i64 = 1; while i <= n { last = i * 7 % 13; t = (t + last) % 101; i += 3; } t * 1000 + last * 10 + i % 10 }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 3000
+fn yes_two(n: i64) -> i64 { let mut a: i64 = 3; let mut b: i64 = 0; for i in 0..n { if i % 3 == 0 { a = (a + i) % 11; } else { b = (b + 2) % 17; } } a * 100 + b }
+// baby: (n: 0 <= self <= 300) -> 0 <= self <= 10000
+fn yes_deep(n: i64) -> i64 { let mut t: i64 = 0; for i in 0..n { let mut j: i64 = 0; let mut s: i64 = 0; while j < i % 7 { s = (s + j) % 50; j += 1; } t = (t + s) % 9973; } t }
+// baby: (xs: [0 <= self <= 50; 3]) -> 0 <= self <= 96
+fn yes_list(xs: &[i64]) -> i64 { let mut t: i64 = 0; for i in 0..3 { t = (t + xs[i] * 3) % 97; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 100
+fn yes_early(n: i64) -> i64 { let mut t: i64 = 0; let mut i: i64 = 0; while !(i > n) { let y: i64 = i * 3 % 8; i += 2; t = (t + y) % 101; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 100
+fn no_after(n: i64) -> i64 { let mut t: i64 = 0; let mut i: i64 = 0; while n > i { i += 1; t = (t + i % 9) % 101; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 100
+fn no_before(n: i64) -> i64 { let mut x: i64 = 1; let mut t: i64 = 0; for i in 0..n { t = (t + x) % 101; x = i % 5; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 100
+fn no_read(n: i64) -> i64 { let mut t: i64 = 0; for i in 0..n { if t > 50 { t = (t + 1) % 101; } else { t = (t + i % 9) % 101; } } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 500
+fn no_above(n: i64) -> i64 { let mut t: i64 = 500; for i in 0..n { if i % 7 == 6 { t = (t + i) % 101; } } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 700
+fn no_leaves(n: i64) -> i64 { let mut t: i64 = 0; for i in 0..n { if i == 40 { break; } t = t + 1; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 700
+fn no_sometimes(n: i64) -> i64 { let mut last: i64 = 0; let mut t: i64 = 0; for i in 0..n { if i % 5 == 0 { last = i; } t = (t + 1) % 7; } last }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 100
+fn no_times(n: i64) -> i64 { let mut t: i64 = 1; for i in 0..n { t = (t * 3 + i) % 101; } t }
+"""
+
+
+COUNTS = """
+// baby: (n: 1 <= self <= 700) -> 0 <= self <= 106
+fn squares(n: i32) -> i32 { let mut t: i32 = 0; let mut i: i32 = 1; while i <= n { t = (t + i % 109) % 107; i += 1; } t }
+// baby: (n: 0 <= self <= 700) -> 0 <= self <= 700
+fn sixths(n: i32) -> i32 { let mut many: i32 = 0; for i in 0..n { if i % 6 == 1 { many += 1; } } many }
+"""
+
+
+def all_of_them():
+    """The loop of the benchmarks in every language, without what one turn needs of the one before: it is split in each, and right."""
+    folder, seen = Path(__file__).resolve().parent.parent / "bench" / "programs", []
+
+    def one(f):
+        text = f.read_text(encoding="utf-8")
+        p = check.language_of(str(f), text.encode())
+        new = re.sub(r"(?i)([$@]?)\bx\b(\)*)( *\* *\(?)1103", lambda m: f"{m[1]}i{m[2]}{m[3]}7", text).replace("(* x 1103)", "(* i 7)")
+        units, trees = lowered(p, str(f), new)
+        prog = machine.Program("x", units, machine.C(), cores=True)
+        if new == text or not any(prog.split(u) for u in prog.order_of()):
+            FAILED.append(f"{p.name}: the loop of the benchmarks is not split: {prog.why}")
+            return
+        seen.append(p.name)
+        compare_by(p, str(f), units, trees, 5, 6, True, None, True)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, sorted(x for x in folder.rglob("*") if x.is_file() and x.stem.lower() == "mix" and x.parent.name != "hand")))
+    expect(f"the loop of the benchmarks is split in {len(seen)} languages", len(seen) == 35, seen)
+
+
+def apart():
+    """Which loops are split over several cores, and that the answers are the same by one, three and all of them, also when the program itself decides."""
+    if sys.platform == "win32":
+        return print("NOT RUN: split loops: on Windows one core does it all")
+    judge = cli.Judge({"--no-cache": True})
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "apart.rs"
+        path.write_text(APART)
+        units = machine.units_of(str(path), judge)[0]
+        for st in machine.STYLES:
+            prog = machine.Program("x", units, machine.C(), {u.split("@")[0]: st for u in units}, True)
+            names = [prog.shown(u) for u in prog.order_of()]
+            wrong = [f for f, u in zip(names, prog.order_of()) if prog.split(u) != f.startswith("yes")]
+            expect(f"which loops are split, {st}", len(names) == 13 and not wrong, (wrong, prog.why, names))
+        before = len(FAILED)
+        compare(BY["rust"], str(path), APART, 5, 40)
+        judge_ = cli.Judge({"--no-cache": True})
+        for to in ("java", "go", "c", "python", "scratch"):    # and the same loops as another language writes them, where a number may go round
+            path.write_text(COUNTS)
+            said = translate.translate(str(path), to, judge_)[0]
+            units_, trees = lowered(BY[to], f"Counts.{to}", said)
+            prog = machine.Program("x", units_, machine.C(), cores=True)
+            expect(f"split in {BY[to].name} too", [prog.split(u) for u in prog.order_of()] == [True, True], (said, prog.why))
+            compare(BY[to], f"Counts.{to}", said, 5, 16)
+        expect("split loops give the answers of the tree", len(FAILED) == before and SPLIT[1] > 200, (SPLIT, FAILED[before:]))
+        path.write_text(APART.replace("700)", "50000000)", 1).replace("0 <= self <= 6000000", "0 <= self <= 100000000000", 1))
+        exe, found, _ = pick.choose(str(path), judge, ("c",), ["yes_plain 50000000".split()], str(Path(d) / "k"), True)
+        want = sum(range(300)) * (50000000 // 300) + sum(range(50000000 % 300))
+        for cores in ("1", "2", "7", "", "1000", "x"):
+            got = pick.run(exe, ["yes_plain", "50000000"], 60.0, cores)
+            expect(f"BABY_CORES={cores}", got and got[0] == [str(want)], got)
+        expect("what sharing gives is told", list(found["shares"]) == ["yes_plain"] and "split over the cores" in "\n".join(pick.told(found)), found)
 
 
 def sharing():
@@ -696,7 +805,7 @@ def main():
         print("NOT RUN:", e.why)
         return 0
     seed, many = int(os.environ.get("SEED", "1")), int(os.environ.get("MANY", "150"))
-    parts = os.environ.get("PARTS", "languages rust blood rattle pick mix share sums fuzz border").split()
+    parts = os.environ.get("PARTS", "languages rust blood rattle pick mix cores share sums fuzz border").split()
     if "languages" in parts:
         languages(int(os.environ.get("TURNS", "80")))
     for way in ("rust", "blood"):
@@ -706,6 +815,10 @@ def main():
         picking()
     if "mix" in parts:
         mixing()
+    if "cores" in parts:
+        apart()
+        if sys.platform != "win32":
+            all_of_them()
     if "share" in parts:
         sharing()
     if "rattle" in parts:
@@ -718,6 +831,8 @@ def main():
         border()
     if OTHERWISE[0]:
         print(f"      {OTHERWISE[0]} answers came from functions written in another way")
+    if SPLIT[0]:
+        print(f"      {SPLIT[0]} functions had a loop that was split over three cores, with {SPLIT[1]} answers")
     for f in FAILED[:12]:
         print("FAIL", f[:700])
     print(f"{len(FAILED)} failure(s)")

@@ -18,6 +18,7 @@
                                     several files, in any of the languages, become one program
                                     --with auto: each function in the fastest way that is found, by C, GCC, Rust, Blood
                                     or Rattle, tested, in one program. --with c,rust: only these. --with rattle: only that one
+                                    --cores: a loop whose turns can be done in any order is split over the cores (C only)
                                     --try "FUNCTION ARGUMENT ...": what to time them by
     baby call FILE FUNCTION ARG ... build it, and run one function: baby call shop.py fare 1000 20
     baby scratch FILE --out F.svg   the blocks of an .sb3 or .scratch file, or of any other language, drawn (or F.sb3, or F.scratch)
@@ -515,7 +516,7 @@ def built(path, opts, to="c"):
         if not os.path.isfile(p):
             raise Usage(f"{p} is no file")
     try:
-        return machine.build(path, Judge(opts), to)
+        return machine.build(path, Judge(opts), to, cores="--cores" in opts)
     except machine.Cannot as e:
         raise Usage(e.why) from None
 
@@ -527,6 +528,8 @@ def ways_of(opts):
     ways = pick.WAYS if said == "auto" else tuple(dict.fromkeys(said.split(",")))
     if not ways or any(w not in pick.WAYS for w in ways):
         raise Usage(f"--with auto, or some of {','.join(pick.WAYS)}")
+    if "--cores" in opts and not set(ways) & set(pick.C_LIKE):
+        raise Usage("--cores is for C, GCC and Clang only: leave it out, or name one of them in --with")
     return ways
 
 
@@ -537,12 +540,14 @@ def cmd_build(args, opts):
         full(opts)
     ways = ways_of(opts)
     if not args:
-        raise Usage("baby build FILE... [--with auto|c|rust|blood|rattle] [--out PROGRAM|NAME.so|NAME.dylib|NAME.dll|NAME.o|NAME.c|NAME.rt]")
+        raise Usage("baby build FILE... [--with auto|c|rust|blood|rattle] [--cores] [--out PROGRAM|NAME.so|NAME.dylib|NAME.dll|NAME.o|NAME.c|NAME.rt]")
     stem = os.path.splitext(os.path.basename(args[0]))[0]
     out = opts.get("--out") or stem + (".exe" if sys.platform == "win32" else "")
     kind = os.path.splitext(out)[1].lower()
     if ways != ("c",) and kind in (".c", ".so", ".dylib", ".dll", ".o"):
         raise Usage("a library, an object file and C are made through C only: leave --with out")
+    if "--cores" in opts and kind == ".rt":
+        raise Usage("--cores is for C only, and .rt is Rattle: leave one of them out")
     beside = os.path.splitext(out)[0] + ".h" if kind in (".c", ".so", ".dylib", ".dll", ".o") else None
     for x in filter(None, (out, beside)):                      # what an earlier build made may be made again
         if os.path.isdir(x) or os.path.exists(x) and not any(w in open(x, "rb").read() for w in (b"baby build", b"a function and its arguments: ")):
@@ -568,7 +573,7 @@ def cmd_build(args, opts):
             machine.make(text, os.path.abspath(out), "object" if kind == ".o" else "library")
         else:
             from . import pick
-            pick.put(pick.through_c(program, programs_in(opts)), out)
+            pick.put(pick.through_c(program, programs_in(opts), "--cores" in opts), out)
     except machine.Cannot as e:
         raise Usage(e.why) from None
     if beside:
@@ -600,7 +605,7 @@ def picked(path, ways, opts):
         if not os.path.isfile(p):
             raise Usage(f"{p} is no file")
     try:
-        return pick.choose(path, Judge(opts), ways, [opts["--try"].split()] if opts.get("--try") else None, programs_in(opts))
+        return pick.choose(path, Judge(opts), ways, [opts["--try"].split()] if opts.get("--try") else None, programs_in(opts), "--cores" in opts)
     except machine.Cannot as e:
         raise Usage(e.why) from None
 
@@ -637,7 +642,7 @@ def cmd_call(args, opts):
         return 1
     from . import pick
     try:
-        exe = pick.through_c(program, programs_in(opts))
+        exe = pick.through_c(program, programs_in(opts), "--cores" in opts)
     except machine.Cannot as e:
         raise Usage(e.why) from None
     got = subprocess.run([str(exe), *args[1:]])
@@ -722,7 +727,7 @@ def main(argv=None):
                 print(f"baby: {x} needs a value", file=sys.stderr)
                 return 2
             opts[x] = argv.pop(0)
-        elif x in ("--json", "--no-cache", "--full"):
+        elif x in ("--json", "--no-cache", "--full", "--cores"):
             opts[x] = True
         elif x.startswith("--"):
             print(f"baby: {x} is not understood; see baby --help", file=sys.stderr)

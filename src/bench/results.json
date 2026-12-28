@@ -980,5 +980,52 @@
     "by": "c"
    }
   }
+ },
+ "cores": {
+  "chip": "Apple M1",
+  "cores": 8,
+  "runs": 45,
+  "functions": {
+   "squares": {
+    "rustc": 35.22,
+    "one": 4.14,
+    "all": 1.07
+   },
+   "shared": {
+    "rustc": 78.02,
+    "one": 83.9,
+    "all": 15.19
+   },
+   "primes": {
+    "rustc": 63.34,
+    "one": 62.79,
+    "all": 14.58
+   },
+   "digits": {
+    "rustc": 91.13,
+    "one": 57.66,
+    "all": 13.31
+   },
+   "thirds": {
+    "rustc": 38.66,
+    "one": 17.88,
+    "all": 4.33
+   },
+   "evens": {
+    "rustc": 10.89,
+    "one": 3.17,
+    "all": 0.88
+   },
+   "mix": {
+    "rustc": 41.12,
+    "one": 9.67,
+    "all": 9.67
+   },
+   "power": {
+    "rustc": 41.69,
+    "one": 44.95,
+    "all": 44.96
+   }
+  }
  }
 }

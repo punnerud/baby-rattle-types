@@ -142,6 +142,29 @@ Measured on the fast cores of Apple M1, the median of 30 runs. In the mean the p
 - The roads were chosen from one round of measurements and all was measured again afterwards, by [`together.py`](together.py) and not by `--with auto`.
   Eight small functions say little about a large program.
 
+## Loops split over the cores
+
+With [`--cores`](../../lang/COMPILE.md#split-a-loop-over-the-cores) a loop whose turns can be done in any order is shared between the cores. The same eight functions, with ten million turns
+in most of them:
+
+<!-- cores -->
+| Function | Plain Rust, ms | Baby by C, one core, ms | **`--cores`, ms** | Against one core | Against plain Rust |
+|---|---:|---:|---:|---:|---:|
+| `squares` | 35.2 | 4.1 | **1.1** | 3.9 | 32.9 |
+| `shared` | 78.0 | 83.9 | **15.2** | 5.5 | 5.1 |
+| `primes` | 63.3 | 62.8 | **14.6** | 4.3 | 4.3 |
+| `digits` | 91.1 | 57.7 | **13.3** | 4.3 | 6.8 |
+| `thirds` | 38.7 | 17.9 | **4.3** | 4.1 | 8.9 |
+| `evens` | 10.9 | 3.2 | **0.9** | 3.6 | 12.4 |
+| `mix` | 41.1 | 9.7 | **9.7** | 1.0 | 4.3 |
+| `power` | 41.7 | 45.0 | **45.0** | 1.0 | 0.9 |
+
+Milliseconds by the clock on Apple M1 with 8 cores, four fast and four slow, the median of 45 runs, without what starting takes.
+<!-- end -->
+
+`mix` and `power` are not split, for each turn needs the number that the turn before made: both columns are the same program. The comparison is not a fair one between
+compilers, since plain Rust was not told to use more than one core; it shows what is gained without changing the file. What takes about a millisecond is measured less surely.
+
 ## Why Rattle's is slower here
 
 Rattle checks each operation once more as it runs, and on a Mac only the first of its code generators, which does not optimize, is in the package

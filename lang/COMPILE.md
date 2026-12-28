@@ -74,6 +74,24 @@ Built from all 35 languages it is 18 programs: the rest have another name for th
 With `--with`, before a program is taken over from another language, it has to give the answers of the tree of this one. So a mistake in how Baby reads one language
 cannot hide behind another. The *proofs* are not shared between languages: their rules for numbers differ, and each is proved by its own.
 
+## Split a loop over the cores
+
+```
+baby build shop.rs --cores --out shop
+```
+
+A loop is shared between the cores of the machine if the order of its turns cannot matter. That is so when it counts from one number to another, and
+every variable it sets is either set anew in each turn, or a sum: `x = x + e` or `x = (x + e) % m`, where `e` is proved never to be negative and nothing
+else in the loop reads `x`. Such a loop may not store into a list, nor be left in the middle. Each core adds up its own turns from 0, and then the sums are added.
+This holds for all 35 languages, for it is seen in the shared tree. Every other loop is left as it was, so `--cores` never asks you to know which are safe.
+
+- The program finds out by itself whether it is worth it: it does some turns alone, and wakes other cores only if more than about a third of a millisecond is left.
+- `BABY_CORES=4` in the environment is the most it may use, and `BABY_CORES=1` is one.
+- C, GCC and Clang do this, also with `--with auto`; Rust, Blood and Rattle do not yet. On Windows one core does it all. A `.c` file that is built this way needs `-pthread`.
+- The tests run every split loop of all the examples on three cores, compare the answers with the tree, and let Clang's or GCC's thread sanitizer look for two cores at the same number. It is tested, not proved.
+
+[What it gives](../src/bench/README.md#loops-split-over-the-cores): on an M1 six of eight small functions became 3.6 to 5.5 times as fast as on one core.
+
 ## Several languages in one program
 
 `baby build a.py b.rb c.go` puts the proved functions of all these files into one program. All languages come down to the same kind of tree, so nothing has to be
