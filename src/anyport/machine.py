@@ -1773,11 +1773,25 @@ def family(path):
     return "clang" if "clang" in said else "gcc" if "gcc" in said or "free software foundation" in said else "other"
 
 
+@functools.lru_cache(maxsize=None)
+def alone(path):
+    """GCC on Windows leaves some of its own code in a DLL that other machines, and Python here, do not find: it is put into the program."""
+    if sys.platform != "win32":
+        return ()
+    try:
+        said = subprocess.run([path, "-dumpmachine"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ()
+    return ("-static",) if "mingw" in said or "windows-gnu" in said else ()
+
+
 def make(text, out, how="program", *beside, cc=None):
     """Machine code from the C: a program, a library or an object file. `beside`: archives to link in."""
     cc = cc or compiler()
     if "pthread.h" in text and sys.platform != "win32":
         beside = (*beside, "-pthread")
+    if how != "object":
+        beside = (*beside, *alone(cc))
     more = {"program": ["-DBABY_MAIN"], "library": ["-shared", *([] if sys.platform == "win32" else ["-fPIC", "-fvisibility=hidden"])], "object": ["-c", *([] if sys.platform == "win32" else ["-fPIC"])]}[how]
     with tempfile.TemporaryDirectory() as d:
         src = Path(d) / "baby.c"

@@ -245,6 +245,7 @@ def picking():
         ways = [w for w in ("c", "rust", "blood") if not missing(pick.TOOL[w])]
         exe, found, _ = pick.choose(str(path), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
         expect(f"auto chose {found['chosen']}", exe.is_file() and all("seconds" in found["ways"][w] or "slower" in found["ways"][w]["out"] for w in ways), found)
+        expect("arguments too long for the system are not tried", pick.run(exe, ["f", "1" * 5_000_000]) is None)
         made, pick.make = pick.make, None
         try:
             again = pick.choose(str(path), cli.Judge({"--no-cache": True}), pick.WAYS, home=str(Path(d) / "k"))
