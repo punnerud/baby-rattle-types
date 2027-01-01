@@ -80,6 +80,10 @@ The loader, the signature check, the health check and the rollback are tested by
 
 The device does not run Baby again. It trusts the signed verdict. The health check is seven calls with arguments in range, and asks only that each result is an integer in 0..10000. A function that is in type and still wrong for the shop can pass.
 
+## Larger cases
+
+[`cases/`](cases/README.md) runs five programs with several functions each, in Python and in C. It hot-swaps them, compares the source, Baby's tree and the native binary, and records the results.
+
 ## Limitations
 
 - Baby proves only the declared type, not that the new version is the same function as the old one.

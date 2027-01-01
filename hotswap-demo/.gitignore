@@ -1,4 +1,8 @@
 build/
+cases/work/
+cases/results.json
+cases/**/status.json
+cases/**/status.json.tmp
 inbox/
 inbox.tmp/
 log-*.jsonl
