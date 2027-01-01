@@ -1,4 +1,6 @@
 build/
+inbox/
+inbox.tmp/
 log-*.jsonl
 status.json
 status.json.tmp
@@ -6,3 +8,4 @@ live/*.tmp
 __pycache__/
 *.pyc
 *.so
+*.pem
